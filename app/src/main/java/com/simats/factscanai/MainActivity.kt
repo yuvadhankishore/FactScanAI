@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
             FactScanAITheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Greeting(
-                        name = "Android",
+                        name = "Yuvadhan",
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
