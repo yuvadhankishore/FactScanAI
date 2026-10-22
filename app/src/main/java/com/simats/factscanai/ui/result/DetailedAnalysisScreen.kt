@@ -1,5 +1,6 @@
 package com.simats.factscanai.ui.result
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,12 +34,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.components.SparkleIcon
+import com.simats.factscanai.ui.components.SplitScreenFakeNewsAnimation
 
 @Composable
 fun DetailedAnalysisScreen(
@@ -103,9 +106,19 @@ fun DetailedAnalysisScreen(
                     )
                 }
 
-                // Share Icon
+                // Share Icon (Invokes Android System Share Sheet)
+                val context = LocalContext.current
                 IconButton(
-                    onClick = { },
+                    onClick = {
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(
+                                Intent.EXTRA_TEXT,
+                                "🔍 FactScan AI Verification Report:\n\"$headline\"\n\nVerdict: ${if (isReal) "Likely Reliable (Real News)" else "Potentially Misleading (Fake News)"}\nModel Confidence: $confidence%\n\nVerified via FactScan AI App"
+                            )
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, "Share Fact-Check Report"))
+                    },
                     modifier = Modifier.size(36.dp)
                 ) {
                     Canvas(modifier = Modifier.size(18.dp)) {
@@ -240,6 +253,15 @@ fun DetailedAnalysisScreen(
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Split Screen AI Detection Animation Card
+            SplitScreenFakeNewsAnimation(
+                headlineText = headline,
+                isFakeNews = !isReal,
+                confidenceScore = confidence
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 

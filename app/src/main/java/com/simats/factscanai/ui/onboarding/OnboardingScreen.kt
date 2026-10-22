@@ -3,6 +3,7 @@ package com.simats.factscanai.ui.onboarding
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,12 +33,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,8 +89,11 @@ fun OnboardingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(Color(0xFF070A11))
     ) {
+        // Ambient Radial Blue Glows matching Splash Screen
+        OnboardingAmbientGlows()
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -108,27 +112,36 @@ fun OnboardingScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(32.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF2563EB)),
+                            .background(Color(0xFF0F172A))
+                            .border(1.dp, Color(0xFF0284C7), RoundedCornerShape(8.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        FactScanLogoIcon(modifier = Modifier.size(20.dp))
+                        FactScanLogoIcon(modifier = Modifier.size(22.dp))
                     }
 
                     Spacer(modifier = Modifier.width(10.dp))
 
-                    Text(
-                        text = "FactScan AI",
-                        color = Color(0xFF1E293B),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "FactScan ",
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = "AI",
+                            color = Color(0xFF38BDF8),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                 }
 
                 Text(
                     text = "Skip",
-                    color = Color(0xFF64748B),
+                    color = Color(0xFF94A3B8),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier
@@ -169,7 +182,7 @@ fun OnboardingScreen(
                             targetValue = if (isSelected) 28.dp else 8.dp,
                             label = "indicator_width"
                         )
-                        val color = if (isSelected) Color(0xFF2563EB) else Color(0xFFCBD5E1)
+                        val color = if (isSelected) Color(0xFF38BDF8) else Color(0xFF1E293B)
 
                         Box(
                             modifier = Modifier
@@ -196,45 +209,80 @@ fun OnboardingScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
+                        .height(54.dp),
+                    shape = RoundedCornerShape(27.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF2563EB)
+                        containerColor = Color.Transparent
                     )
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        if (!isLastPage) {
-                            // Right Arrow Icon
-                            Canvas(modifier = Modifier.size(16.dp)) {
-                                val path = Path().apply {
-                                    moveTo(2.dp.toPx(), size.height / 2f)
-                                    lineTo(size.width - 4.dp.toPx(), size.height / 2f)
-                                    moveTo(size.width - 8.dp.toPx(), 2.dp.toPx())
-                                    lineTo(size.width - 3.dp.toPx(), size.height / 2f)
-                                    lineTo(size.width - 8.dp.toPx(), size.height - 2.dp.toPx())
-                                }
-                                drawPath(
-                                    path = path,
-                                    color = Color.White,
-                                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(27.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(
+                                        Color(0xFF2563EB),
+                                        Color(0xFF0284C7),
+                                        Color(0xFF38BDF8)
+                                    )
                                 )
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                        }
+                            )
+                            .border(1.dp, Color(0xFF7DD3FC).copy(alpha = 0.5f), RoundedCornerShape(27.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = if (isLastPage) "Get Started" else "Next",
+                                color = Color.White,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold
+                            )
 
-                        Text(
-                            text = if (isLastPage) "Get Started" else "Next",
-                            color = Color.White,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Text(
+                                text = "→",
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OnboardingAmbientGlows() {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFF0369A1).copy(alpha = 0.22f),
+                    Color(0xFF0284C7).copy(alpha = 0.10f),
+                    Color.Transparent
+                ),
+                center = Offset(size.width * 0.15f, size.height * 0.2f),
+                radius = size.width * 0.85f
+            )
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFF0EA5E9).copy(alpha = 0.25f),
+                    Color(0xFF0369A1).copy(alpha = 0.10f),
+                    Color.Transparent
+                ),
+                center = Offset(size.width * 0.85f, size.height * 0.8f),
+                radius = size.width * 0.85f
+            )
+        )
     }
 }
 
@@ -245,13 +293,14 @@ private fun OnboardingPageContent(pageData: OnboardingPageData) {
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.SpaceEvenly
     ) {
-        // Top Graphic Illustration Card
+        // Top Graphic Illustration Card with Dark Splash Theme
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1.15f)
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFFDCFCE7)),
+                .background(Color(0xFF0A162B))
+                .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(24.dp)),
             contentAlignment = Alignment.Center
         ) {
             when (pageData.pageType) {
@@ -271,7 +320,7 @@ private fun OnboardingPageContent(pageData: OnboardingPageData) {
             // Tagline Label
             Text(
                 text = pageData.tagline,
-                color = Color(0xFF2563EB),
+                color = Color(0xFF38BDF8),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
@@ -282,7 +331,7 @@ private fun OnboardingPageContent(pageData: OnboardingPageData) {
             // Main Headline
             Text(
                 text = pageData.title,
-                color = Color(0xFF0F172A),
+                color = Color.White,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
                 lineHeight = 34.sp
@@ -293,7 +342,7 @@ private fun OnboardingPageContent(pageData: OnboardingPageData) {
             // Description Paragraph
             Text(
                 text = pageData.description,
-                color = Color(0xFF64748B),
+                color = Color(0xFF94A3B8),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Normal,
                 lineHeight = 22.sp
@@ -312,7 +361,7 @@ private fun DetectIllustrationGraphic() {
 
         // Soft background ambient glow shapes
         drawCircle(
-            color = Color(0xFFBBF7D0),
+            color = Color(0xFF0284C7).copy(alpha = 0.25f),
             radius = w * 0.38f,
             center = Offset(centerX, centerY)
         )
@@ -325,16 +374,16 @@ private fun DetectIllustrationGraphic() {
 
         // Outer phone shadow/border
         drawRoundRect(
-            color = Color(0xFF334155),
+            color = Color(0xFF38BDF8),
             topLeft = Offset(phoneLeft, phoneTop),
             size = Size(phoneW, phoneH),
             cornerRadius = CornerRadius(20.dp.toPx(), 20.dp.toPx()),
-            style = Stroke(width = 6.dp.toPx())
+            style = Stroke(width = 3.dp.toPx())
         )
 
         // Phone screen background
         drawRoundRect(
-            color = Color(0xFFF1F5F9),
+            color = Color(0xFF0F172A),
             topLeft = Offset(phoneLeft + 3.dp.toPx(), phoneTop + 3.dp.toPx()),
             size = Size(phoneW - 6.dp.toPx(), phoneH - 6.dp.toPx()),
             cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx())
@@ -346,7 +395,7 @@ private fun DetectIllustrationGraphic() {
 
         // Article Card 1
         drawRoundRect(
-            color = Color.White,
+            color = Color(0xFF1E293B),
             topLeft = Offset(cardLeft, phoneTop + 24.dp.toPx()),
             size = Size(cardW, 44.dp.toPx()),
             cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
@@ -359,7 +408,7 @@ private fun DetectIllustrationGraphic() {
         val alertTop = centerY - (alertCardH / 2f) - 10.dp.toPx()
 
         drawRoundRect(
-            color = Color.White,
+            color = Color(0xFF1E1010),
             topLeft = Offset(alertLeft, alertTop),
             size = Size(alertCardW, alertCardH),
             cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
@@ -376,7 +425,7 @@ private fun DetectIllustrationGraphic() {
 
         // Red MISINFORMATION Stamp box inside alert card
         drawRoundRect(
-            color = Color(0xFFFEE2E2),
+            color = Color(0xFF7F1D1D),
             topLeft = Offset(alertLeft + 38.dp.toPx(), alertTop + 20.dp.toPx()),
             size = Size(alertCardW - 48.dp.toPx(), 22.dp.toPx()),
             cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
@@ -385,7 +434,7 @@ private fun DetectIllustrationGraphic() {
 
         // Article Card 2
         drawRoundRect(
-            color = Color.White,
+            color = Color(0xFF1E293B),
             topLeft = Offset(cardLeft, phoneTop + phoneH - 64.dp.toPx()),
             size = Size(cardW, 40.dp.toPx()),
             cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
@@ -398,23 +447,23 @@ private fun DetectIllustrationGraphic() {
 
         // Glass Circle Lens
         drawCircle(
-            color = Color(0xCCFFFFFF),
+            color = Color(0xCC0F172A),
             radius = magRadius,
             center = Offset(magX, magY)
         )
         drawCircle(
-            color = Color(0xFF64748B),
+            color = Color(0xFF38BDF8),
             radius = magRadius,
             center = Offset(magX, magY),
-            style = Stroke(width = 4.dp.toPx())
+            style = Stroke(width = 3.5.dp.toPx())
         )
 
         // Handle
         drawLine(
-            color = Color(0xFF334155),
+            color = Color(0xFF38BDF8),
             start = Offset(magX + magRadius * 0.7f, magY + magRadius * 0.7f),
             end = Offset(magX + magRadius * 1.5f, magY + magRadius * 1.5f),
-            strokeWidth = 6.dp.toPx(),
+            strokeWidth = 5.dp.toPx(),
             cap = StrokeCap.Round
         )
 
@@ -448,7 +497,7 @@ private fun AiScanIllustrationGraphic() {
         val centerY = h / 2f
 
         // Ambient background glow
-        drawCircle(color = Color(0xFFC7D2FE), radius = w * 0.38f, center = Offset(centerX, centerY))
+        drawCircle(color = Color(0xFF0369A1).copy(alpha = 0.35f), radius = w * 0.38f, center = Offset(centerX, centerY))
 
         // Shield Center
         val shieldW = 90.dp.toPx()
@@ -471,16 +520,16 @@ private fun AiScanIllustrationGraphic() {
             close()
         }
 
-        drawPath(path = shieldPath, color = Color.White)
+        drawPath(path = shieldPath, color = Color(0xFF0F172A))
         drawPath(
             path = shieldPath,
-            color = Color(0xFF3B82F6),
-            style = Stroke(width = 4.dp.toPx())
+            color = Color(0xFF38BDF8),
+            style = Stroke(width = 3.dp.toPx())
         )
 
         // AI Scan rings
         drawCircle(
-            color = Color(0xFF2563EB),
+            color = Color(0xFF0284C7),
             radius = 70.dp.toPx(),
             center = Offset(centerX, centerY),
             style = Stroke(width = 2.dp.toPx())
@@ -509,7 +558,7 @@ private fun VerifiedResultsIllustrationGraphic() {
         val centerY = h / 2f
 
         // Ambient background glow
-        drawCircle(color = Color(0xFFE0F2FE), radius = w * 0.42f, center = Offset(centerX, centerY))
+        drawCircle(color = Color(0xFF0369A1).copy(alpha = 0.35f), radius = w * 0.42f, center = Offset(centerX, centerY))
 
         // Main News Card Frame
         val cardW = w * 0.72f
@@ -517,18 +566,19 @@ private fun VerifiedResultsIllustrationGraphic() {
         val cardLeft = centerX - (cardW / 2f) - 10.dp.toPx()
         val cardTop = centerY - (cardH / 2f) - 15.dp.toPx()
 
-        // Card Shadow & Body
+        // Card Body
         drawRoundRect(
-            color = Color(0x1A000000),
-            topLeft = Offset(cardLeft + 4.dp.toPx(), cardTop + 6.dp.toPx()),
+            color = Color(0xFF0F172A),
+            topLeft = Offset(cardLeft, cardTop),
             size = Size(cardW, cardH),
             cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx())
         )
         drawRoundRect(
-            color = Color.White,
+            color = Color(0xFF38BDF8),
             topLeft = Offset(cardLeft, cardTop),
             size = Size(cardW, cardH),
-            cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx())
+            cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx()),
+            style = Stroke(width = 1.5.dp.toPx())
         )
 
         // Top Header of News Card: Red "D" Icon + THE DAILY SIGNAL
@@ -559,13 +609,13 @@ private fun VerifiedResultsIllustrationGraphic() {
 
         // Skeletal Content Lines
         drawRoundRect(
-            color = Color(0xFF0284C7),
+            color = Color(0xFF38BDF8),
             topLeft = Offset(cardLeft + 16.dp.toPx(), cardTop + 48.dp.toPx()),
             size = Size(cardW * 0.55f, 6.dp.toPx()),
             cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
         )
         drawRoundRect(
-            color = Color(0xFF38BDF8),
+            color = Color(0xFF0284C7),
             topLeft = Offset(cardLeft + 16.dp.toPx(), cardTop + 60.dp.toPx()),
             size = Size(cardW * 0.5f, 6.dp.toPx()),
             cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
@@ -575,11 +625,11 @@ private fun VerifiedResultsIllustrationGraphic() {
         val netX = cardLeft + cardW * 0.65f
         val netY = cardTop + 56.dp.toPx()
 
-        drawLine(color = Color(0xFFCBD5E1), start = Offset(netX - 15.dp.toPx(), netY - 10.dp.toPx()), end = Offset(netX, netY), strokeWidth = 2.dp.toPx())
-        drawLine(color = Color(0xFFCBD5E1), start = Offset(netX + 15.dp.toPx(), netY - 8.dp.toPx()), end = Offset(netX, netY), strokeWidth = 2.dp.toPx())
-        drawLine(color = Color(0xFFCBD5E1), start = Offset(netX, netY), end = Offset(netX + 8.dp.toPx(), netY + 15.dp.toPx()), strokeWidth = 2.dp.toPx())
+        drawLine(color = Color(0xFF334155), start = Offset(netX - 15.dp.toPx(), netY - 10.dp.toPx()), end = Offset(netX, netY), strokeWidth = 2.dp.toPx())
+        drawLine(color = Color(0xFF334155), start = Offset(netX + 15.dp.toPx(), netY - 8.dp.toPx()), end = Offset(netX, netY), strokeWidth = 2.dp.toPx())
+        drawLine(color = Color(0xFF334155), start = Offset(netX, netY), end = Offset(netX + 8.dp.toPx(), netY + 15.dp.toPx()), strokeWidth = 2.dp.toPx())
 
-        drawCircle(color = Color(0xFF3B82F6), radius = 5.dp.toPx(), center = Offset(netX, netY))
+        drawCircle(color = Color(0xFF38BDF8), radius = 5.dp.toPx(), center = Offset(netX, netY))
         drawCircle(color = Color(0xFFF59E0B), radius = 4.dp.toPx(), center = Offset(netX - 15.dp.toPx(), netY - 10.dp.toPx()))
         drawCircle(color = Color(0xFF10B981), radius = 4.dp.toPx(), center = Offset(netX + 15.dp.toPx(), netY - 8.dp.toPx()))
 
@@ -589,10 +639,17 @@ private fun VerifiedResultsIllustrationGraphic() {
         val shareSize = 64.dp.toPx()
 
         drawRoundRect(
-            color = Color(0xFF4F46E5),
+            color = Color(0xFF0F172A),
             topLeft = Offset(shareX, shareY),
             size = Size(shareSize, shareSize),
             cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx())
+        )
+        drawRoundRect(
+            color = Color(0xFF38BDF8),
+            topLeft = Offset(shareX, shareY),
+            size = Size(shareSize, shareSize),
+            cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx()),
+            style = Stroke(width = 1.5.dp.toPx())
         )
 
         // 3D Share Node graphic inside purple badge
@@ -602,7 +659,7 @@ private fun VerifiedResultsIllustrationGraphic() {
         drawLine(color = Color.White, start = Offset(sCenterX + 10.dp.toPx(), sCenterY - 10.dp.toPx()), end = Offset(sCenterX - 10.dp.toPx(), sCenterY), strokeWidth = 2.5.dp.toPx())
         drawLine(color = Color.White, start = Offset(sCenterX + 10.dp.toPx(), sCenterY + 10.dp.toPx()), end = Offset(sCenterX - 10.dp.toPx(), sCenterY), strokeWidth = 2.5.dp.toPx())
 
-        drawCircle(color = Color(0xFF93C5FD), radius = 6.dp.toPx(), center = Offset(sCenterX - 10.dp.toPx(), sCenterY))
+        drawCircle(color = Color(0xFF38BDF8), radius = 6.dp.toPx(), center = Offset(sCenterX - 10.dp.toPx(), sCenterY))
         drawCircle(color = Color(0xFFC084FC), radius = 6.dp.toPx(), center = Offset(sCenterX + 10.dp.toPx(), sCenterY - 10.dp.toPx()))
         drawCircle(color = Color(0xFF60A5FA), radius = 6.dp.toPx(), center = Offset(sCenterX + 10.dp.toPx(), sCenterY + 10.dp.toPx()))
 
@@ -613,7 +670,7 @@ private fun VerifiedResultsIllustrationGraphic() {
         val badgeTop = cardTop + cardH - 22.dp.toPx()
 
         drawRoundRect(
-            color = Color(0xFF0F172A),
+            color = Color(0xFF0A162B),
             topLeft = Offset(badgeLeft, badgeTop),
             size = Size(badgeW, badgeH),
             cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())

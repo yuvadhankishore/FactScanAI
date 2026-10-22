@@ -1,5 +1,6 @@
 package com.simats.factscanai
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -8,6 +9,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.apps.GenuineAppsScreen
 import com.simats.factscanai.ui.auth.AuthScreen
 import com.simats.factscanai.ui.home.HomeScreen
 import com.simats.factscanai.ui.onboarding.OnboardingScreen
@@ -40,14 +43,24 @@ enum class AppScreen {
     DETAILED_ANALYSIS,
     REAL_NEWS,
     NEWS_RESULT,
-    INCONCLUSIVE_RESULT
+    INCONCLUSIVE_RESULT,
+    GENUINE_APPS
 }
 
 class MainActivity : ComponentActivity() {
+
+    private val incomingSharedContent = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Extract shared content from launching intent if opened via Android Share Sheet
+        val sharedText = extractSharedContent(intent)
+        if (!sharedText.isNull_or_blank()) {
+            incomingSharedContent.value = sharedText
+        }
 
         setContent {
             FactScanAITheme {
@@ -57,6 +70,14 @@ class MainActivity : ComponentActivity() {
                 ) {
                     var currentScreen by remember { mutableStateOf(AppScreen.SPLASH) }
                     var currentAnalysisItem by remember { mutableStateOf<AnalysisItem?>(null) }
+                    val activeSharedContent by incomingSharedContent
+
+                    // Bypasses splash directly to HOME if launched via Android Share Sheet
+                    LaunchedEffect(activeSharedContent) {
+                        if (!activeSharedContent.isNullOrBlank()) {
+                            currentScreen = AppScreen.HOME
+                        }
+                    }
 
                     Crossfade(
                         targetState = currentScreen,
@@ -90,6 +111,10 @@ class MainActivity : ComponentActivity() {
                             }
                             AppScreen.HOME -> {
                                 HomeScreen(
+                                    sharedContent = activeSharedContent,
+                                    onClearSharedContent = {
+                                        incomingSharedContent.value = null
+                                    },
                                     onNavigateToUrl = {
                                         currentScreen = AppScreen.CHECK_URL
                                     },
@@ -98,6 +123,9 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onNavigateToAnalyze = {
                                         currentScreen = AppScreen.AI_PROCESSING
+                                    },
+                                    onNavigateToGenuineApps = {
+                                        currentScreen = AppScreen.GENUINE_APPS
                                     }
                                 )
                             }
@@ -185,10 +213,37 @@ class MainActivity : ComponentActivity() {
                                     }
                                 )
                             }
+                            AppScreen.GENUINE_APPS -> {
+                                GenuineAppsScreen(
+                                    onBackClick = {
+                                        currentScreen = AppScreen.HOME
+                                    }
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val newSharedText = extractSharedContent(intent)
+        if (!newSharedText.isNullOrBlank()) {
+            incomingSharedContent.value = newSharedText
+        }
+    }
+
+    private fun extractSharedContent(intent: Intent?): String? {
+        if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
+            return intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.getStringExtra(Intent.EXTRA_SUBJECT)
+        }
+        return null
+    }
+
+    private fun String?.isNull_or_blank(): Boolean {
+        return this == null || this.trim().isEmpty()
     }
 }

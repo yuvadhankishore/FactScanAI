@@ -2,6 +2,7 @@ package com.simats.factscanai.ui.auth
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +24,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -76,8 +77,11 @@ fun AuthScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(Color(0xFF070A11))
     ) {
+        // Ambient Radial Blue Glows matching Splash Screen
+        AuthAmbientGlows()
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -105,7 +109,7 @@ fun AuthScreen(
                         }
                         drawPath(
                             path = path,
-                            color = Color(0xFF2563EB),
+                            color = Color(0xFF38BDF8),
                             style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
                         )
                     }
@@ -115,7 +119,7 @@ fun AuthScreen(
 
                 Text(
                     text = if (isSignUp) "Create your account" else "Sign in to account",
-                    color = Color(0xFF1E293B),
+                    color = Color.White,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -126,7 +130,7 @@ fun AuthScreen(
             // Tagline Label
             Text(
                 text = "START WITH THE FACTS",
-                color = Color(0xFF2563EB),
+                color = Color(0xFF38BDF8),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
@@ -137,7 +141,7 @@ fun AuthScreen(
             // Headline
             Text(
                 text = if (isSignUp) "Join a more informed\nworld." else "Welcome back to\nFactScan AI.",
-                color = Color(0xFF0F172A),
+                color = Color.White,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
                 lineHeight = 34.sp
@@ -148,7 +152,7 @@ fun AuthScreen(
             // Subtitle
             Text(
                 text = if (isSignUp) "Save your checks. Build better news habits." else "Access your saved fact-checks and history.",
-                color = Color(0xFF64748B),
+                color = Color(0xFF94A3B8),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Normal
             )
@@ -160,7 +164,7 @@ fun AuthScreen(
                 // Full name field
                 Text(
                     text = "Full name",
-                    color = Color(0xFF334155),
+                    color = Color(0xFFE2E8F0),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -169,17 +173,17 @@ fun AuthScreen(
                 OutlinedTextField(
                     value = fullName,
                     onValueChange = { fullName = it },
-                    placeholder = { Text("Enter your name", color = Color(0xFF94A3B8)) },
+                    placeholder = { Text("Enter your name", color = Color(0xFF64748B)) },
                     leadingIcon = { PersonIcon() },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        focusedBorderColor = Color(0xFF2563EB),
-                        unfocusedBorderColor = Color(0xFFE2E8F0),
-                        focusedTextColor = Color(0xFF0F172A),
-                        unfocusedTextColor = Color(0xFF0F172A)
+                        focusedContainerColor = Color(0xFF0F172A),
+                        unfocusedContainerColor = Color(0xFF0F172A),
+                        focusedBorderColor = Color(0xFF38BDF8),
+                        unfocusedBorderColor = Color(0xFF1E293B),
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White
                     ),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
@@ -191,7 +195,7 @@ fun AuthScreen(
             // Email field
             Text(
                 text = "Email",
-                color = Color(0xFF334155),
+                color = Color(0xFFE2E8F0),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -200,17 +204,17 @@ fun AuthScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                placeholder = { Text("Enter your email", color = Color(0xFF94A3B8)) },
+                placeholder = { Text("Enter your email", color = Color(0xFF64748B)) },
                 leadingIcon = { MailIcon() },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedBorderColor = Color(0xFF2563EB),
-                    unfocusedBorderColor = Color(0xFFE2E8F0),
-                    focusedTextColor = Color(0xFF0F172A),
-                    unfocusedTextColor = Color(0xFF0F172A)
+                    focusedContainerColor = Color(0xFF0F172A),
+                    unfocusedContainerColor = Color(0xFF0F172A),
+                    focusedBorderColor = Color(0xFF38BDF8),
+                    unfocusedBorderColor = Color(0xFF1E293B),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White
                 ),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
@@ -224,7 +228,7 @@ fun AuthScreen(
             // Password field
             Text(
                 text = "Password",
-                color = Color(0xFF334155),
+                color = Color(0xFFE2E8F0),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -233,7 +237,7 @@ fun AuthScreen(
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                placeholder = { Text("Enter password", color = Color(0xFF94A3B8)) },
+                placeholder = { Text("Enter password", color = Color(0xFF64748B)) },
                 leadingIcon = { LockIcon() },
                 trailingIcon = {
                     EyeIcon(
@@ -245,12 +249,12 @@ fun AuthScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedBorderColor = Color(0xFF2563EB),
-                    unfocusedBorderColor = Color(0xFFE2E8F0),
-                    focusedTextColor = Color(0xFF0F172A),
-                    unfocusedTextColor = Color(0xFF0F172A)
+                    focusedContainerColor = Color(0xFF0F172A),
+                    unfocusedContainerColor = Color(0xFF0F172A),
+                    focusedBorderColor = Color(0xFF38BDF8),
+                    unfocusedBorderColor = Color(0xFF1E293B),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White
                 ),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
@@ -265,7 +269,7 @@ fun AuthScreen(
                 // Confirm password field
                 Text(
                     text = "Confirm password",
-                    color = Color(0xFF334155),
+                    color = Color(0xFFE2E8F0),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -274,7 +278,7 @@ fun AuthScreen(
                 OutlinedTextField(
                     value = confirmPassword,
                     onValueChange = { confirmPassword = it },
-                    placeholder = { Text("Re-enter password", color = Color(0xFF94A3B8)) },
+                    placeholder = { Text("Re-enter password", color = Color(0xFF64748B)) },
                     leadingIcon = { LockIcon() },
                     trailingIcon = {
                         EyeIcon(
@@ -286,12 +290,12 @@ fun AuthScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        focusedBorderColor = if (showError) Color(0xFFEF4444) else Color(0xFF2563EB),
-                        unfocusedBorderColor = if (showError) Color(0xFFEF4444) else Color(0xFFE2E8F0),
-                        focusedTextColor = Color(0xFF0F172A),
-                        unfocusedTextColor = Color(0xFF0F172A)
+                        focusedContainerColor = Color(0xFF0F172A),
+                        unfocusedContainerColor = Color(0xFF0F172A),
+                        focusedBorderColor = if (showError) Color(0xFFEF4444) else Color(0xFF38BDF8),
+                        unfocusedBorderColor = if (showError) Color(0xFFEF4444) else Color(0xFF1E293B),
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White
                     ),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
@@ -326,8 +330,8 @@ fun AuthScreen(
                         checked = agreeToTerms,
                         onCheckedChange = { agreeToTerms = it },
                         colors = CheckboxDefaults.colors(
-                            checkedColor = Color(0xFF2563EB),
-                            uncheckedColor = Color(0xFF94A3B8)
+                            checkedColor = Color(0xFF38BDF8),
+                            uncheckedColor = Color(0xFF64748B)
                         )
                     )
 
@@ -335,7 +339,7 @@ fun AuthScreen(
 
                     Text(
                         text = "I agree to the Terms of Service and Privacy Policy.",
-                        color = Color(0xFF475569),
+                        color = Color(0xFF94A3B8),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Normal
                     )
@@ -353,40 +357,41 @@ fun AuthScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(16.dp),
+                    .height(54.dp),
+                shape = RoundedCornerShape(27.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF2563EB)
+                    containerColor = Color.Transparent
                 )
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    // Right Arrow Icon
-                    androidx.compose.foundation.Canvas(modifier = Modifier.size(16.dp)) {
-                        val path = Path().apply {
-                            moveTo(2.dp.toPx(), size.height / 2f)
-                            lineTo(size.width - 4.dp.toPx(), size.height / 2f)
-                            moveTo(size.width - 8.dp.toPx(), 2.dp.toPx())
-                            lineTo(size.width - 3.dp.toPx(), size.height / 2f)
-                            lineTo(size.width - 8.dp.toPx(), size.height - 2.dp.toPx())
-                        }
-                        drawPath(
-                            path = path,
-                            color = Color.White,
-                            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(27.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color(0xFF2563EB),
+                                    Color(0xFF0284C7),
+                                    Color(0xFF38BDF8)
+                                )
+                            )
                         )
+                        .border(1.dp, Color(0xFF7DD3FC).copy(alpha = 0.5f), RoundedCornerShape(27.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = if (isSignUp) "Create Account" else "Sign In",
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = "→", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    Text(
-                        text = if (isSignUp) "Create Account" else "Sign In",
-                        color = Color.White,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
                 }
             }
 
@@ -400,13 +405,13 @@ fun AuthScreen(
             ) {
                 Text(
                     text = if (isSignUp) "Already have an account? " else "Don't have an account? ",
-                    color = Color(0xFF64748B),
+                    color = Color(0xFF94A3B8),
                     fontSize = 14.sp
                 )
 
                 Text(
                     text = if (isSignUp) "Login" else "Sign Up",
-                    color = Color(0xFF2563EB),
+                    color = Color(0xFF38BDF8),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable {
@@ -421,12 +426,40 @@ fun AuthScreen(
 }
 
 @Composable
+private fun AuthAmbientGlows() {
+    androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFF0369A1).copy(alpha = 0.22f),
+                    Color(0xFF0284C7).copy(alpha = 0.10f),
+                    Color.Transparent
+                ),
+                center = Offset(size.width * 0.15f, size.height * 0.2f),
+                radius = size.width * 0.85f
+            )
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFF0EA5E9).copy(alpha = 0.25f),
+                    Color(0xFF0369A1).copy(alpha = 0.10f),
+                    Color.Transparent
+                ),
+                center = Offset(size.width * 0.85f, size.height * 0.8f),
+                radius = size.width * 0.85f
+            )
+        )
+    }
+}
+
+@Composable
 private fun PersonIcon() {
     androidx.compose.foundation.Canvas(modifier = Modifier.size(20.dp)) {
         val centerX = size.width / 2f
         // Head
         drawCircle(
-            color = Color(0xFF94A3B8),
+            color = Color(0xFF38BDF8),
             radius = 5.dp.toPx(),
             center = Offset(centerX, 6.dp.toPx()),
             style = Stroke(width = 1.8.dp.toPx())
@@ -442,7 +475,7 @@ private fun PersonIcon() {
         }
         drawPath(
             path = bodyPath,
-            color = Color(0xFF94A3B8),
+            color = Color(0xFF38BDF8),
             style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
         )
     }
@@ -455,21 +488,22 @@ private fun MailIcon() {
         val h = size.height
 
         drawRoundRect(
-            color = Color(0xFF94A3B8),
-            topLeft = androidx.compose.ui.geometry.Offset(2.dp.toPx(), 4.dp.toPx()),
-            size = Size(w - 4.dp.toPx(), h - 8.dp.toPx()),
-            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+            color = Color(0xFF38BDF8),
+            topLeft = Offset(2.dp.toPx(), 3.dp.toPx()),
+            size = Size(w - 4.dp.toPx(), h - 6.dp.toPx()),
+            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
             style = Stroke(width = 1.8.dp.toPx())
         )
 
         val envPath = Path().apply {
-            moveTo(3.dp.toPx(), 5.dp.toPx())
+            moveTo(2.dp.toPx(), 4.dp.toPx())
             lineTo(w / 2f, h / 2f)
-            lineTo(w - 3.dp.toPx(), 5.dp.toPx())
+            lineTo(w - 2.dp.toPx(), 4.dp.toPx())
         }
+
         drawPath(
             path = envPath,
-            color = Color(0xFF94A3B8),
+            color = Color(0xFF38BDF8),
             style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
         )
     }
@@ -481,76 +515,68 @@ private fun LockIcon() {
         val w = size.width
         val h = size.height
 
-        // Lock Body
         drawRoundRect(
-            color = Color(0xFF94A3B8),
-            topLeft = androidx.compose.ui.geometry.Offset(3.dp.toPx(), 9.dp.toPx()),
-            size = androidx.compose.ui.geometry.Size(w - 6.dp.toPx(), h - 11.dp.toPx()),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+            color = Color(0xFF38BDF8),
+            topLeft = Offset(3.dp.toPx(), 9.dp.toPx()),
+            size = Size(w - 6.dp.toPx(), h - 11.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
             style = Stroke(width = 1.8.dp.toPx())
         )
 
-        // Shackle
         val shacklePath = Path().apply {
             moveTo(6.dp.toPx(), 9.dp.toPx())
             lineTo(6.dp.toPx(), 5.dp.toPx())
             cubicTo(
                 6.dp.toPx(), 2.dp.toPx(),
                 w - 6.dp.toPx(), 2.dp.toPx(),
-                w - 6.dp.toPx(), 5.dp.toPx()
+                w - 6.dp.toPx(), 9.dp.toPx()
             )
             lineTo(w - 6.dp.toPx(), 9.dp.toPx())
         }
         drawPath(
             path = shacklePath,
-            color = Color(0xFF94A3B8),
+            color = Color(0xFF38BDF8),
             style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
         )
     }
 }
 
 @Composable
-private fun EyeIcon(
-    isVisible: Boolean,
-    onClick: () -> Unit
-) {
-    IconButton(onClick = onClick, modifier = Modifier.size(24.dp)) {
-        androidx.compose.foundation.Canvas(modifier = Modifier.size(20.dp)) {
+private fun EyeIcon(isVisible: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(24.dp)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.foundation.Canvas(modifier = Modifier.size(18.dp)) {
             val w = size.width
             val h = size.height
 
             val eyePath = Path().apply {
-                moveTo(2.dp.toPx(), h / 2f)
-                cubicTo(
-                    w * 0.3f, h * 0.1f,
-                    w * 0.7f, h * 0.1f,
-                    w - 2.dp.toPx(), h / 2f
-                )
-                cubicTo(
-                    w * 0.7f, h * 0.9f,
-                    w * 0.3f, h * 0.9f,
-                    2.dp.toPx(), h / 2f
-                )
+                moveTo(1.dp.toPx(), h / 2f)
+                quadraticTo(w / 2f, 1.dp.toPx(), w - 1.dp.toPx(), h / 2f)
+                quadraticTo(w / 2f, h - 1.dp.toPx(), 1.dp.toPx(), h / 2f)
             }
+
             drawPath(
                 path = eyePath,
-                color = Color(0xFF94A3B8),
+                color = Color(0xFF38BDF8),
                 style = Stroke(width = 1.8.dp.toPx())
             )
 
             drawCircle(
-                color = Color(0xFF94A3B8),
+                color = Color(0xFF38BDF8),
                 radius = 3.dp.toPx(),
-                center = androidx.compose.ui.geometry.Offset(w / 2f, h / 2f)
+                center = Offset(w / 2f, h / 2f)
             )
 
             if (!isVisible) {
-                // Slash line across eye
                 drawLine(
-                    color = Color(0xFF94A3B8),
-                    start = androidx.compose.ui.geometry.Offset(3.dp.toPx(), 3.dp.toPx()),
-                    end = androidx.compose.ui.geometry.Offset(w - 3.dp.toPx(), h - 3.dp.toPx()),
-                    strokeWidth = 1.8.dp.toPx(),
+                    color = Color(0xFFEF4444),
+                    start = Offset(2.dp.toPx(), h - 2.dp.toPx()),
+                    end = Offset(w - 2.dp.toPx(), 2.dp.toPx()),
+                    strokeWidth = 2.dp.toPx(),
                     cap = StrokeCap.Round
                 )
             }

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.components.SparkleIcon
+import com.simats.factscanai.ui.components.SplitScreenFakeNewsAnimation
 
 @Composable
 fun NewsAnalysisResultScreen(
@@ -270,6 +271,15 @@ fun NewsAnalysisResultScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Split Screen AI Detection Animation Card
+            SplitScreenFakeNewsAnimation(
+                headlineText = headline,
+                isFakeNews = !isReal,
+                confidenceScore = confidence
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 

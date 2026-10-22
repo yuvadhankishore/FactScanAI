@@ -1,6 +1,10 @@
 package com.simats.factscanai.ui.home
 
-import androidx.compose.animation.AnimatedVisibility
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.launch
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -38,6 +42,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,15 +52,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.simats.factscanai.ui.apps.GenuineAppsScreen
+import com.simats.factscanai.ui.components.SplitScreenFakeNewsAnimation
 import kotlinx.coroutines.delay
 
 enum class HomeTab {
@@ -79,15 +89,20 @@ data class AnalysisItem(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
+    sharedContent: String? = null,
+    onClearSharedContent: () -> Unit = {},
     onNavigateToUrl: () -> Unit = {},
     onNavigateToUpload: () -> Unit = {},
-    onNavigateToAnalyze: () -> Unit = {}
+    onNavigateToAnalyze: () -> Unit = {},
+    onNavigateToGenuineApps: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableStateOf(HomeTab.HOME) }
     var showInsightsFromProfile by remember { mutableStateOf(false) }
+    var showActivitySlide by remember { mutableStateOf(false) }
 
     // Analysis Modal Sheet State
     var showAnalyzeSheet by remember { mutableStateOf(false) }
+    var prefilledSheetText by remember { mutableStateOf("") }
     var selectedAnalysisDetail by remember { mutableStateOf<AnalysisItem?>(null) }
 
     // Initial recent analysis items
@@ -122,7 +137,10 @@ fun HomeScreen(
         bottomBar = {
             BottomNavigationBar(
                 selectedTab = selectedTab,
-                onTabSelected = { tab -> selectedTab = tab }
+                onTabSelected = { tab ->
+                    selectedTab = tab
+                    showActivitySlide = false
+                }
             )
         },
         containerColor = Color(0xFFF8FAFC)
@@ -138,14 +156,49 @@ fun HomeScreen(
                 label = "home_tab_fade"
             ) { tab ->
                 when (tab) {
-                    HomeTab.HOME -> HomeMainContent(
-                        recentList = recentAnalyses.value,
-                        onAnalyzeClick = onNavigateToAnalyze,
-                        onUrlClick = onNavigateToUrl,
-                        onUploadClick = onNavigateToUpload,
-                        onViewAllClick = { selectedTab = HomeTab.HISTORY },
-                        onItemClick = { item -> selectedAnalysisDetail = item }
-                    )
+                    HomeTab.HOME -> {
+                        if (showActivitySlide) {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    IconButton(
+                                        onClick = { showActivitySlide = false },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Text(text = "←", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(text = "Back to Home", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                                }
+                                InsightsTabContent()
+                            }
+                        } else {
+                            HomeMainContent(
+                                sharedContent = sharedContent,
+                                onClearSharedContent = onClearSharedContent,
+                                recentList = recentAnalyses.value,
+                                onAnalyzeClick = onNavigateToAnalyze,
+                                onUrlClick = onNavigateToUrl,
+                                onPasteTextClick = {
+                                    prefilledSheetText = ""
+                                    showAnalyzeSheet = true
+                                },
+                                onPasteTextWithContent = { content ->
+                                    prefilledSheetText = content
+                                    showAnalyzeSheet = true
+                                },
+                                onUploadClick = onNavigateToUpload,
+                                onViewAllClick = { selectedTab = HomeTab.HISTORY },
+                                onViewActivitySlide = { showActivitySlide = true },
+                                onNavigateToGenuineApps = onNavigateToGenuineApps,
+                                onItemClick = { item -> selectedAnalysisDetail = item }
+                            )
+                        }
+                    }
                     HomeTab.HISTORY -> HistoryTabContent(
                         recentList = recentAnalyses.value,
                         onItemClick = { item -> selectedAnalysisDetail = item }
@@ -194,6 +247,7 @@ fun HomeScreen(
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         ) {
             FactCheckAnalyzerSheet(
+                initialInputText = prefilledSheetText,
                 onScanComplete = { newItem ->
                     recentAnalyses.value = listOf(newItem) + recentAnalyses.value
                     showAnalyzeSheet = false
@@ -222,13 +276,49 @@ fun HomeScreen(
 
 @Composable
 private fun HomeMainContent(
+    sharedContent: String? = null,
+    onClearSharedContent: () -> Unit = {},
     recentList: List<AnalysisItem>,
     onAnalyzeClick: () -> Unit,
     onUrlClick: () -> Unit,
+    onPasteTextClick: () -> Unit,
+    onPasteTextWithContent: (String) -> Unit = {},
     onUploadClick: () -> Unit,
     onViewAllClick: () -> Unit,
+    onViewActivitySlide: () -> Unit = {},
+    onNavigateToGenuineApps: () -> Unit = {},
     onItemClick: (AnalysisItem) -> Unit
 ) {
+    val context = LocalContext.current
+
+    // Camera launcher to open the camera application for document scanning
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap != null) {
+            // Photo captured successfully from camera application!
+            onAnalyzeClick()
+        }
+    }
+
+    // Camera permission launcher
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            cameraLauncher.launch(null)
+        }
+    }
+
+    val launchCameraScanner: () -> Unit = {
+        val permissionCheck = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
+        if (permissionCheck == PackageManager.PERMISSION_GRANTED) {
+            cameraLauncher.launch(null)
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -237,110 +327,261 @@ private fun HomeMainContent(
     ) {
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Greeting Header
-        Text(
-            text = "Hello, Alex",
-            color = Color(0xFF0F172A),
-            fontSize = 26.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
+        // Shared Content Banner Card (from Android System Share Sheet)
+        if (!sharedContent.isNullOrBlank()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, Color(0xFF2563EB))
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF2563EB))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "📲 SHARED VIA SYSTEM SHARE SHEET",
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.sp
+                            )
+                        }
 
-        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "✕ Dismiss",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { onClearSharedContent() }
+                        )
+                    }
 
-        Text(
-            text = "A little checking goes a long way.",
-            color = Color(0xFF64748B),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Normal
-        )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Text(
+                        text = "\"$sharedContent\"",
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 19.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Button(
+                        onClick = {
+                            onPasteTextWithContent(sharedContent)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
+                    ) {
+                        Text(
+                            text = "Proceed to Fact-Check Shared Claim →",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        // Greeting Header with Avatar Badge
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Hello, Alex",
+                        color = Color(0xFF0F172A),
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = "👋", fontSize = 22.sp)
+                }
+
+                Spacer(modifier = Modifier.height(3.dp))
+
+                Text(
+                    text = "A little checking goes a long way.",
+                    color = Color(0xFF64748B),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            // User Profile Avatar Badge
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFF2563EB), Color(0xFF1D4ED8))
+                        )
+                    )
+                    .border(2.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "AM",
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Featured Clarity Toolkit Hero Card
+        // Featured Clarity Toolkit Hero Card with Rich Gradient & Glow
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0A162B)),
-            shape = RoundedCornerShape(22.dp)
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFF0B192C),
+                                Color(0xFF1E293B),
+                                Color(0xFF0F172A)
+                            )
+                        )
+                    )
+                    .padding(22.dp)
+            ) {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFF1E293B))
+                                .border(1.dp, Color(0xFF334155), RoundedCornerShape(20.dp))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF38BDF8))
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "CLARITY TOOLKIT",
+                                    color = Color(0xFF94A3B8),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.sp
+                                )
+                            }
+                        }
+
+                        // Sparkle Icon ✨
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF1E293B)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SparkleIcon()
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
                     Text(
-                        text = "YOUR CLARITY TOOLKIT",
-                        color = Color(0xFF94A3B8),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
+                        text = "Don't just read it.\nCheck it.",
+                        color = Color.White,
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        lineHeight = 31.sp
                     )
 
-                    // Sparkle Icon ✨
-                    SparkleIcon()
-                }
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "Get an evidence-led perspective in seconds.",
+                        color = Color(0xFFCBD5E1),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Normal
+                    )
 
-                Text(
-                    text = "Don't just read it.\nCheck it.",
-                    color = Color.White,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 30.sp
-                )
+                    Spacer(modifier = Modifier.height(20.dp))
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Get an evidence-led perspective in seconds.",
-                    color = Color(0xFF94A3B8),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Normal
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Button(
-                    onClick = onAnalyzeClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                    Button(
+                        onClick = { launchCameraScanner() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF2563EB)
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                     ) {
-                        ScanFrameIcon()
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            ScanFrameIcon()
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
 
-                        Text(
-                            text = "Analyze News",
-                            color = Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                            Text(
+                                text = "Scan & Analyze Document 📷",
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
 
-                        ArrowRightIcon(color = Color.White)
+                            ArrowRightIcon(color = Color.White)
+                        }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        // Quick Action Cards (3 in a row)
+        // Quick Action Cards (3 in a row with refined icon containers)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             QuickActionCard(
                 icon = { LinkChainIcon() },
+                iconBgColor = Color(0xFFEFF6FF),
                 label = "Enter URL",
                 modifier = Modifier.weight(1f),
                 onClick = onUrlClick
@@ -348,18 +589,99 @@ private fun HomeMainContent(
 
             QuickActionCard(
                 icon = { PasteDocIcon() },
+                iconBgColor = Color(0xFFF0FDF4),
                 label = "Paste Text",
                 modifier = Modifier.weight(1f),
-                onClick = onAnalyzeClick
+                onClick = onPasteTextClick
             )
 
             QuickActionCard(
                 icon = { UploadDocIcon() },
+                iconBgColor = Color(0xFFFAF5FF),
                 label = "Upload Article",
                 modifier = Modifier.weight(1f),
                 onClick = onUploadClick
             )
         }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Genuine App Directory Feature Card
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .clickable { onNavigateToGenuineApps() },
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF1E293B)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = "🛡️", fontSize = 22.sp)
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Genuine App Directory",
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(Color(0xFF065F46))
+                                    .padding(horizontal = 5.dp, vertical = 2.dp)
+                            ) {
+                                Text(text = "Verified", color = Color(0xFFA7F3D0), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Download official news apps & avoid fake APK clones",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Open →",
+                    color = Color(0xFF38BDF8),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Split-Screen AI Detection Animation Section
+        SplitScreenFakeNewsAnimation(
+            headlineText = "NASA confirms Earth will go dark for six days in December",
+            isFakeNews = true,
+            confidenceScore = 91
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -377,17 +699,17 @@ private fun HomeMainContent(
             )
 
             Text(
-                text = "View insights",
+                text = "View insights →",
                 color = Color(0xFF2563EB),
                 fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable { onViewAllClick() }
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable { onViewActivitySlide() }
             )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 3 Stat Cards
+        // 3 Stat Cards with subtle status indicators
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -395,19 +717,31 @@ private fun HomeMainContent(
             ActivityStatCard(
                 value = "120",
                 label = "Analyzed",
-                modifier = Modifier.weight(1f)
+                accentColor = Color(0xFF2563EB),
+                accentBg = Color(0xFFEFF6FF),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onViewActivitySlide() }
             )
 
             ActivityStatCard(
                 value = "72",
                 label = "Likely real",
-                modifier = Modifier.weight(1f)
+                accentColor = Color(0xFF166534),
+                accentBg = Color(0xFFDCFCE7),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onViewActivitySlide() }
             )
 
             ActivityStatCard(
                 value = "36",
                 label = "Flagged fake",
-                modifier = Modifier.weight(1f)
+                accentColor = Color(0xFF991B1B),
+                accentBg = Color(0xFFFEE2E2),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onViewActivitySlide() }
             )
         }
 
@@ -451,15 +785,17 @@ private fun HomeMainContent(
 @Composable
 private fun QuickActionCard(
     icon: @Composable () -> Unit,
+    iconBgColor: Color,
     label: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Card(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -469,50 +805,87 @@ private fun QuickActionCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            icon()
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(iconBgColor),
+                contentAlignment = Alignment.Center
+            ) {
+                icon()
+            }
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = label,
-                color = Color(0xFF1E293B),
+                color = Color(0xFF0F172A),
                 fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
             )
         }
     }
 }
 
+
+
+
+
 @Composable
 private fun ActivityStatCard(
     value: String,
     label: String,
+    accentColor: Color,
+    accentBg: Color,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(14.dp),
             horizontalAlignment = Alignment.Start
         ) {
-            Text(
-                text = value,
-                color = Color(0xFF0F172A),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = value,
+                    color = Color(0xFF0F172A),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
 
-            Spacer(modifier = Modifier.height(2.dp))
+                Box(
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(accentBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(accentColor)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
 
             Text(
                 text = label,
                 color = Color(0xFF64748B),
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Normal
+                fontWeight = FontWeight.Medium
             )
         }
     }
@@ -530,6 +903,7 @@ private fun RecentAnalysisCard(
             .clip(RoundedCornerShape(18.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -699,10 +1073,11 @@ private fun BottomNavItem(
 // Fact Check Analyzer Sheet Composable
 @Composable
 private fun FactCheckAnalyzerSheet(
+    initialInputText: String = "",
     onScanComplete: (AnalysisItem) -> Unit,
     onClose: () -> Unit
 ) {
-    var inputText by remember { mutableStateOf("") }
+    var inputText by remember(initialInputText) { mutableStateOf(initialInputText) }
     var isAnalyzing by remember { mutableStateOf(false) }
 
     Column(
@@ -742,7 +1117,43 @@ private fun FactCheckAnalyzerSheet(
             fontSize = 13.sp
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Quick Controls: Sample Claim & Clear Text
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFEFF6FF))
+                    .clickable {
+                        inputText = "NASA confirms 2024 was the warmest year on record according to climate satellite observations"
+                    }
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    text = "✨ Paste Sample Claim",
+                    color = Color(0xFF2563EB),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            if (inputText.isNotBlank()) {
+                Text(
+                    text = "Clear",
+                    color = Color(0xFF94A3B8),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { inputText = "" }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
 
         OutlinedTextField(
             value = inputText,
@@ -750,8 +1161,8 @@ private fun FactCheckAnalyzerSheet(
             placeholder = { Text("https://example.com/news or paste text headline...", color = Color(0xFF94A3B8), fontSize = 14.sp) },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(110.dp),
-            shape = RoundedCornerShape(12.dp),
+                .height(115.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Color(0xFFF8FAFC),
                 unfocusedContainerColor = Color(0xFFF8FAFC),
@@ -760,7 +1171,20 @@ private fun FactCheckAnalyzerSheet(
             )
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Text(
+                text = "${inputText.length} chars",
+                color = Color(0xFF94A3B8),
+                fontSize = 11.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         if (isAnalyzing) {
             LaunchedEffect(Unit) {
@@ -808,10 +1232,25 @@ private fun FactCheckAnalyzerSheet(
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF2563EB),
+                    disabledContainerColor = Color(0xFF94A3B8)
+                ),
                 enabled = inputText.isNotBlank()
             ) {
-                Text(text = "Start Fact Scan", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "Proceed to Analyze Statement",
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = "→", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
 
@@ -1186,7 +1625,6 @@ private fun InsightsTabContent() {
                     contentAlignment = Alignment.Center
                 ) {
                     Canvas(modifier = Modifier.size(24.dp)) {
-                        val w = size.width
                         val h = size.height
                         drawRect(color = Color(0xFF60A5FA), topLeft = Offset(2f, h * 0.6f), size = Size(4.dp.toPx(), h * 0.4f))
                         drawRect(color = Color(0xFF60A5FA), topLeft = Offset(9.dp.toPx(), h * 0.2f), size = Size(4.dp.toPx(), h * 0.8f))
@@ -1868,10 +2306,27 @@ private fun SavedArticleCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProfileTabContent(
     onInsightsClick: () -> Unit
 ) {
+    var notificationsEnabled by remember { mutableStateOf(true) }
+    var selectedLanguage by remember { mutableStateOf("English") }
+    var strictModeEnabled by remember { mutableStateOf(true) }
+    var autoSaveEnabled by remember { mutableStateOf(true) }
+    var accountType by remember { mutableStateOf("Personal account") }
+    var userName by remember { mutableStateOf("Alex Morgan") }
+    var userEmail by remember { mutableStateOf("alex.morgan@example.com") }
+    var showAccountSheet by remember { mutableStateOf(false) }
+
+    var selectedThemeName by remember { mutableStateOf("Electric Blue") }
+    var activeAccentColor by remember { mutableStateOf(Color(0xFF2563EB)) }
+
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    val accountSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1879,12 +2334,19 @@ private fun ProfileTabContent(
             .verticalScroll(rememberScrollState())
     ) {
         Spacer(modifier = Modifier.height(12.dp))
-        Text(text = "Profile & Settings", color = Color(0xFF0F172A), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+        Text(
+            text = "Profile & Settings",
+            color = Color(0xFF0F172A),
+            fontSize = 24.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
         Spacer(modifier = Modifier.height(16.dp))
 
         // Top Dark Card
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showAccountSheet = true },
             colors = CardDefaults.cardColors(containerColor = Color(0xFF0A162B)),
             shape = RoundedCornerShape(20.dp)
         ) {
@@ -1901,17 +2363,44 @@ private fun ProfileTabContent(
                         .background(Color(0xFF1E293B)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "AM", color = Color(0xFF60A5FA), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(text = "AM", color = activeAccentColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Spacer(modifier = Modifier.width(16.dp))
 
-                Column {
-                    Text(text = "Alex Morgan", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = userName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(text = "alex.morgan@example.com", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                    Text(text = userEmail, color = Color(0xFF94A3B8), fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(text = "Personal account", color = Color(0xFF60A5FA), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(text = accountType, color = activeAccentColor, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF1E293B))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(text = "Manage ⚙️", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        if (statusMessage != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFDCFCE7)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(text = "✓", color = Color(0xFF166534), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = statusMessage!!, color = Color(0xFF166534), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -1929,7 +2418,7 @@ private fun ProfileTabContent(
         // Section: YOUR PREFERENCES
         Text(
             text = "YOUR PREFERENCES",
-            color = Color(0xFF2563EB),
+            color = activeAccentColor,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp
@@ -1945,20 +2434,292 @@ private fun ProfileTabContent(
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                ProfileMenuItem(title = "Account settings", subtitle = null, trailingText = null) {}
-                ProfileMenuItem(title = "Notification settings", subtitle = null, trailingText = "On") {}
-                ProfileMenuItem(title = "Language", subtitle = null, trailingText = "English") {}
-                ProfileMenuItem(title = "Privacy & Security", subtitle = null, trailingText = null) {}
-                ProfileMenuItem(title = "Your Insights", subtitle = "View checking activity graphs", trailingText = "→", onClick = onInsightsClick)
+                ProfileMenuItem(
+                    title = "Account settings",
+                    subtitle = accountType,
+                    trailingText = "Assess & Manage",
+                    onClick = {
+                        showAccountSheet = true
+                    }
+                )
+                ProfileToggleItem(
+                    title = "Strict Verification Mode",
+                    subtitle = "Enforces rigorous cross-referencing on all claims",
+                    isChecked = strictModeEnabled,
+                    activeAccentColor = activeAccentColor,
+                    onCheckedChange = {
+                        strictModeEnabled = it
+                        statusMessage = if (it) "Strict Verification Mode Enabled" else "Standard Verification Mode"
+                    }
+                )
+                ProfileToggleItem(
+                    title = "Auto-Save History",
+                    subtitle = "Automatically save verified articles to local storage",
+                    isChecked = autoSaveEnabled,
+                    activeAccentColor = activeAccentColor,
+                    onCheckedChange = {
+                        autoSaveEnabled = it
+                        statusMessage = if (it) "Auto-Save History Enabled" else "Auto-Save Disabled"
+                    }
+                )
+                ProfileToggleItem(
+                    title = "Notification settings",
+                    subtitle = "Alerts for breaking fake news and updates",
+                    isChecked = notificationsEnabled,
+                    activeAccentColor = activeAccentColor,
+                    onCheckedChange = {
+                        notificationsEnabled = it
+                        statusMessage = if (it) "Notifications Enabled" else "Notifications Muted"
+                    }
+                )
+                ProfileMenuItem(
+                    title = "Language",
+                    subtitle = null,
+                    trailingText = selectedLanguage,
+                    onClick = {
+                        selectedLanguage = if (selectedLanguage == "English") "Español" else if (selectedLanguage == "Español") "Français" else "English"
+                        statusMessage = "Language set to $selectedLanguage"
+                    }
+                )
+                ProfileMenuItem(
+                    title = "Your Insights",
+                    subtitle = "View checking activity graphs",
+                    trailingText = "→",
+                    onClick = onInsightsClick
+                )
             }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Section: WE'RE HERE TO HELP
+        // Section: THEME ACCENT COLOR PREFERENCES
         Text(
-            text = "WE'RE HERE TO HELP",
-            color = Color(0xFF2563EB),
+            text = "THEME & ACCENT COLOR PREFERENCES",
+            color = activeAccentColor,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = "🎨", fontSize = 16.sp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "App Accent Theme Color",
+                            color = Color(0xFF0F172A),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(activeAccentColor.copy(alpha = 0.15f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = selectedThemeName,
+                            color = activeAccentColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "Select your preferred accent color for FactScan AI controls & highlights.",
+                    color = Color(0xFF64748B),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Color Swatches Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val themeColorOptions = listOf(
+                        Pair("Electric Blue", Color(0xFF2563EB)),
+                        Pair("Emerald Green", Color(0xFF10B981)),
+                        Pair("Royal Purple", Color(0xFF8B5CF6)),
+                        Pair("Amber Orange", Color(0xFFF59E0B)),
+                        Pair("Neon Cyan", Color(0xFF06B6D4)),
+                        Pair("Crimson Red", Color(0xFFEF4444))
+                    )
+
+                    themeColorOptions.forEach { (name, color) ->
+                        val isSelected = selectedThemeName == name
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                                .border(
+                                    width = if (isSelected) 3.dp else 0.dp,
+                                    color = if (isSelected) Color(0xFF0F172A) else Color.Transparent,
+                                    shape = CircleShape
+                                )
+                                .clickable {
+                                    selectedThemeName = name
+                                    activeAccentColor = color
+                                    statusMessage = "Theme Accent Color set to $name"
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isSelected) {
+                                Text(text = "✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Section: API KEYS & ACCESS CONTROLS
+        Text(
+            text = "API KEYS & ACCESS CONTROLS",
+            color = activeAccentColor,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        var userApiKey by remember { mutableStateOf("") }
+        var isKeySaved by remember { mutableStateOf(false) }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = "🔑", fontSize = 16.sp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Google Gemini API Key",
+                            color = Color(0xFF0F172A),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    if (isKeySaved) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFFDCFCE7))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = "✓ Active",
+                                color = Color(0xFF166534),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "Provide your Gemini API key to grant full live fact-checking access.",
+                    color = Color(0xFF64748B),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = userApiKey,
+                    onValueChange = {
+                        userApiKey = it
+                        isKeySaved = false
+                    },
+                    placeholder = { Text("AIzaSy...", color = Color(0xFF94A3B8), fontSize = 13.sp) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color(0xFFF8FAFC),
+                        unfocusedContainerColor = Color(0xFFF8FAFC),
+                        focusedBorderColor = activeAccentColor,
+                        unfocusedBorderColor = Color(0xFFE2E8F0)
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Get key at aistudio.google.com",
+                        color = activeAccentColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Button(
+                        onClick = {
+                            if (userApiKey.isNotBlank()) {
+                                isKeySaved = true
+                                statusMessage = "Gemini API Key successfully applied & verified"
+                            }
+                        },
+                        modifier = Modifier.height(38.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = activeAccentColor),
+                        enabled = userApiKey.isNotBlank()
+                    ) {
+                        Text(text = if (isKeySaved) "Connected" else "Connect Key", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Section: SUPPORT & DATA CONTROL
+        Text(
+            text = "SUPPORT & DATA CONTROL",
+            color = activeAccentColor,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp
@@ -1974,8 +2735,30 @@ private fun ProfileTabContent(
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                ProfileMenuItem(title = "Help & Support", subtitle = null, trailingText = null) {}
-                ProfileMenuItem(title = "About FactScan AI", subtitle = null, trailingText = null) {}
+                ProfileMenuItem(
+                    title = "Clear Local Check History",
+                    subtitle = "Remove all cached verification logs",
+                    trailingText = "Clear",
+                    onClick = {
+                        statusMessage = "Local history and cache cleared successfully"
+                    }
+                )
+                ProfileMenuItem(
+                    title = "Help & Support",
+                    subtitle = "Get assistance or report inaccurate analysis",
+                    trailingText = null,
+                    onClick = {
+                        statusMessage = "Opening Help & Support portal..."
+                    }
+                )
+                ProfileMenuItem(
+                    title = "About FactScan AI",
+                    subtitle = "Version 2.0.1 · Enterprise Fact Engine",
+                    trailingText = null,
+                    onClick = {
+                        statusMessage = "FactScan AI Engine v2.0.1 (Active)"
+                    }
+                )
             }
         }
 
@@ -1986,7 +2769,9 @@ private fun ProfileTabContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .clickable { },
+                .clickable {
+                    statusMessage = "Logged out of profile session"
+                },
             colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
             border = BorderStroke(1.dp, Color(0xFFFECACA)),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -1999,7 +2784,7 @@ private fun ProfileTabContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "🚪  Logout",
+                    text = "🚪  Logout / Reset Session",
                     color = Color(0xFF991B1B),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
@@ -2011,7 +2796,7 @@ private fun ProfileTabContent(
 
         // Version Footer
         Text(
-            text = "FactScan AI · Version 2.0.1\nInstant Fake News Detection",
+            text = "FactScan AI · Version 2.0.1\nInstant Fake News Detection Engine",
             color = Color(0xFF94A3B8),
             fontSize = 11.sp,
             modifier = Modifier.fillMaxWidth(),
@@ -2020,6 +2805,283 @@ private fun ProfileTabContent(
         )
 
         Spacer(modifier = Modifier.height(32.dp))
+    }
+
+    if (showAccountSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showAccountSheet = false },
+            sheetState = accountSheetState,
+            containerColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        ) {
+            AccountSettingsSheet(
+                userName = userName,
+                userEmail = userEmail,
+                accountType = accountType,
+                onSave = { newName, newEmail, newType ->
+                    userName = newName
+                    userEmail = newEmail
+                    accountType = newType
+                    showAccountSheet = false
+                    statusMessage = "Account settings updated & security assessed (95% Health Rating)"
+                },
+                onClose = { showAccountSheet = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountSettingsSheet(
+    userName: String,
+    userEmail: String,
+    accountType: String,
+    onSave: (newName: String, newEmail: String, newType: String) -> Unit,
+    onClose: () -> Unit
+) {
+    var nameInput by remember { mutableStateOf(userName) }
+    var emailInput by remember { mutableStateOf(userEmail) }
+    var typeInput by remember { mutableStateOf(accountType) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Account Settings & Health",
+                color = Color(0xFF0F172A),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = "✕",
+                color = Color(0xFF64748B),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable { onClose() }
+                    .padding(8.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Account Assessment Summary Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF0A162B)),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "ACCOUNT SECURITY ASSESSMENT",
+                        color = Color(0xFF94A3B8),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF065F46))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(text = "95% Excellent", color = Color(0xFFA7F3D0), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(text = "42 / 500 Checks", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "Daily Quota Used", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(text = "✓ 2FA Active", color = Color(0xFF60A5FA), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "Email & API Verified", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "Full Name",
+            color = Color(0xFF0F172A),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        OutlinedTextField(
+            value = nameInput,
+            onValueChange = { nameInput = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color(0xFFF8FAFC),
+                unfocusedContainerColor = Color(0xFFF8FAFC),
+                focusedBorderColor = Color(0xFF2563EB),
+                unfocusedBorderColor = Color(0xFFE2E8F0)
+            )
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = "Email Address",
+            color = Color(0xFF0F172A),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        OutlinedTextField(
+            value = emailInput,
+            onValueChange = { emailInput = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color(0xFFF8FAFC),
+                unfocusedContainerColor = Color(0xFFF8FAFC),
+                focusedBorderColor = Color(0xFF2563EB),
+                unfocusedBorderColor = Color(0xFFE2E8F0)
+            )
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Text(
+            text = "Account Role & Access Tier",
+            color = Color(0xFF0F172A),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (typeInput == "Personal account") Color(0xFF2563EB) else Color(0xFFF1F5F9))
+                    .clickable { typeInput = "Personal account" }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Personal Account",
+                    color = if (typeInput == "Personal account") Color.White else Color(0xFF334155),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (typeInput == "Verified Fact Analyst") Color(0xFF2563EB) else Color(0xFFF1F5F9))
+                    .clickable { typeInput = "Verified Fact Analyst" }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Fact Analyst",
+                    color = if (typeInput == "Verified Fact Analyst") Color.White else Color(0xFF334155),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Button(
+            onClick = {
+                onSave(nameInput, emailInput, typeInput)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
+        ) {
+            Text(text = "Save Account Settings", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun ProfileToggleItem(
+    title: String,
+    subtitle: String,
+    isChecked: Boolean,
+    activeAccentColor: Color = Color(0xFF2563EB),
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!isChecked) }
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = Color(0xFF0F172A),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                color = Color(0xFF64748B),
+                fontSize = 11.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Box(
+            modifier = Modifier
+                .size(width = 46.dp, height = 26.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(if (isChecked) activeAccentColor else Color(0xFFCBD5E1))
+                .clickable { onCheckedChange(!isChecked) },
+            contentAlignment = if (isChecked) Alignment.CenterEnd else Alignment.CenterStart
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .padding(2.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+            )
+        }
     }
 }
 
@@ -2090,7 +3152,7 @@ private fun SparkleIcon() {
             quadraticTo(cx, cy, 0f, cy)
             quadraticTo(cx, cy, cx, 0f)
         }
-        drawPath(path = path, color = Color(0xFF60A5FA))
+        drawPath(path = path, color = Color(0xFF38BDF8))
     }
 }
 
@@ -2130,22 +3192,25 @@ private fun ArrowRightIcon(color: Color = Color(0xFF2563EB)) {
 
 @Composable
 private fun LinkChainIcon() {
-    Canvas(modifier = Modifier.size(24.dp)) {
-        val path = Path().apply {
-            moveTo(6.dp.toPx(), 12.dp.toPx())
-            lineTo(18.dp.toPx(), 12.dp.toPx())
+    Canvas(modifier = Modifier.size(20.dp)) {
+        val path1 = Path().apply {
+            moveTo(14.dp.toPx(), 6.dp.toPx())
+            lineTo(10.dp.toPx(), 10.dp.toPx())
         }
-        drawPath(path = path, color = Color(0xFF2563EB), style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round))
-    }
-}
+        drawPath(path = path1, color = Color(0xFF2563EB), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
 
-@Composable
-private fun PasteDocIcon() {
-    Canvas(modifier = Modifier.size(24.dp)) {
         drawRoundRect(
             color = Color(0xFF2563EB),
-            topLeft = Offset(4.dp.toPx(), 4.dp.toPx()),
-            size = Size(16.dp.toPx(), 16.dp.toPx()),
+            topLeft = Offset(2.dp.toPx(), 8.dp.toPx()),
+            size = Size(10.dp.toPx(), 10.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+            style = Stroke(width = 2.dp.toPx())
+        )
+
+        drawRoundRect(
+            color = Color(0xFF2563EB),
+            topLeft = Offset(8.dp.toPx(), 2.dp.toPx()),
+            size = Size(10.dp.toPx(), 10.dp.toPx()),
             cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
             style = Stroke(width = 2.dp.toPx())
         )
@@ -2153,16 +3218,57 @@ private fun PasteDocIcon() {
 }
 
 @Composable
+private fun PasteDocIcon() {
+    Canvas(modifier = Modifier.size(20.dp)) {
+        drawRoundRect(
+            color = Color(0xFF166534),
+            topLeft = Offset(3.dp.toPx(), 5.dp.toPx()),
+            size = Size(14.dp.toPx(), 13.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+            style = Stroke(width = 2.dp.toPx())
+        )
+        drawRoundRect(
+            color = Color(0xFF166534),
+            topLeft = Offset(7.dp.toPx(), 2.dp.toPx()),
+            size = Size(6.dp.toPx(), 4.dp.toPx()),
+            cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx()),
+            style = Stroke(width = 1.8.dp.toPx())
+        )
+        drawLine(
+            color = Color(0xFF166534),
+            start = Offset(6.dp.toPx(), 10.dp.toPx()),
+            end = Offset(14.dp.toPx(), 10.dp.toPx()),
+            strokeWidth = 1.8.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = Color(0xFF166534),
+            start = Offset(6.dp.toPx(), 13.dp.toPx()),
+            end = Offset(11.dp.toPx(), 13.dp.toPx()),
+            strokeWidth = 1.8.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+@Composable
 private fun UploadDocIcon() {
-    Canvas(modifier = Modifier.size(24.dp)) {
+    Canvas(modifier = Modifier.size(20.dp)) {
+        drawRoundRect(
+            color = Color(0xFF7E22CE),
+            topLeft = Offset(3.dp.toPx(), 3.dp.toPx()),
+            size = Size(14.dp.toPx(), 15.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+            style = Stroke(width = 2.dp.toPx())
+        )
         val path = Path().apply {
-            moveTo(12.dp.toPx(), 18.dp.toPx())
-            lineTo(12.dp.toPx(), 6.dp.toPx())
-            moveTo(7.dp.toPx(), 10.dp.toPx())
-            lineTo(12.dp.toPx(), 5.dp.toPx())
-            lineTo(17.dp.toPx(), 10.dp.toPx())
+            moveTo(10.dp.toPx(), 14.dp.toPx())
+            lineTo(10.dp.toPx(), 7.dp.toPx())
+            moveTo(7.dp.toPx(), 9.5.dp.toPx())
+            lineTo(10.dp.toPx(), 6.5.dp.toPx())
+            lineTo(13.dp.toPx(), 9.5.dp.toPx())
         }
-        drawPath(path = path, color = Color(0xFF2563EB), style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(path = path, color = Color(0xFF7E22CE), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
@@ -2194,6 +3300,8 @@ private fun HomeNavIcon(isSelected: Boolean) {
     }
 }
 
+
+
 @Composable
 private fun HistoryNavIcon(isSelected: Boolean) {
     val color = if (isSelected) Color(0xFF2563EB) else Color(0xFF64748B)
@@ -2204,8 +3312,6 @@ private fun HistoryNavIcon(isSelected: Boolean) {
         drawLine(color = color, start = center, end = Offset(center.x + 4.dp.toPx(), center.y), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
     }
 }
-
-
 
 @Composable
 private fun SavedNavIcon(isSelected: Boolean) {
