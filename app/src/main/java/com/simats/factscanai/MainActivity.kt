@@ -14,10 +14,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.auth.AuthScreen
 import com.simats.factscanai.ui.home.HomeScreen
 import com.simats.factscanai.ui.onboarding.OnboardingScreen
 import com.simats.factscanai.ui.processing.AiProcessingScreen
+import com.simats.factscanai.ui.result.AnalysisInconclusiveScreen
+import com.simats.factscanai.ui.result.DetailedAnalysisScreen
+import com.simats.factscanai.ui.result.NewsAnalysisResultScreen
+import com.simats.factscanai.ui.result.RealNewsArticleScreen
 import com.simats.factscanai.ui.splash.SplashScreen
 import com.simats.factscanai.ui.theme.FactScanAITheme
 import com.simats.factscanai.ui.theme.SplashBackground
@@ -31,7 +36,11 @@ enum class AppScreen {
     HOME,
     CHECK_URL,
     UPLOAD_ARTICLE,
-    AI_PROCESSING
+    AI_PROCESSING,
+    DETAILED_ANALYSIS,
+    REAL_NEWS,
+    NEWS_RESULT,
+    INCONCLUSIVE_RESULT
 }
 
 class MainActivity : ComponentActivity() {
@@ -47,6 +56,7 @@ class MainActivity : ComponentActivity() {
                     color = SplashBackground
                 ) {
                     var currentScreen by remember { mutableStateOf(AppScreen.SPLASH) }
+                    var currentAnalysisItem by remember { mutableStateOf<AnalysisItem?>(null) }
 
                     Crossfade(
                         targetState = currentScreen,
@@ -96,7 +106,8 @@ class MainActivity : ComponentActivity() {
                                     onBackClick = {
                                         currentScreen = AppScreen.HOME
                                     },
-                                    onAnalysisComplete = { _ ->
+                                    onAnalysisComplete = { item ->
+                                        currentAnalysisItem = item
                                         currentScreen = AppScreen.AI_PROCESSING
                                     }
                                 )
@@ -106,7 +117,8 @@ class MainActivity : ComponentActivity() {
                                     onBackClick = {
                                         currentScreen = AppScreen.HOME
                                     },
-                                    onAnalysisComplete = { _ ->
+                                    onAnalysisComplete = { item ->
+                                        currentAnalysisItem = item
                                         currentScreen = AppScreen.AI_PROCESSING
                                     }
                                 )
@@ -116,7 +128,59 @@ class MainActivity : ComponentActivity() {
                                     onBackClick = {
                                         currentScreen = AppScreen.HOME
                                     },
-                                    onProcessingFinished = { _ ->
+                                    onProcessingFinished = { item ->
+                                        currentAnalysisItem = item
+                                        currentScreen = if (item.confidence <= 60 || item.headline.contains("transit", ignoreCase = true) || item.headline.contains("proposal", ignoreCase = true)) {
+                                            AppScreen.INCONCLUSIVE_RESULT
+                                        } else {
+                                            AppScreen.DETAILED_ANALYSIS
+                                        }
+                                    }
+                                )
+                            }
+                            AppScreen.DETAILED_ANALYSIS -> {
+                                DetailedAnalysisScreen(
+                                    analysisItem = currentAnalysisItem,
+                                    onBackClick = {
+                                        currentScreen = AppScreen.AI_PROCESSING
+                                    },
+                                    onViewFactVerification = {
+                                        currentScreen = AppScreen.REAL_NEWS
+                                    }
+                                )
+                            }
+                            AppScreen.REAL_NEWS -> {
+                                RealNewsArticleScreen(
+                                    analysisItem = currentAnalysisItem,
+                                    onBackClick = {
+                                        currentScreen = AppScreen.DETAILED_ANALYSIS
+                                    },
+                                    onViewResult = {
+                                        currentScreen = AppScreen.NEWS_RESULT
+                                    }
+                                )
+                            }
+                            AppScreen.NEWS_RESULT -> {
+                                NewsAnalysisResultScreen(
+                                    analysisItem = currentAnalysisItem,
+                                    onBackClick = {
+                                        currentScreen = AppScreen.REAL_NEWS
+                                    },
+                                    onViewDetailedAnalysis = {
+                                        currentScreen = AppScreen.HOME
+                                    }
+                                )
+                            }
+                            AppScreen.INCONCLUSIVE_RESULT -> {
+                                AnalysisInconclusiveScreen(
+                                    analysisItem = currentAnalysisItem,
+                                    onBackClick = {
+                                        currentScreen = AppScreen.AI_PROCESSING
+                                    },
+                                    onVerifyManually = {
+                                        currentScreen = AppScreen.HOME
+                                    },
+                                    onAnalyzeAgain = {
                                         currentScreen = AppScreen.HOME
                                     }
                                 )

@@ -241,14 +241,15 @@ fun CheckUrlScreen(
             if (isAnalyzing) {
                 LaunchedEffect(Unit) {
                     delay(1800)
+                    val isTransit = urlInput.contains("transit", ignoreCase = true) || urlInput.contains("local", ignoreCase = true) || urlInput.contains("blog", ignoreCase = true)
                     val newItem = AnalysisItem(
                         id = System.currentTimeMillis().toString(),
-                        publisher = "NASA - science.nasa.gov",
-                        headline = "NASA confirms 2024 global surface temperatures were recorded as warmest year",
-                        isReal = true,
-                        confidence = 96,
+                        publisher = if (isTransit) "Neighborhood Notes · local blog" else "NASA - science.nasa.gov",
+                        headline = if (isTransit) "City plans free public transit next summer" else "NASA confirms 2024 global surface temperatures were recorded as warmest year",
+                        isReal = !isTransit,
+                        confidence = if (isTransit) 52 else 96,
                         timestamp = "Just now",
-                        summary = "Direct link verified against official NASA Earth science domain. Public press release records confirmed."
+                        summary = if (isTransit) "We found a transit proposal, but no final approval or funding confirmation." else "Direct link verified against official NASA Earth science domain. Public press release records confirmed."
                     )
                     onAnalysisComplete(newItem)
                 }

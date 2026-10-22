@@ -1,0 +1,630 @@
+package com.simats.factscanai.ui.result
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.components.SparkleIcon
+
+@Composable
+fun NewsAnalysisResultScreen(
+    analysisItem: AnalysisItem? = null,
+    onBackClick: () -> Unit = {},
+    onViewDetailedAnalysis: () -> Unit = {}
+) {
+    val isReal = analysisItem?.isReal ?: true
+    val headline = analysisItem?.headline ?: if (isReal) {
+        "NASA confirms 2024 was the warmest year on record"
+    } else {
+        "NASA confirms Earth will go dark for six days in December"
+    }
+    val publisher = analysisItem?.publisher ?: if (isReal) "NASA" else "Uploaded PDF"
+    val timestamp = analysisItem?.timestamp ?: "checked today at 9:33 AM"
+    val confidence = analysisItem?.confidence ?: if (isReal) 94 else 91
+    val summary = analysisItem?.summary ?: if (isReal) {
+        "The key claim aligns with NASA and NOAA's published 2024 temperature assessments."
+    } else {
+        "The six-day darkness claim has no supporting NASA announcement. The article uses urgency without traceable evidence."
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF8FAFC))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Top Bar: Back Button + Title + Bookmark Icon
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Canvas(modifier = Modifier.size(18.dp)) {
+                            val path = Path().apply {
+                                moveTo(size.width, size.height / 2f)
+                                lineTo(2.dp.toPx(), size.height / 2f)
+                                moveTo(8.dp.toPx(), 2.dp.toPx())
+                                lineTo(2.dp.toPx(), size.height / 2f)
+                                lineTo(8.dp.toPx(), size.height - 2.dp.toPx())
+                            }
+                            drawPath(
+                                path = path,
+                                color = Color(0xFF334155),
+                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Text(
+                        text = "News Analysis Result",
+                        color = Color(0xFF1E293B),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                // Bookmark Icon
+                IconButton(
+                    onClick = { },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Canvas(modifier = Modifier.size(18.dp)) {
+                        val w = size.width
+                        val h = size.height
+                        val path = Path().apply {
+                            moveTo(3.dp.toPx(), 2.dp.toPx())
+                            lineTo(w - 3.dp.toPx(), 2.dp.toPx())
+                            lineTo(w - 3.dp.toPx(), h - 2.dp.toPx())
+                            lineTo(cx(w), h - 6.dp.toPx())
+                            lineTo(3.dp.toPx(), h - 2.dp.toPx())
+                            close()
+                        }
+                        drawPath(
+                            path = path,
+                            color = Color(0xFF64748B),
+                            style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Article Analyzed Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "ARTICLE ANALYZED",
+                        color = Color(0xFF2563EB),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = headline,
+                        color = Color(0xFF0F172A),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 24.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = "$publisher · checked $timestamp",
+                        color = Color(0xFF64748B),
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Main Confidence & Reliability Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // REAL / FAKE Badge Pill
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(if (isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2))
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = if (isReal) "✓  REAL" else "⚠  FAKЕ",
+                                color = if (isReal) Color(0xFF166534) else Color(0xFF991B1B),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // Circular Confidence Meter
+                    Box(
+                        modifier = Modifier.size(130.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.size(130.dp)) {
+                            val strokeWidth = 10.dp.toPx()
+                            drawCircle(
+                                color = Color(0xFFF1F5F9),
+                                radius = size.width / 2f - strokeWidth / 2f,
+                                style = Stroke(width = strokeWidth)
+                            )
+                            val sweep = (confidence / 100f) * 360f
+                            drawArc(
+                                color = if (isReal) Color(0xFF166534) else Color(0xFFDC2626),
+                                startAngle = -90f,
+                                sweepAngle = sweep,
+                                useCenter = false,
+                                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                            )
+                        }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "$confidence%",
+                                color = Color(0xFF0F172A),
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "model confidence",
+                                color = Color(0xFF64748B),
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = if (isReal) "Likely Reliable" else "Potentially Misleading",
+                        color = Color(0xFF0F172A),
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = summary,
+                        color = Color(0xFF64748B),
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 18.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Why this looks reliable / Warning signals detected card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = if (isReal) "Why this looks reliable" else "Warning signals detected",
+                        color = Color(0xFF0F172A),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    val bulletPoints = if (isReal) listOf(
+                        "Named scientists and identifiable source",
+                        "Temperature findings independently corroborated",
+                        "Headline matches the reported study scope"
+                    ) else listOf(
+                        "No traceable NASA release or named researcher",
+                        "Sensational wording: \"total darkness\" and \"share now\"",
+                        "An eclipse cannot cause six days of global darkness"
+                    )
+
+                    bulletPoints.forEach { point ->
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (isReal) "✓" else "✕",
+                                    color = if (isReal) Color(0xFF166534) else Color(0xFF991B1B),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Text(
+                                text = point,
+                                color = Color(0xFF334155),
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Verified Source Context / Source Check Section
+            Text(
+                text = if (isReal) "VERIFIED SOURCE CONTEXT" else "SOURCE CHECK",
+                color = Color(0xFF2563EB),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (isReal) {
+                SourceContextCard(
+                    title = "NASA · Earth Science",
+                    url = "science.nasa.gov",
+                    description = "2024 global temperature analysis, published January 2025."
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                SourceContextCard(
+                    title = "NOAA - Climate monitoring",
+                    url = "noaa.gov",
+                    description = "Independent annual assessment reports the same record."
+                )
+            } else {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color(0xFFEFF6FF)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    GlobeIcon()
+                                }
+
+                                Spacer(modifier = Modifier.width(12.dp))
+
+                                Column {
+                                    Text(
+                                        text = "NASA · Eclipse science",
+                                        color = Color(0xFF0F172A),
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = "science.nasa.gov/eclipses",
+                                        color = Color(0xFF2563EB),
+                                        fontSize = 11.sp
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Solar eclipses affect a limited path; totality lasts minutes, not days.",
+                                        color = Color(0xFF64748B),
+                                        fontSize = 11.sp,
+                                        lineHeight = 15.sp
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(8.dp))
+                            ExternalLinkIcon()
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = "Publisher: unknown - No author or publication date in the uploaded document.",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Info Disclaimer Banner
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (isReal) Color(0xFFF0FDF4) else Color(0xFFFEF2F2))
+                    .border(
+                        1.dp,
+                        if (isReal) Color(0xFFBBF7D0) else Color(0xFFFECACA),
+                        RoundedCornerShape(14.dp)
+                    )
+                    .padding(14.dp)
+            ) {
+                Row(verticalAlignment = Alignment.Top) {
+                    InfoIcon(isReal = isReal)
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Text(
+                        text = if (isReal) {
+                            "$confidence% is model confidence in the reliability label, not a $confidence% probability that every statement is true."
+                        } else {
+                            "$confidence% is the model's confidence in this label, not proof. Read the evidence and verify before sharing."
+                        },
+                        color = if (isReal) Color(0xFF166534) else Color(0xFF991B1B),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        lineHeight = 17.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // View Detailed Analysis Action Button
+            Button(
+                onClick = onViewDetailedAnalysis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF2563EB),
+                    contentColor = Color.White
+                )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    SparkleIcon()
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Text(
+                        text = "View Detailed Analysis",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+}
+
+@Composable
+private fun SourceContextCard(title: String, url: String, description: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFEFF6FF)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    GlobeIcon()
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column {
+                    Text(
+                        text = title,
+                        color = Color(0xFF0F172A),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = url,
+                        color = Color(0xFF2563EB),
+                        fontSize = 11.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = description,
+                        color = Color(0xFF64748B),
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+            ExternalLinkIcon()
+        }
+    }
+}
+
+private fun cx(w: Float): Float = w / 2f
+
+@Composable
+private fun GlobeIcon() {
+    Canvas(modifier = Modifier.size(20.dp)) {
+        drawCircle(
+            color = Color(0xFF2563EB),
+            radius = size.width / 2f - 1.dp.toPx(),
+            style = Stroke(width = 1.8.dp.toPx())
+        )
+        drawLine(
+            color = Color(0xFF2563EB),
+            start = Offset(2.dp.toPx(), size.height / 2f),
+            end = Offset(size.width - 2.dp.toPx(), size.height / 2f),
+            strokeWidth = 1.5.dp.toPx()
+        )
+    }
+}
+
+@Composable
+private fun ExternalLinkIcon() {
+    Canvas(modifier = Modifier.size(14.dp)) {
+        val w = size.width
+        val path = Path().apply {
+            moveTo(4.dp.toPx(), 2.dp.toPx())
+            lineTo(w - 2.dp.toPx(), 2.dp.toPx())
+            lineTo(w - 2.dp.toPx(), size.height - 4.dp.toPx())
+            moveTo(w - 2.dp.toPx(), 2.dp.toPx())
+            lineTo(3.dp.toPx(), size.height - 3.dp.toPx())
+        }
+        drawPath(
+            path = path,
+            color = Color(0xFF2563EB),
+            style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
+        )
+    }
+}
+
+@Composable
+private fun InfoIcon(isReal: Boolean) {
+    Canvas(modifier = Modifier.size(16.dp)) {
+        val cx = size.width / 2f
+        val color = if (isReal) Color(0xFF166534) else Color(0xFF991B1B)
+        drawCircle(
+            color = color,
+            radius = size.width / 2f - 1.dp.toPx(),
+            style = Stroke(width = 1.5.dp.toPx())
+        )
+        drawCircle(
+            color = color,
+            radius = 1.dp.toPx(),
+            center = Offset(cx, 5.dp.toPx())
+        )
+        drawLine(
+            color = color,
+            start = Offset(cx, 8.dp.toPx()),
+            end = Offset(cx, size.height - 4.dp.toPx()),
+            strokeWidth = 1.5.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun NewsAnalysisResultScreenPreview() {
+    NewsAnalysisResultScreen()
+}

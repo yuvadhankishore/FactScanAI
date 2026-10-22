@@ -1,5 +1,10 @@
 package com.simats.factscanai.ui.upload
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -36,18 +41,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.components.ScanFrameIcon
 import com.simats.factscanai.ui.components.SparkleIcon
@@ -58,11 +68,46 @@ fun UploadArticleScreen(
     onBackClick: () -> Unit = {},
     onAnalysisComplete: (AnalysisItem) -> Unit = {}
 ) {
+    val context = LocalContext.current
+
     var selectedFileName by remember { mutableStateOf<String?>("forwarded-space-claim.pdf") }
     var fileSizeInfo by remember { mutableStateOf("842 KB · 2 pages · text extracted") }
     var extractedSnippet by remember { mutableStateOf("NASA confirms Earth will go dark for six days in December") }
 
     var isAnalyzing by remember { mutableStateOf(false) }
+
+    // File picker launcher for picking documents (PDF, DOCX, TXT, images)
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            val path = it.lastPathSegment ?: "document.pdf"
+            val fileName = path.substringAfterLast('/')
+            selectedFileName = if (fileName.isNotBlank()) fileName else "uploaded_document.pdf"
+            fileSizeInfo = "1 file · PDF/Doc · text extracted"
+            extractedSnippet = "Extracted text content from uploaded document for claim verification and AI analysis."
+        }
+    }
+
+    // Camera capture launcher for scanning printed articles
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap != null) {
+            selectedFileName = "camera_scanned_article.jpg"
+            fileSizeInfo = "1.1 MB · 1 page · OCR text extracted"
+            extractedSnippet = "Scanned document text: Official notification regarding recent public policy announcements."
+        }
+    }
+
+    // Camera permission launcher
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            cameraLauncher.launch(null)
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -131,7 +176,18 @@ fun UploadArticleScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Step Progress Line
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF2563EB))
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
 
             // Headline
             Text(
@@ -159,10 +215,13 @@ fun UploadArticleScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
+                    .dashedBorder(
+                        strokeWidth = 1.5.dp,
+                        color = Color(0xFF93C5FD),
+                        cornerRadius = 20.dp
+                    )
                     .clickable {
-                        selectedFileName = "forwarded-space-claim.pdf"
-                        fileSizeInfo = "842 KB · 2 pages · text extracted"
-                        extractedSnippet = "NASA confirms Earth will go dark for six days in December"
+                        filePickerLauncher.launch("*/*")
                     },
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6FF)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -222,9 +281,12 @@ fun UploadArticleScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .clickable {
-                        selectedFileName = "camera_scan_article.pdf"
-                        fileSizeInfo = "1.2 MB · 1 page · OCR extracted"
-                        extractedSnippet = "Breaking report claims unusual satellite signals detected over polar region."
+                        val permissionCheck = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
+                        if (permissionCheck == PackageManager.PERMISSION_GRANTED) {
+                            cameraLauncher.launch(null)
+                        } else {
+                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
                     },
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
@@ -393,7 +455,7 @@ fun UploadArticleScreen(
                         isReal = isReal,
                         confidence = if (isReal) 94 else 91,
                         timestamp = "Just now",
-                        summary = if (isReal) "PDF document verified with NASA space research repositories." else "Fact check verified: Solar blackout claim debunked by astronomical societies."
+                        summary = if (isReal) "Document verified with research repositories and authoritative fact checks." else "Fact check verified: Claim analyzed and debunked by official sources."
                     )
                     onAnalysisComplete(newItem)
                 }
@@ -581,4 +643,26 @@ private fun GreenCheckCircleIcon() {
 @Composable
 fun UploadArticleScreenPreview() {
     UploadArticleScreen()
+}
+
+private fun Modifier.dashedBorder(
+    strokeWidth: Dp,
+    color: Color,
+    cornerRadius: Dp,
+    dashLength: Dp = 6.dp,
+    gapLength: Dp = 4.dp
+): Modifier = this.drawWithContent {
+    drawContent()
+    val stroke = Stroke(
+        width = strokeWidth.toPx(),
+        pathEffect = PathEffect.dashPathEffect(
+            floatArrayOf(dashLength.toPx(), gapLength.toPx()),
+            0f
+        )
+    )
+    drawRoundRect(
+        color = color,
+        cornerRadius = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx()),
+        style = stroke
+    )
 }
