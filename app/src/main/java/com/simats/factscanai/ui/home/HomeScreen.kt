@@ -6,12 +6,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.launch
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +28,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,6 +58,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -58,6 +70,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,11 +78,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.simats.factscanai.ui.apps.GenuineAppsScreen
+import com.simats.factscanai.ui.components.GlassmorphicCard
+import com.simats.factscanai.ui.components.ShimmerFactCheckPlaceholder
 import com.simats.factscanai.ui.components.SplitScreenFakeNewsAnimation
+import com.simats.factscanai.ui.components.triggerScanCompletedHaptic
+import com.simats.factscanai.ui.components.triggerSliderDragHaptic
 import kotlinx.coroutines.delay
 
 enum class HomeTab {
     HOME,
+    AI,
     HISTORY,
     SAVED,
     PROFILE
@@ -132,6 +150,23 @@ fun HomeScreen(
     }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val tabsList = remember { listOf(HomeTab.HOME, HomeTab.AI, HomeTab.HISTORY, HomeTab.SAVED, HomeTab.PROFILE) }
+
+    fun swipeToNextTab() {
+        val currentIndex = tabsList.indexOf(selectedTab)
+        if (currentIndex < tabsList.lastIndex) {
+            selectedTab = tabsList[currentIndex + 1]
+            showActivitySlide = false
+        }
+    }
+
+    fun swipeToPrevTab() {
+        val currentIndex = tabsList.indexOf(selectedTab)
+        if (currentIndex > 0) {
+            selectedTab = tabsList[currentIndex - 1]
+            showActivitySlide = false
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -149,6 +184,36 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .pointerInput(selectedTab) {
+                    awaitEachGesture {
+                        awaitFirstDown(pass = PointerEventPass.Initial)
+                        var accumulatedDragX = 0f
+                        var isHandled = false
+
+                        while (true) {
+                            val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull() ?: break
+                            if (!change.pressed) break
+
+                            val dragAmountX = change.position.x - change.previousPosition.x
+                            val dragAmountY = change.position.y - change.previousPosition.y
+
+                            if (abs(dragAmountX) > abs(dragAmountY) * 1.2f) {
+                                accumulatedDragX += dragAmountX
+
+                                if (accumulatedDragX < -80f && !isHandled) {
+                                    isHandled = true
+                                    swipeToNextTab()
+                                    break
+                                } else if (accumulatedDragX > 80f && !isHandled) {
+                                    isHandled = true
+                                    swipeToPrevTab()
+                                    break
+                                }
+                            }
+                        }
+                    }
+                }
         ) {
             Crossfade(
                 targetState = selectedTab,
@@ -199,6 +264,22 @@ fun HomeScreen(
                             )
                         }
                     }
+                    HomeTab.AI -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0xFF070A11))
+                        ) {
+                            FactCheckAnalyzerSheet(
+                                initialInputText = prefilledSheetText,
+                                onScanComplete = { item ->
+                                    recentAnalyses.value = listOf(item) + recentAnalyses.value
+                                    selectedAnalysisDetail = item
+                                },
+                                onClose = { selectedTab = HomeTab.HOME }
+                            )
+                        }
+                    }
                     HomeTab.HISTORY -> HistoryTabContent(
                         recentList = recentAnalyses.value,
                         onItemClick = { item -> selectedAnalysisDetail = item }
@@ -243,7 +324,7 @@ fun HomeScreen(
         ModalBottomSheet(
             onDismissRequest = { showAnalyzeSheet = false },
             sheetState = sheetState,
-            containerColor = Color.White,
+            containerColor = Color(0xFF0F172A),
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         ) {
             FactCheckAnalyzerSheet(
@@ -990,20 +1071,33 @@ private fun RecentAnalysisCard(
 @Composable
 private fun BottomNavigationBar(
     selectedTab: HomeTab,
-    onTabSelected: (HomeTab) -> Unit
+    onTabSelected: (HomeTab) -> Unit,
+    onAiClick: () -> Unit = {}
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White)
-            .border(width = 1.dp, color = Color(0xFFF1F5F9))
-            .padding(vertical = 8.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+            .height(78.dp),
+        contentAlignment = Alignment.BottomCenter
     ) {
+        // Curved Glassmorphic Dark Capsule with Glowing Top Stroke Wave
+        CurvedNavBackground(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+        )
+
+        // 5 Navigation Tabs Row
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // 1. Home
             BottomNavItem(
                 icon = { HomeNavIcon(isSelected = selectedTab == HomeTab.HOME) },
                 label = "Home",
@@ -1011,13 +1105,24 @@ private fun BottomNavigationBar(
                 onClick = { onTabSelected(HomeTab.HOME) }
             )
 
+            // 2. AI Center Elevated Glowing Orb Button
+            AiCenterOrbNavItem(
+                isSelected = selectedTab == HomeTab.AI,
+                onClick = {
+                    onTabSelected(HomeTab.AI)
+                    onAiClick()
+                }
+            )
+
+            // 3. Files (History)
             BottomNavItem(
-                icon = { HistoryNavIcon(isSelected = selectedTab == HomeTab.HISTORY) },
-                label = "History",
+                icon = { FilesFolderNavIcon(isSelected = selectedTab == HomeTab.HISTORY) },
+                label = "Files",
                 isSelected = selectedTab == HomeTab.HISTORY,
                 onClick = { onTabSelected(HomeTab.HISTORY) }
             )
 
+            // 4. Saved
             BottomNavItem(
                 icon = { SavedNavIcon(isSelected = selectedTab == HomeTab.SAVED) },
                 label = "Saved",
@@ -1025,6 +1130,7 @@ private fun BottomNavigationBar(
                 onClick = { onTabSelected(HomeTab.SAVED) }
             )
 
+            // 5. Profile
             BottomNavItem(
                 icon = { ProfileNavIcon(isSelected = selectedTab == HomeTab.PROFILE) },
                 label = "Profile",
@@ -1032,6 +1138,176 @@ private fun BottomNavigationBar(
                 onClick = { onTabSelected(HomeTab.PROFILE) }
             )
         }
+    }
+}
+
+@Composable
+private fun CurvedNavBackground(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val cx = w / 2f
+        val cornerRadius = 30.dp.toPx()
+        val waveW = 68.dp.toPx()
+        val waveH = 15.dp.toPx()
+
+        val navPath = Path().apply {
+            moveTo(cornerRadius, 0f)
+
+            // Top line to left wave shoulder
+            lineTo(cx - waveW, 0f)
+
+            // Smooth wave curve over center AI orb button
+            cubicTo(
+                cx - waveW * 0.5f, 0f,
+                cx - waveW * 0.5f, -waveH,
+                cx, -waveH
+            )
+            cubicTo(
+                cx + waveW * 0.5f, -waveH,
+                cx + waveW * 0.5f, 0f,
+                cx + waveW, 0f
+            )
+
+            // Line to top-right corner
+            lineTo(w - cornerRadius, 0f)
+
+            // Top-right corner
+            quadraticTo(w, 0f, w, cornerRadius)
+
+            // Down right side
+            lineTo(w, h - cornerRadius)
+
+            // Bottom-right corner
+            quadraticTo(w, h, w - cornerRadius, h)
+
+            // Across bottom
+            lineTo(cornerRadius, h)
+
+            // Bottom-left corner
+            quadraticTo(0f, h, 0f, h - cornerRadius)
+
+            // Up left side
+            lineTo(0f, cornerRadius)
+
+            // Top-left corner
+            quadraticTo(0f, 0f, cornerRadius, 0f)
+
+            close()
+        }
+
+        // Dark Glassmorphic Container Fill
+        drawPath(
+            path = navPath,
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color(0xFF0B1C38),
+                    Color(0xFF060E1D)
+                )
+            )
+        )
+
+        // Glowing Cyan Top Border Stroke
+        drawPath(
+            path = navPath,
+            brush = Brush.horizontalGradient(
+                colors = listOf(
+                    Color(0xFF0284C7).copy(alpha = 0.4f),
+                    Color(0xFF00E5FF).copy(alpha = 0.85f),
+                    Color(0xFF0284C7).copy(alpha = 0.4f)
+                )
+            ),
+            style = Stroke(width = 1.5.dp.toPx())
+        )
+    }
+}
+
+@Composable
+private fun AiCenterOrbNavItem(
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "ai_orb_anim")
+    val glowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1800, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glow_pulse"
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .offset(y = (-14).dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+    ) {
+        // Glowing Orb Container
+        Box(
+            modifier = Modifier.size(58.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            // Ethereal Radial Glow Aura
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF00E5FF).copy(alpha = glowAlpha * 0.75f),
+                            Color(0xFF10B981).copy(alpha = glowAlpha * 0.45f),
+                            Color.Transparent
+                        )
+                    )
+                )
+            }
+
+            // 3D Organic Glowing Orb Surface
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF67E8F9),
+                                Color(0xFF00E5FF),
+                                Color(0xFF0D9488),
+                                Color(0xFF0B192E)
+                            ),
+                            center = Offset(20f, 20f)
+                        )
+                    )
+                    .border(
+                        1.5.dp,
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFFECFEFF),
+                                Color(0xFF00E5FF),
+                                Color(0xFF10B981)
+                            )
+                        ),
+                        CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                AiSparkleIcon(modifier = Modifier.size(24.dp))
+            }
+        }
+
+        Spacer(modifier = Modifier.height(1.dp))
+
+        Text(
+            text = "AI",
+            color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF67E8F9),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -1044,26 +1320,28 @@ private fun BottomNavItem(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+            .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (isSelected) Color(0xFFEFF6FF) else Color.Transparent)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+            modifier = Modifier.size(22.dp),
             contentAlignment = Alignment.Center
         ) {
             icon()
         }
 
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(3.dp))
 
         Text(
             text = label,
-            color = if (isSelected) Color(0xFF2563EB) else Color(0xFF64748B),
+            color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF818CF8),
             fontSize = 11.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
         )
@@ -1090,16 +1368,28 @@ private fun FactCheckAnalyzerSheet(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "AI Fact Check Analyzer",
-                color = Color(0xFF0F172A),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF0284C7).copy(alpha = 0.25f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AiSparkleIcon(modifier = Modifier.size(18.dp))
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "AI Fact Check Analyzer",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
 
             Text(
                 text = "✕",
-                color = Color(0xFF64748B),
+                color = Color(0xFF94A3B8),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
@@ -1109,15 +1399,15 @@ private fun FactCheckAnalyzerSheet(
             )
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = "Paste a news article URL, headline, or claim to verify with AI evidence matching.",
-            color = Color(0xFF64748B),
+            color = Color(0xFF94A3B8),
             fontSize = 13.sp
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Quick Controls: Sample Claim & Clear Text
         Row(
@@ -1128,15 +1418,16 @@ private fun FactCheckAnalyzerSheet(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFEFF6FF))
+                    .background(Color(0xFF1E293B))
+                    .border(1.dp, Color(0xFF0284C7).copy(alpha = 0.5f), RoundedCornerShape(12.dp))
                     .clickable {
                         inputText = "NASA confirms 2024 was the warmest year on record according to climate satellite observations"
                     }
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = "✨ Paste Sample Claim",
-                    color = Color(0xFF2563EB),
+                    text = "✨ Insert Sample Claim",
+                    color = Color(0xFF38BDF8),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -1153,21 +1444,23 @@ private fun FactCheckAnalyzerSheet(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedTextField(
             value = inputText,
             onValueChange = { inputText = it },
-            placeholder = { Text("https://example.com/news or paste text headline...", color = Color(0xFF94A3B8), fontSize = 14.sp) },
+            placeholder = { Text("Paste article URL or text claim here...", color = Color(0xFF64748B), fontSize = 14.sp) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(115.dp),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color(0xFFF8FAFC),
-                unfocusedContainerColor = Color(0xFFF8FAFC),
-                focusedBorderColor = Color(0xFF2563EB),
-                unfocusedBorderColor = Color(0xFFE2E8F0)
+                focusedContainerColor = Color(0xFF1E293B),
+                unfocusedContainerColor = Color(0xFF0F172A),
+                focusedBorderColor = Color(0xFF00E5FF),
+                unfocusedBorderColor = Color(0xFF334155),
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White
             )
         )
 
@@ -1179,16 +1472,19 @@ private fun FactCheckAnalyzerSheet(
         ) {
             Text(
                 text = "${inputText.length} chars",
-                color = Color(0xFF94A3B8),
+                color = Color(0xFF64748B),
                 fontSize = 11.sp
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         if (isAnalyzing) {
+            val haptic = LocalHapticFeedback.current
             LaunchedEffect(Unit) {
+                triggerSliderDragHaptic(haptic)
                 delay(1800) // Simulate real-time AI scanning delay
+                triggerScanCompletedHaptic(haptic)
                 val isReal = !inputText.contains("fake", ignoreCase = true) && !inputText.contains("dark", ignoreCase = true)
                 val newItem = AnalysisItem(
                     id = System.currentTimeMillis().toString(),
@@ -1208,48 +1504,55 @@ private fun FactCheckAnalyzerSheet(
             ) {
                 Text(
                     text = "Analyzing evidence & trusted sources...",
-                    color = Color(0xFF2563EB),
+                    color = Color(0xFF00E5FF),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFDBEAFE))
-                )
+                Spacer(modifier = Modifier.height(14.dp))
+                ShimmerFactCheckPlaceholder()
             }
         } else {
             Button(
                 onClick = {
-                    if (inputText.isNotBlank()) {
-                        isAnalyzing = true
+                    if (inputText.isBlank()) {
+                        inputText = "NASA confirms 2024 was the warmest year on record according to climate satellite observations"
                     }
+                    isAnalyzing = true
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
+                    .height(54.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF2563EB),
-                    disabledContainerColor = Color(0xFF94A3B8)
-                ),
-                enabled = inputText.isNotBlank()
+                    containerColor = Color.Transparent
+                )
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color(0xFF2563EB),
+                                    Color(0xFF0284C7),
+                                    Color(0xFF00E5FF)
+                                )
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "Proceed to Analyze Statement",
-                        color = Color.White,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "→", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = if (inputText.isNotBlank()) "Proceed with AI Analysis ⚡" else "Proceed with Sample Claim ⚡",
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -3286,64 +3589,135 @@ private fun ChevronRightIcon() {
 
 @Composable
 private fun HomeNavIcon(isSelected: Boolean) {
-    val color = if (isSelected) Color(0xFF2563EB) else Color(0xFF64748B)
+    val color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF818CF8)
     Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
         val path = Path().apply {
-            moveTo(2.dp.toPx(), 10.dp.toPx())
-            lineTo(size.width / 2f, 2.dp.toPx())
-            lineTo(size.width - 2.dp.toPx(), 10.dp.toPx())
-            lineTo(size.width - 2.dp.toPx(), size.height - 2.dp.toPx())
-            lineTo(2.dp.toPx(), size.height - 2.dp.toPx())
+            moveTo(2.dp.toPx(), h * 0.45f)
+            lineTo(w / 2f, 2.dp.toPx())
+            lineTo(w - 2.dp.toPx(), h * 0.45f)
+            lineTo(w - 2.dp.toPx(), h - 2.dp.toPx())
+            lineTo(2.dp.toPx(), h - 2.dp.toPx())
             close()
         }
-        drawPath(path = path, color = color, style = Stroke(width = 2.dp.toPx()))
+        drawPath(path = path, color = color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+
+        val doorPath = Path().apply {
+            moveTo(w * 0.38f, h - 2.dp.toPx())
+            lineTo(w * 0.38f, h * 0.58f)
+            lineTo(w * 0.62f, h * 0.58f)
+            lineTo(w * 0.62f, h - 2.dp.toPx())
+        }
+        drawPath(path = doorPath, color = color, style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
-
-
 @Composable
-private fun HistoryNavIcon(isSelected: Boolean) {
-    val color = if (isSelected) Color(0xFF2563EB) else Color(0xFF64748B)
+private fun FilesFolderNavIcon(isSelected: Boolean) {
+    val color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF818CF8)
     Canvas(modifier = Modifier.size(22.dp)) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        drawCircle(color = color, radius = 9.dp.toPx(), center = center, style = Stroke(width = 2.dp.toPx()))
-        drawLine(color = color, start = center, end = Offset(center.x, center.y - 5.dp.toPx()), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(color = color, start = center, end = Offset(center.x + 4.dp.toPx(), center.y), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        val w = size.width
+        val h = size.height
+        val folderPath = Path().apply {
+            moveTo(2.dp.toPx(), 4.dp.toPx())
+            lineTo(w * 0.4f, 4.dp.toPx())
+            lineTo(w * 0.52f, 7.dp.toPx())
+            lineTo(w - 2.dp.toPx(), 7.dp.toPx())
+            lineTo(w - 2.dp.toPx(), h - 3.dp.toPx())
+            lineTo(2.dp.toPx(), h - 3.dp.toPx())
+            close()
+        }
+        drawPath(path = folderPath, color = color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
 @Composable
 private fun SavedNavIcon(isSelected: Boolean) {
-    val color = if (isSelected) Color(0xFF2563EB) else Color(0xFF64748B)
+    val color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF818CF8)
     Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
         val path = Path().apply {
             moveTo(4.dp.toPx(), 2.dp.toPx())
-            lineTo(size.width - 4.dp.toPx(), 2.dp.toPx())
-            lineTo(size.width - 4.dp.toPx(), size.height - 2.dp.toPx())
-            lineTo(size.width / 2f, size.height - 8.dp.toPx())
-            lineTo(4.dp.toPx(), size.height - 2.dp.toPx())
+            lineTo(w - 4.dp.toPx(), 2.dp.toPx())
+            lineTo(w - 4.dp.toPx(), h - 2.dp.toPx())
+            lineTo(w / 2f, h - 7.dp.toPx())
+            lineTo(4.dp.toPx(), h - 2.dp.toPx())
             close()
         }
-        drawPath(path = path, color = color, style = Stroke(width = 2.dp.toPx()))
+        drawPath(path = path, color = color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
 @Composable
 private fun ProfileNavIcon(isSelected: Boolean) {
-    val color = if (isSelected) Color(0xFF2563EB) else Color(0xFF64748B)
+    val color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF818CF8)
     Canvas(modifier = Modifier.size(22.dp)) {
         val cx = size.width / 2f
-        drawCircle(color = color, radius = 4.dp.toPx(), center = Offset(cx, 6.dp.toPx()), style = Stroke(width = 2.dp.toPx()))
+        drawCircle(color = color, radius = 4.5.dp.toPx(), center = Offset(cx, 6.5.dp.toPx()), style = Stroke(width = 2.dp.toPx()))
         val bodyPath = Path().apply {
-            moveTo(2.dp.toPx(), size.height - 2.dp.toPx())
+            moveTo(2.5.dp.toPx(), size.height - 2.dp.toPx())
             cubicTo(
-                2.dp.toPx(), 13.dp.toPx(),
-                size.width - 2.dp.toPx(), 13.dp.toPx(),
-                size.width - 2.dp.toPx(), size.height - 2.dp.toPx()
+                2.5.dp.toPx(), 13.5.dp.toPx(),
+                size.width - 2.5.dp.toPx(), 13.5.dp.toPx(),
+                size.width - 2.5.dp.toPx(), size.height - 2.dp.toPx()
             )
         }
         drawPath(path = bodyPath, color = color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+    }
+}
+
+@Composable
+private fun AiSparkleIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val radius = size.width * 0.42f
+
+        // Central large 4-point sparkle star
+        val starPath = Path().apply {
+            moveTo(cx, cy - radius)
+            quadraticTo(cx, cy, cx + radius, cy)
+            quadraticTo(cx, cy, cx, cy + radius)
+            quadraticTo(cx, cy, cx - radius, cy)
+            quadraticTo(cx, cy, cx, cy - radius)
+            close()
+        }
+
+        drawPath(path = starPath, color = Color.White)
+
+        // Top right small 4-point sparkle star
+        val s2R = radius * 0.42f
+        val s2X = cx + radius * 0.68f
+        val s2Y = cy - radius * 0.6f
+
+        val star2Path = Path().apply {
+            moveTo(s2X, s2Y - s2R)
+            quadraticTo(s2X, s2Y, s2X + s2R, s2Y)
+            quadraticTo(s2X, s2Y, s2X, s2Y + s2R)
+            quadraticTo(s2X, s2Y, s2X - s2R, s2Y)
+            quadraticTo(s2X, s2Y, s2X, s2Y - s2R)
+            close()
+        }
+
+        drawPath(path = star2Path, color = Color(0xFFECFEFF))
+
+        // Bottom left tiny sparkle star
+        val s3R = radius * 0.28f
+        val s3X = cx - radius * 0.62f
+        val s3Y = cy + radius * 0.55f
+
+        val star3Path = Path().apply {
+            moveTo(s3X, s3Y - s3R)
+            quadraticTo(s3X, s3Y, s3X + s3R, s3Y)
+            quadraticTo(s3X, s3Y, s3X, s3Y + s3R)
+            quadraticTo(s3X, s3Y, s3X - s3R, s3Y)
+            quadraticTo(s3X, s3Y, s3X, s3Y - s3R)
+            close()
+        }
+
+        drawPath(path = star3Path, color = Color(0xFF67E8F9))
     }
 }
 

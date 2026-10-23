@@ -26,6 +26,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,14 +35,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.components.GlassmorphicCard
 import com.simats.factscanai.ui.components.SparkleIcon
 import com.simats.factscanai.ui.components.SplitScreenFakeNewsAnimation
+import com.simats.factscanai.ui.components.triggerScanCompletedHaptic
 
 @Composable
 fun NewsAnalysisResultScreen(
@@ -62,6 +66,12 @@ fun NewsAnalysisResultScreen(
         "The key claim aligns with NASA and NOAA's published 2024 temperature assessments."
     } else {
         "The six-day darkness claim has no supporting NASA announcement. The article uses urgency without traceable evidence."
+    }
+
+    val haptic = LocalHapticFeedback.current
+
+    LaunchedEffect(Unit) {
+        triggerScanCompletedHaptic(haptic)
     }
 
     Box(

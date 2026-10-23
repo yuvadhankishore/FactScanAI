@@ -3,18 +3,30 @@ package com.simats.factscanai
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.apps.GenuineAppsScreen
@@ -31,6 +43,7 @@ import com.simats.factscanai.ui.theme.FactScanAITheme
 import com.simats.factscanai.ui.theme.SplashBackground
 import com.simats.factscanai.ui.upload.UploadArticleScreen
 import com.simats.factscanai.ui.url.CheckUrlScreen
+import kotlin.math.abs
 
 enum class AppScreen {
     SPLASH,
@@ -68,157 +81,228 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = SplashBackground
                 ) {
-                    var currentScreen by remember { mutableStateOf(AppScreen.SPLASH) }
+                    val screenBackstack = remember { mutableStateListOf(AppScreen.SPLASH) }
+                    val currentScreen = screenBackstack.lastOrNull() ?: AppScreen.SPLASH
                     var currentAnalysisItem by remember { mutableStateOf<AnalysisItem?>(null) }
                     val activeSharedContent by incomingSharedContent
+                    var isNavigatingBack by remember { mutableStateOf(false) }
+
+                    // Enable Android System Side Back Swipe Gesture Handler
+                    BackHandler(enabled = screenBackstack.size > 1) {
+                        isNavigatingBack = true
+                        screenBackstack.removeAt(screenBackstack.lastIndex)
+                    }
+
+                    fun navigateTo(screen: AppScreen, clearStack: Boolean = false) {
+                        isNavigatingBack = false
+                        if (clearStack) {
+                            screenBackstack.clear()
+                            screenBackstack.add(screen)
+                        } else {
+                            if (screenBackstack.lastOrNull() != screen) {
+                                screenBackstack.add(screen)
+                            }
+                        }
+                    }
+
+                    fun navigateBack() {
+                        if (screenBackstack.size > 1) {
+                            isNavigatingBack = true
+                            screenBackstack.removeAt(screenBackstack.lastIndex)
+                        }
+                    }
 
                     // Bypasses splash directly to HOME if launched via Android Share Sheet
                     LaunchedEffect(activeSharedContent) {
                         if (!activeSharedContent.isNullOrBlank()) {
-                            currentScreen = AppScreen.HOME
+                            navigateTo(AppScreen.HOME, clearStack = true)
                         }
                     }
 
-                    Crossfade(
-                        targetState = currentScreen,
-                        animationSpec = tween(durationMillis = 400),
-                        label = "screen_transition"
-                    ) { screen ->
-                        when (screen) {
-                            AppScreen.SPLASH -> {
-                                SplashScreen(
-                                    onStartClick = {
-                                        currentScreen = AppScreen.ONBOARDING
-                                    }
-                                )
-                            }
-                            AppScreen.ONBOARDING -> {
-                                OnboardingScreen(
-                                    onFinishOnboarding = {
-                                        currentScreen = AppScreen.AUTH
-                                    }
-                                )
-                            }
-                            AppScreen.AUTH -> {
-                                AuthScreen(
-                                    onAuthSuccess = {
-                                        currentScreen = AppScreen.HOME
-                                    },
-                                    onBackClick = {
-                                        currentScreen = AppScreen.ONBOARDING
-                                    }
-                                )
-                            }
-                            AppScreen.HOME -> {
-                                HomeScreen(
-                                    sharedContent = activeSharedContent,
-                                    onClearSharedContent = {
-                                        incomingSharedContent.value = null
-                                    },
-                                    onNavigateToUrl = {
-                                        currentScreen = AppScreen.CHECK_URL
-                                    },
-                                    onNavigateToUpload = {
-                                        currentScreen = AppScreen.UPLOAD_ARTICLE
-                                    },
-                                    onNavigateToAnalyze = {
-                                        currentScreen = AppScreen.AI_PROCESSING
-                                    },
-                                    onNavigateToGenuineApps = {
-                                        currentScreen = AppScreen.GENUINE_APPS
-                                    }
-                                )
-                            }
-                            AppScreen.CHECK_URL -> {
-                                CheckUrlScreen(
-                                    onBackClick = {
-                                        currentScreen = AppScreen.HOME
-                                    },
-                                    onAnalysisComplete = { item ->
-                                        currentAnalysisItem = item
-                                        currentScreen = AppScreen.AI_PROCESSING
-                                    }
-                                )
-                            }
-                            AppScreen.UPLOAD_ARTICLE -> {
-                                UploadArticleScreen(
-                                    onBackClick = {
-                                        currentScreen = AppScreen.HOME
-                                    },
-                                    onAnalysisComplete = { item ->
-                                        currentAnalysisItem = item
-                                        currentScreen = AppScreen.AI_PROCESSING
-                                    }
-                                )
-                            }
-                            AppScreen.AI_PROCESSING -> {
-                                AiProcessingScreen(
-                                    onBackClick = {
-                                        currentScreen = AppScreen.HOME
-                                    },
-                                    onProcessingFinished = { item ->
-                                        currentAnalysisItem = item
-                                        currentScreen = if (item.confidence <= 60 || item.headline.contains("transit", ignoreCase = true) || item.headline.contains("proposal", ignoreCase = true)) {
-                                            AppScreen.INCONCLUSIVE_RESULT
-                                        } else {
-                                            AppScreen.DETAILED_ANALYSIS
+                    // Swipe-Right Gesture Handler via Initial Pass (Unblockable by child scroll views)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(screenBackstack.size) {
+                                if (screenBackstack.size > 1) {
+                                    awaitEachGesture {
+                                        awaitFirstDown(pass = PointerEventPass.Initial)
+                                        var accumulatedDragX = 0f
+                                        var isHandled = false
+
+                                        while (true) {
+                                            val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                                            val change = event.changes.firstOrNull() ?: break
+                                            if (!change.pressed) break
+
+                                            val dragAmountX = change.position.x - change.previousPosition.x
+                                            val dragAmountY = change.position.y - change.previousPosition.y
+
+                                            if (abs(dragAmountX) > abs(dragAmountY) * 1.2f) {
+                                                accumulatedDragX += dragAmountX
+                                                if (accumulatedDragX > 75f && !isHandled) {
+                                                    isHandled = true
+                                                    navigateBack()
+                                                    break
+                                                }
+                                            }
                                         }
                                     }
-                                )
+                                }
                             }
-                            AppScreen.DETAILED_ANALYSIS -> {
-                                DetailedAnalysisScreen(
-                                    analysisItem = currentAnalysisItem,
-                                    onBackClick = {
-                                        currentScreen = AppScreen.AI_PROCESSING
-                                    },
-                                    onViewFactVerification = {
-                                        currentScreen = AppScreen.REAL_NEWS
-                                    }
-                                )
-                            }
-                            AppScreen.REAL_NEWS -> {
-                                RealNewsArticleScreen(
-                                    analysisItem = currentAnalysisItem,
-                                    onBackClick = {
-                                        currentScreen = AppScreen.DETAILED_ANALYSIS
-                                    },
-                                    onViewResult = {
-                                        currentScreen = AppScreen.NEWS_RESULT
-                                    }
-                                )
-                            }
-                            AppScreen.NEWS_RESULT -> {
-                                NewsAnalysisResultScreen(
-                                    analysisItem = currentAnalysisItem,
-                                    onBackClick = {
-                                        currentScreen = AppScreen.REAL_NEWS
-                                    },
-                                    onViewDetailedAnalysis = {
-                                        currentScreen = AppScreen.HOME
-                                    }
-                                )
-                            }
-                            AppScreen.INCONCLUSIVE_RESULT -> {
-                                AnalysisInconclusiveScreen(
-                                    analysisItem = currentAnalysisItem,
-                                    onBackClick = {
-                                        currentScreen = AppScreen.AI_PROCESSING
-                                    },
-                                    onVerifyManually = {
-                                        currentScreen = AppScreen.HOME
-                                    },
-                                    onAnalyzeAgain = {
-                                        currentScreen = AppScreen.HOME
-                                    }
-                                )
-                            }
-                            AppScreen.GENUINE_APPS -> {
-                                GenuineAppsScreen(
-                                    onBackClick = {
-                                        currentScreen = AppScreen.HOME
-                                    }
-                                )
+                    ) {
+                        AnimatedContent(
+                            targetState = currentScreen,
+                            transitionSpec = {
+                                if (isNavigatingBack) {
+                                    // Slide Out to Right (Back Motion)
+                                    (slideInHorizontally(animationSpec = tween(320)) { width -> -width / 3 } + fadeIn(tween(320)))
+                                        .togetherWith(slideOutHorizontally(animationSpec = tween(320)) { width -> width } + fadeOut(tween(320)))
+                                } else {
+                                    // Slide In from Right (Forward Motion)
+                                    (slideInHorizontally(animationSpec = tween(320)) { width -> width } + fadeIn(tween(320)))
+                                        .togetherWith(slideOutHorizontally(animationSpec = tween(320)) { width -> -width / 3 } + fadeOut(tween(320)))
+                                }
+                            },
+                            label = "screen_slide_transition"
+                        ) { screen ->
+                            when (screen) {
+                                AppScreen.SPLASH -> {
+                                    SplashScreen(
+                                        onStartClick = {
+                                            navigateTo(AppScreen.ONBOARDING)
+                                        }
+                                    )
+                                }
+                                AppScreen.ONBOARDING -> {
+                                    OnboardingScreen(
+                                        onFinishOnboarding = {
+                                            navigateTo(AppScreen.AUTH)
+                                        }
+                                    )
+                                }
+                                AppScreen.AUTH -> {
+                                    AuthScreen(
+                                        onAuthSuccess = {
+                                            navigateTo(AppScreen.HOME, clearStack = true)
+                                        },
+                                        onBackClick = {
+                                            navigateBack()
+                                        }
+                                    )
+                                }
+                                AppScreen.HOME -> {
+                                    HomeScreen(
+                                        sharedContent = activeSharedContent,
+                                        onClearSharedContent = {
+                                            incomingSharedContent.value = null
+                                        },
+                                        onNavigateToUrl = {
+                                            navigateTo(AppScreen.CHECK_URL)
+                                        },
+                                        onNavigateToUpload = {
+                                            navigateTo(AppScreen.UPLOAD_ARTICLE)
+                                        },
+                                        onNavigateToAnalyze = {
+                                            navigateTo(AppScreen.AI_PROCESSING)
+                                        },
+                                        onNavigateToGenuineApps = {
+                                            navigateTo(AppScreen.GENUINE_APPS)
+                                        }
+                                    )
+                                }
+                                AppScreen.CHECK_URL -> {
+                                    CheckUrlScreen(
+                                        onBackClick = {
+                                            navigateBack()
+                                        },
+                                        onAnalysisComplete = { item ->
+                                            currentAnalysisItem = item
+                                            navigateTo(AppScreen.AI_PROCESSING)
+                                        }
+                                    )
+                                }
+                                AppScreen.UPLOAD_ARTICLE -> {
+                                    UploadArticleScreen(
+                                        onBackClick = {
+                                            navigateBack()
+                                        },
+                                        onAnalysisComplete = { item ->
+                                            currentAnalysisItem = item
+                                            navigateTo(AppScreen.AI_PROCESSING)
+                                        }
+                                    )
+                                }
+                                AppScreen.AI_PROCESSING -> {
+                                    AiProcessingScreen(
+                                        onBackClick = {
+                                            navigateBack()
+                                        },
+                                        onProcessingFinished = { item ->
+                                            currentAnalysisItem = item
+                                            val nextScreen = if (item.confidence <= 60 || item.headline.contains("transit", ignoreCase = true) || item.headline.contains("proposal", ignoreCase = true)) {
+                                                AppScreen.INCONCLUSIVE_RESULT
+                                            } else {
+                                                AppScreen.DETAILED_ANALYSIS
+                                            }
+                                            navigateTo(nextScreen)
+                                        }
+                                    )
+                                }
+                                AppScreen.DETAILED_ANALYSIS -> {
+                                    DetailedAnalysisScreen(
+                                        analysisItem = currentAnalysisItem,
+                                        onBackClick = {
+                                            navigateBack()
+                                        },
+                                        onViewFactVerification = {
+                                            navigateTo(AppScreen.REAL_NEWS)
+                                        }
+                                    )
+                                }
+                                AppScreen.REAL_NEWS -> {
+                                    RealNewsArticleScreen(
+                                        analysisItem = currentAnalysisItem,
+                                        onBackClick = {
+                                            navigateBack()
+                                        },
+                                        onViewResult = {
+                                            navigateTo(AppScreen.NEWS_RESULT)
+                                        }
+                                    )
+                                }
+                                AppScreen.NEWS_RESULT -> {
+                                    NewsAnalysisResultScreen(
+                                        analysisItem = currentAnalysisItem,
+                                        onBackClick = {
+                                            navigateBack()
+                                        },
+                                        onViewDetailedAnalysis = {
+                                            navigateTo(AppScreen.HOME, clearStack = true)
+                                        }
+                                    )
+                                }
+                                AppScreen.INCONCLUSIVE_RESULT -> {
+                                    AnalysisInconclusiveScreen(
+                                        analysisItem = currentAnalysisItem,
+                                        onBackClick = {
+                                            navigateBack()
+                                        },
+                                        onVerifyManually = {
+                                            navigateTo(AppScreen.HOME, clearStack = true)
+                                        },
+                                        onAnalyzeAgain = {
+                                            navigateTo(AppScreen.HOME, clearStack = true)
+                                        }
+                                    )
+                                }
+                                AppScreen.GENUINE_APPS -> {
+                                    GenuineAppsScreen(
+                                        onBackClick = {
+                                            navigateBack()
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

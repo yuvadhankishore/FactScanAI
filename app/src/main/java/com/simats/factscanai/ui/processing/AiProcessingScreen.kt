@@ -40,12 +40,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.components.ShimmerFactCheckPlaceholder
+import com.simats.factscanai.ui.components.triggerFakeNewsAlertHaptic
 import kotlinx.coroutines.delay
 
 @Composable
@@ -53,6 +56,7 @@ fun AiProcessingScreen(
     onBackClick: () -> Unit = {},
     onProcessingFinished: (AnalysisItem) -> Unit = {}
 ) {
+    val haptic = LocalHapticFeedback.current
     var progressStep by remember { mutableIntStateOf(1) } // 1 to 5 steps
 
     val progressPercent = when (progressStep) {
@@ -80,6 +84,8 @@ fun AiProcessingScreen(
         delay(1200)
         progressStep = 5
         delay(900)
+
+        triggerFakeNewsAlertHaptic(haptic)
 
         // Complete AI Response
         val resultItem = AnalysisItem(
@@ -261,7 +267,12 @@ fun AiProcessingScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Elegant Shimmer Loading Placeholder Card
+            ShimmerFactCheckPlaceholder()
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Bottom Note
             Text(
