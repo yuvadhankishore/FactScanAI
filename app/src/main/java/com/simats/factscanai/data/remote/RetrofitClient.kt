@@ -7,14 +7,20 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
-    // 10.0.2.2 points to host localhost in Android Emulator
-    private const val BASE_URL = "http://172.23.53.122/factscanai_backend/auth/"
+    // Active ngrok tunnel pointing directly to your local XAMPP Apache
+    private const val BASE_URL = "https://luncheon-paternity-zigzagged.ngrok-free.dev/factscanai_backend/auth/"
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
     }
 
     private val okHttpClient = OkHttpClient.Builder()
+        .addInterceptor { chain ->
+            val request = chain.request().newBuilder()
+                .addHeader("ngrok-skip-browser-warning", "true")
+                .build()
+            chain.proceed(request)
+        }
         .addInterceptor(loggingInterceptor)
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
@@ -30,4 +36,3 @@ object RetrofitClient {
             .create(AuthApiService::class.java)
     }
 }
-
