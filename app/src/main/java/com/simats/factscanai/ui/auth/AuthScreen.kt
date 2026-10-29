@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -24,11 +23,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +42,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -53,12 +54,23 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun AuthScreen(
+    viewModel: AuthViewModel = viewModel(),
     onAuthSuccess: () -> Unit = {},
     onBackClick: () -> Unit = {}
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(uiState.isSuccess) {
+        if (uiState.isSuccess) {
+            onAuthSuccess()
+            viewModel.resetState()
+        }
+    }
+
     var isSignUp by remember { mutableStateOf(true) }
 
     var fullName by remember { mutableStateOf("Alex Morgan") }
@@ -157,7 +169,30 @@ fun AuthScreen(
                 fontWeight = FontWeight.Normal
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Backend / Validation Error Banner
+            AnimatedVisibility(visible = uiState.errorMessage != null) {
+                uiState.errorMessage?.let { error ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF7F1D1D).copy(alpha = 0.5f))
+                            .border(1.dp, Color(0xFFEF4444).copy(alpha = 0.8f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = "⚠ $error",
+                            color = Color(0xFFFCA5A5),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Editable Input Fields
             if (isSignUp) {
@@ -172,7 +207,10 @@ fun AuthScreen(
 
                 OutlinedTextField(
                     value = fullName,
-                    onValueChange = { fullName = it },
+                    onValueChange = { 
+                        fullName = it 
+                        if (uiState.errorMessage != null) viewModel.clearError()
+                    },
                     placeholder = { Text("Enter your name", color = Color(0xFF64748B)) },
                     leadingIcon = { PersonIcon() },
                     modifier = Modifier.fillMaxWidth(),
@@ -203,7 +241,10 @@ fun AuthScreen(
 
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it },
+                onValueChange = { 
+                    email = it 
+                    if (uiState.errorMessage != null) viewModel.clearError()
+                },
                 placeholder = { Text("Enter your email", color = Color(0xFF64748B)) },
                 leadingIcon = { MailIcon() },
                 modifier = Modifier.fillMaxWidth(),
@@ -236,8 +277,11 @@ fun AuthScreen(
 
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it },
-                placeholder = { Text("Enter password", color = Color(0xFF64748B)) },
+                onValueChange = { 
+                    password = it 
+                    if (uiState.errorMessage != null) viewModel.clearError()
+                },
+                placeholder = { Text("Enter password (min 8 characters)", color = Color(0xFF64748B)) },
                 leadingIcon = { LockIcon() },
                 trailingIcon = {
                     EyeIcon(
@@ -277,7 +321,10 @@ fun AuthScreen(
 
                 OutlinedTextField(
                     value = confirmPassword,
-                    onValueChange = { confirmPassword = it },
+                    onValueChange = { 
+                        confirmPassword = it 
+                        if (uiState.errorMessage != null) viewModel.clearError()
+                    },
                     placeholder = { Text("Re-enter password", color = Color(0xFF64748B)) },
                     leadingIcon = { LockIcon() },
                     trailingIcon = {
@@ -328,7 +375,10 @@ fun AuthScreen(
                 ) {
                     Checkbox(
                         checked = agreeToTerms,
-                        onCheckedChange = { agreeToTerms = it },
+                        onCheckedChange = { 
+                            agreeToTerms = it 
+                            if (uiState.errorMessage != null) viewModel.clearError()
+                        },
                         colors = CheckboxDefaults.colors(
                             checkedColor = Color(0xFF38BDF8),
                             uncheckedColor = Color(0xFF64748B)
@@ -351,16 +401,20 @@ fun AuthScreen(
             // Submit Button
             Button(
                 onClick = {
-                    if (!showError) {
-                        onAuthSuccess()
+                    if (isSignUp) {
+                        viewModel.onSignup(fullName, email, password, confirmPassword, agreeToTerms)
+                    } else {
+                        viewModel.onLogin(email, password)
                     }
                 },
+                enabled = !uiState.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
                 shape = RoundedCornerShape(27.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent
+                    containerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent
                 )
             ) {
                 Box(
@@ -379,18 +433,26 @@ fun AuthScreen(
                         .border(1.dp, Color(0xFF7DD3FC).copy(alpha = 0.5f), RoundedCornerShape(27.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = if (isSignUp) "Create Account" else "Sign In",
+                    if (uiState.isLoading) {
+                        CircularProgressIndicator(
                             color = Color.White,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.5.dp
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "→", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = if (isSignUp) "Create Account" else "Sign In",
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(text = "→", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -416,6 +478,7 @@ fun AuthScreen(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable {
                         isSignUp = !isSignUp
+                        viewModel.clearError()
                     }
                 )
             }
