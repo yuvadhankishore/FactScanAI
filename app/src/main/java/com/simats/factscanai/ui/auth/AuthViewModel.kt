@@ -20,7 +20,7 @@ data class AuthUiState(
     val errorMessage: String? = null
 )
 
-class AuthViewModel(
+class AuthViewModel @JvmOverloads constructor(
     private val repository: AuthRepository = AuthRepositoryImpl()
 ) : ViewModel() {
 
@@ -144,4 +144,3 @@ class AuthViewModel(
         _uiState.value = AuthUiState()
     }
 }
-
