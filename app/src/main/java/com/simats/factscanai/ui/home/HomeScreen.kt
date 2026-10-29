@@ -1,4 +1,11 @@
-package com.simats.factscanai.ui.home
+﻿package com.simats.factscanai.ui.home
+import com.simats.factscanai.data.local.SessionManager
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -112,11 +119,26 @@ fun HomeScreen(
     onNavigateToUrl: () -> Unit = {},
     onNavigateToUpload: () -> Unit = {},
     onNavigateToAnalyze: () -> Unit = {},
-    onNavigateToGenuineApps: () -> Unit = {}
+    onNavigateToGenuineApps: () -> Unit = {},
+    onLogout: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val sessionManager = remember { SessionManager(context) }
+    val currentUserName = remember { sessionManager.getFullName().ifBlank { "Alex Morgan" } }
+    val currentUserEmail = remember { sessionManager.getEmail().ifBlank { "alex.morgan@example.com" } }
+    val historyViewModel: HistoryViewModel = viewModel()
+    val savedViewModel: SavedViewModel = viewModel()
     var selectedTab by remember { mutableStateOf(HomeTab.HOME) }
     var showInsightsFromProfile by remember { mutableStateOf(false) }
     var showActivitySlide by remember { mutableStateOf(false) }
+
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == HomeTab.HISTORY) {
+            historyViewModel.loadHistory()
+        } else if (selectedTab == HomeTab.SAVED) {
+            savedViewModel.loadSavedArticles()
+        }
+    }
 
     // Analysis Modal Sheet State
     var showAnalyzeSheet by remember { mutableStateOf(false) }
@@ -243,6 +265,7 @@ fun HomeScreen(
                             }
                         } else {
                             HomeMainContent(
+                                userName = currentUserName,
                                 sharedContent = sharedContent,
                                 onClearSharedContent = onClearSharedContent,
                                 recentList = recentAnalyses.value,
@@ -281,11 +304,11 @@ fun HomeScreen(
                         }
                     }
                     HomeTab.HISTORY -> HistoryTabContent(
-                        recentList = recentAnalyses.value,
+                        historyViewModel = historyViewModel,
                         onItemClick = { item -> selectedAnalysisDetail = item }
                     )
                     HomeTab.SAVED -> SavedTabContent(
-                        savedList = recentAnalyses.value.filter { it.isReal },
+                        savedViewModel = savedViewModel,
                         onItemClick = { item -> selectedAnalysisDetail = item }
                     )
                     HomeTab.PROFILE -> {
@@ -310,7 +333,13 @@ fun HomeScreen(
                             }
                         } else {
                             ProfileTabContent(
-                                onInsightsClick = { showInsightsFromProfile = true }
+                                currentUserName = currentUserName,
+                                currentUserEmail = currentUserEmail,
+                                onInsightsClick = { showInsightsFromProfile = true },
+                                onLogoutClick = {
+                                    sessionManager.clearSession()
+                                    onLogout()
+                                }
                             )
                         }
                     }
@@ -349,7 +378,13 @@ fun HomeScreen(
         ) {
             AnalysisDetailSheet(
                 item = selectedAnalysisDetail!!,
-                onClose = { selectedAnalysisDetail = null }
+                onClose = { selectedAnalysisDetail = null },
+                onToggleBookmark = {
+                    val current = selectedAnalysisDetail!!
+                    historyViewModel.toggleBookmark(current)
+                    savedViewModel.loadSavedArticles()
+                    selectedAnalysisDetail = current.copy(isSaved = !current.isSaved)
+                }
             )
         }
     }
@@ -357,6 +392,7 @@ fun HomeScreen(
 
 @Composable
 private fun HomeMainContent(
+    userName: String = "Alex",
     sharedContent: String? = null,
     onClearSharedContent: () -> Unit = {},
     recentList: List<AnalysisItem>,
@@ -490,7 +526,7 @@ private fun HomeMainContent(
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Hello, Alex",
+                        text = if (userName.isNotBlank()) "Hello, ${userName.substringBefore(' ')}" else "Hello, Alex",
                         color = Color(0xFF0F172A),
                         fontSize = 26.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -975,7 +1011,8 @@ private fun ActivityStatCard(
 @Composable
 private fun RecentAnalysisCard(
     item: AnalysisItem,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onBookmarkClick: (() -> Unit)? = null
 ) {
     val isUncertain = item.confidence < 80
     Card(
@@ -997,10 +1034,42 @@ private fun RecentAnalysisCard(
                     text = item.publisher,
                     color = Color(0xFF64748B),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
 
-                ChevronRightIcon()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onBookmarkClick != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onBookmarkClick() }
+                                .padding(5.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Canvas(modifier = Modifier.size(16.dp)) {
+                                val w = size.width
+                                val h = size.height
+                                val path = Path().apply {
+                                    moveTo(2.dp.toPx(), 1.dp.toPx())
+                                    lineTo(w - 2.dp.toPx(), 1.dp.toPx())
+                                    lineTo(w - 2.dp.toPx(), h - 1.dp.toPx())
+                                    lineTo(cx(w), h - 4.dp.toPx())
+                                    lineTo(2.dp.toPx(), h - 1.dp.toPx())
+                                    close()
+                                }
+                                if (item.isSaved) {
+                                    drawPath(path = path, color = Color(0xFF2563EB))
+                                } else {
+                                    drawPath(path = path, color = Color(0xFF94A3B8), style = Stroke(width = 1.6.dp.toPx()))
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                    ChevronRightIcon()
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -1564,7 +1633,8 @@ private fun FactCheckAnalyzerSheet(
 @Composable
 private fun AnalysisDetailSheet(
     item: AnalysisItem,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onToggleBookmark: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -1624,46 +1694,85 @@ private fun AnalysisDetailSheet(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Button(
-            onClick = onClose,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(text = "Close", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            if (onToggleBookmark != null) {
+                OutlinedButton(
+                    onClick = onToggleBookmark,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Color(0xFF2563EB))
+                ) {
+                    Text(
+                        text = if (item.isSaved) "â˜… Bookmarked" else "â˜† Bookmark",
+                        color = Color(0xFF2563EB),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Button(
+                onClick = onClose,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(50.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
+            ) {
+                Text(text = "Close", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
 
-// Sub Tab Content Composable Pages
+// Sub Tab Content Composable Pages - Real Backend History (Option B)
 @Composable
 private fun HistoryTabContent(
-    recentList: List<AnalysisItem>,
+    historyViewModel: HistoryViewModel = viewModel(),
     onItemClick: (AnalysisItem) -> Unit
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf("All") }
+    val uiState by historyViewModel.uiState.collectAsState()
+    var showClearConfirmDialog by remember { mutableStateOf(false) }
 
-    val sampleHistory = listOf(
-        AnalysisItem("1", "NASA · URL analysis", "NASA confirms 2024 was the warmest year on record", true, 96, "Oct 16, 2024 · 10:15 AM", false, "Direct link verified against official NASA Earth science domain."),
-        AnalysisItem("2", "Uploaded PDF · 2 pages", "NASA confirms Earth will go dark for six days in December", false, 91, "Oct 15, 2024 · 9:18 AM", false, "The six-day darkness claim has no supporting NASA announcement."),
-        AnalysisItem("3", "Neighborhood Notes · local blog", "City plans free public transit next summer", false, 52, "Oct 15, 2024 · 8:58 AM", false, "We found a transit proposal, but no final approval or funding confirmation."),
-        AnalysisItem("4", "WHO · URL analysis", "WHO recommends routine childhood vaccination protocols update", true, 94, "Oct 14, 2024 · 4:45 PM", false, "Verified with official World Health Organization portal."),
-        AnalysisItem("5", "News post · Web analysis", "One cup of thin tea cures every type of cancer", false, 91, "Oct 14, 2024 · 11:07 AM", false, "Unfounded medical claim without clinical trial verification.")
-    )
-
-    val allItems = (recentList + sampleHistory).distinctBy { it.id }
-    val filteredItems = allItems.filter { item ->
-        val matchesSearch = item.headline.contains(searchQuery, ignoreCase = true) || item.publisher.contains(searchQuery, ignoreCase = true)
-        val matchesFilter = when (selectedFilter) {
+    val filteredItems = uiState.items.filter { item ->
+        val matchesSearch = item.headline.contains(uiState.searchQuery, ignoreCase = true) ||
+                item.publisher.contains(uiState.searchQuery, ignoreCase = true)
+        val matchesFilter = when (uiState.selectedFilter) {
             "Real" -> item.isReal && item.confidence >= 80
             "Fake" -> !item.isReal && item.confidence >= 80
             "Uncertain" -> item.confidence < 80
             else -> true
         }
         matchesSearch && matchesFilter
+    }
+
+    if (showClearConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirmDialog = false },
+            title = { Text(text = "Clear All History", fontWeight = FontWeight.Bold, color = Color(0xFF0F172A)) },
+            text = { Text("Are you sure you want to remove all your past fact checks? This cannot be undone.", color = Color(0xFF64748B)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearConfirmDialog = false
+                        historyViewModel.clearAllHistory()
+                    }
+                ) {
+                    Text("Clear All", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirmDialog = false }) {
+                    Text("Cancel", color = Color(0xFF64748B))
+                }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(20.dp)
+        )
     }
 
     Column(
@@ -1674,7 +1783,7 @@ private fun HistoryTabContent(
     ) {
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Top Row: Title + Filter/Action Icon
+        // Top Row: Title + Refresh/Clear Icon
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1686,27 +1795,101 @@ private fun HistoryTabContent(
                 Text(text = "Your checks, all in one place", color = Color(0xFF64748B), fontSize = 13.sp)
             }
 
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF1F5F9)),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.size(16.dp)) {
-                    drawLine(color = Color(0xFF334155), start = Offset(2f, 4.dp.toPx()), end = Offset(size.width - 2f, 4.dp.toPx()), strokeWidth = 2f, cap = StrokeCap.Round)
-                    drawLine(color = Color(0xFF334155), start = Offset(4.dp.toPx(), 8.dp.toPx()), end = Offset(size.width - 4.dp.toPx(), 8.dp.toPx()), strokeWidth = 2f, cap = StrokeCap.Round)
-                    drawLine(color = Color(0xFF334155), start = Offset(6.dp.toPx(), 12.dp.toPx()), end = Offset(size.width - 6.dp.toPx(), 12.dp.toPx()), strokeWidth = 2f, cap = StrokeCap.Round)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Refresh Button
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .clickable { historyViewModel.loadHistory() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "â†»", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                }
+
+                // Clear All Button (if items exist)
+                if (uiState.items.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFFFEE2E2))
+                            .clickable { showClearConfirmDialog = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = "ðŸ—‘", fontSize = 14.sp)
+                    }
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Error Banner
+        if (uiState.errorMessage != null) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+                border = BorderStroke(1.dp, Color(0xFFFECACA)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = uiState.errorMessage ?: "",
+                        color = Color(0xFF991B1B),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { historyViewModel.loadHistory() }) {
+                        Text("Retry", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        // Status Message Banner
+        if (uiState.statusMessage != null) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FDF4)),
+                border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = uiState.statusMessage ?: "",
+                        color = Color(0xFF166534),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { historyViewModel.clearStatusMessage() }) {
+                        Text("Dismiss", color = Color(0xFF16A34A), fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
         // Search Bar
         OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
+            value = uiState.searchQuery,
+            onValueChange = { historyViewModel.onSearchQueryChange(it) },
             placeholder = { Text("Search analysis", color = Color(0xFF94A3B8)) },
             leadingIcon = {
                 Canvas(modifier = Modifier.size(16.dp)) {
@@ -1733,12 +1916,12 @@ private fun HistoryTabContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             listOf("All", "Real", "Fake", "Uncertain").forEach { filter ->
-                val isSelected = selectedFilter == filter
+                val isSelected = uiState.selectedFilter == filter
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
                         .background(if (isSelected) Color(0xFF0F172A) else Color(0xFFF1F5F9))
-                        .clickable { selectedFilter = filter }
+                        .clickable { historyViewModel.onFilterChange(filter) }
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(
@@ -1753,88 +1936,83 @@ private fun HistoryTabContent(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // RECENT ACTIVITY header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "RECENT ACTIVITY",
-                color = Color(0xFF2563EB),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            )
-            Text(
-                text = "${filteredItems.size} analyzed",
-                color = Color(0xFF64748B),
-                fontSize = 11.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // TODAY · OCT 16 Header
-        Text(
-            text = "TODAY · OCT 16",
-            color = Color(0xFF64748B),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.5.sp
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        filteredItems.take(3).forEach { item ->
-            RecentAnalysisCard(item = item, onClick = { onItemClick(item) })
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // YESTERDAY · OCT 15 Header
-        Text(
-            text = "YESTERDAY · OCT 15",
-            color = Color(0xFF64748B),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.5.sp
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        filteredItems.drop(3).forEach { item ->
-            RecentAnalysisCard(item = item, onClick = { onItemClick(item) })
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Load older analyses button
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFFF1F5F9))
-                .clickable { }
-                .padding(vertical = 14.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        if (uiState.isLoading && uiState.items.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = Color(0xFF2563EB))
+            }
+        } else if (filteredItems.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(text = "ðŸ”", fontSize = 36.sp)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = if (uiState.searchQuery.isNotBlank()) "No Matching Checks" else "No Verification History",
+                        color = Color(0xFF0F172A),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = if (uiState.searchQuery.isNotBlank()) "Try searching for a different keyword or filter." else "Fact checks you submit in FactScan AI will appear here automatically.",
+                        color = Color(0xFF64748B),
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = { historyViewModel.loadHistory() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Refresh History", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        } else {
+            // RECENT ACTIVITY header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "Load older analyses",
-                    color = Color(0xFF334155),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
+                    text = "RECENT ACTIVITY",
+                    color = Color(0xFF2563EB),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
                 )
-                Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "˅",
-                    color = Color(0xFF334155),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
+                    text = " checks found",
+                    color = Color(0xFF64748B),
+                    fontSize = 11.sp
                 )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            filteredItems.forEach { item ->
+                RecentAnalysisCard(
+                    item = item,
+                    onClick = { onItemClick(item) },
+                    onBookmarkClick = { historyViewModel.toggleBookmark(item) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
 
@@ -2254,24 +2432,18 @@ private fun InfoIconBlue() {
     }
 }
 
+// Sub Tab Content Composable Pages - Real Backend Saved Articles (Option C)
 @Composable
 private fun SavedTabContent(
-    savedList: List<AnalysisItem>,
+    savedViewModel: SavedViewModel = viewModel(),
     onItemClick: (AnalysisItem) -> Unit
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf("All") }
+    val uiState by savedViewModel.uiState.collectAsState()
 
-    val sampleSaved = listOf(
-        AnalysisItem("s1", "NASA · science.nasa.gov", "NASA confirms 2024 was the warmest year on record", true, 94, "Saved Oct 17, 2024", true, "Direct link verified against official NASA Earth science domain."),
-        AnalysisItem("s2", "Uploaded PDF/docx · archived published", "NASA confirms Earth will go dark for six days in December", false, 91, "Saved Oct 16, 2024", true, "The six-day darkness claim has no supporting NASA announcement."),
-        AnalysisItem("s3", "Neighborhood Notes · local blog", "City plans free public transit next summer", false, 52, "Saved Oct 15, 2024", true, "We found a transit proposal, but no final approval or funding confirmation.")
-    )
-
-    val allSaved = (savedList + sampleSaved).distinctBy { it.id }
-    val filteredSaved = allSaved.filter { item ->
-        val matchesSearch = item.headline.contains(searchQuery, ignoreCase = true) || item.publisher.contains(searchQuery, ignoreCase = true)
-        val matchesFilter = when (selectedFilter) {
+    val filteredSaved = uiState.items.filter { item ->
+        val matchesSearch = item.headline.contains(uiState.searchQuery, ignoreCase = true) ||
+                item.publisher.contains(uiState.searchQuery, ignoreCase = true)
+        val matchesFilter = when (uiState.selectedFilter) {
             "Real" -> item.isReal && item.confidence >= 80
             "Fake" -> !item.isReal && item.confidence >= 80
             "Uncertain" -> item.confidence < 80
@@ -2288,7 +2460,7 @@ private fun SavedTabContent(
     ) {
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Top Row: Title + Bookmark Collection Icon
+        // Top Row: Title + Refresh Button
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2304,23 +2476,80 @@ private fun SavedTabContent(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF1F5F9)),
+                    .background(Color(0xFFF1F5F9))
+                    .clickable { savedViewModel.loadSavedArticles() },
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.size(16.dp)) {
-                    val w = size.width
-                    val h = size.height
-                    drawRect(color = Color(0xFF334155), topLeft = Offset(2f, 2f), size = Size(w - 4f, h - 4f), style = Stroke(width = 1.8.dp.toPx()))
-                }
+                Text(text = "â†»", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Error Banner
+        if (uiState.errorMessage != null) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+                border = BorderStroke(1.dp, Color(0xFFFECACA)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = uiState.errorMessage ?: "",
+                        color = Color(0xFF991B1B),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { savedViewModel.loadSavedArticles() }) {
+                        Text("Retry", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        // Status Message Banner
+        if (uiState.statusMessage != null) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FDF4)),
+                border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = uiState.statusMessage ?: "",
+                        color = Color(0xFF166534),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { savedViewModel.clearStatusMessage() }) {
+                        Text("Dismiss", color = Color(0xFF16A34A), fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
         // Search Bar
         OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
+            value = uiState.searchQuery,
+            onValueChange = { savedViewModel.onSearchQueryChange(it) },
             placeholder = { Text("Search saved articles", color = Color(0xFF94A3B8)) },
             leadingIcon = {
                 Canvas(modifier = Modifier.size(16.dp)) {
@@ -2347,12 +2576,12 @@ private fun SavedTabContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             listOf("All", "Real", "Fake", "Uncertain").forEach { filter ->
-                val isSelected = selectedFilter == filter
+                val isSelected = uiState.selectedFilter == filter
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
                         .background(if (isSelected) Color(0xFF0F172A) else Color(0xFFF1F5F9))
-                        .clickable { selectedFilter = filter }
+                        .clickable { savedViewModel.onFilterChange(filter) }
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(
@@ -2365,138 +2594,87 @@ private fun SavedTabContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Reading Shortlist Banner Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6FF)),
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.size(18.dp)) {
-                        val w = size.width
-                        val h = size.height
-                        val path = Path().apply {
-                            moveTo(3.dp.toPx(), 2.dp.toPx())
-                            lineTo(w - 3.dp.toPx(), 2.dp.toPx())
-                            lineTo(w - 3.dp.toPx(), h - 2.dp.toPx())
-                            lineTo(cx(w), h - 5.dp.toPx())
-                            lineTo(3.dp.toPx(), h - 2.dp.toPx())
-                            close()
-                        }
-                        drawPath(path = path, color = Color(0xFF2563EB), style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column {
-                    Text(
-                        text = "Your reading shortlist",
-                        color = Color(0xFF1E3A8A),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "2 articles saved · available in your account",
-                        color = Color(0xFF3B82F6),
-                        fontSize = 12.sp
-                    )
-                }
-            }
-        }
-
         Spacer(modifier = Modifier.height(20.dp))
 
-        // ALL SAVED ARTICLES header
-        Text(
-            text = "ALL SAVED ARTICLES",
-            color = Color(0xFF2563EB),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        filteredSaved.forEach { item ->
-            SavedArticleCard(item = item, onClick = { onItemClick(item) })
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        // Empty Collection Folder Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-        ) {
-            Row(
+        if (uiState.isLoading && uiState.items.isEmpty()) {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .height(200.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
+                CircularProgressIndicator(color = Color(0xFF2563EB))
+            }
+        } else if (filteredSaved.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+            ) {
+                Column(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF1F5F9)),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Canvas(modifier = Modifier.size(20.dp)) {
-                        val w = size.width
-                        val h = size.height
-                        drawRect(color = Color(0xFF64748B), topLeft = Offset(2f, 6.dp.toPx()), size = Size(w - 4f, h - 8.dp.toPx()), style = Stroke(width = 1.8.dp.toPx()))
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column {
+                    Text(text = "ðŸ“‘", fontSize = 36.sp)
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Health Collection is empty",
+                        text = if (uiState.searchQuery.isNotBlank()) "No Matching Bookmarks" else "No Saved Articles",
                         color = Color(0xFF0F172A),
-                        fontSize = 14.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Add a saved article to organize it here",
+                        text = if (uiState.searchQuery.isNotBlank()) "No bookmarked articles match your search." else "Bookmark important fact checks from History or Recent Checks to review them anytime.",
                         color = Color(0xFF64748B),
-                        fontSize = 12.sp
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center
                     )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = { savedViewModel.loadSavedArticles() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Refresh Bookmarks", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
+        } else {
+            // ALL SAVED ARTICLES header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "ALL SAVED ARTICLES",
+                    color = Color(0xFF2563EB),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+                Text(
+                    text = " saved",
+                    color = Color(0xFF64748B),
+                    fontSize = 11.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            filteredSaved.forEach { item ->
+                SavedArticleCard(
+                    item = item,
+                    onClick = { onItemClick(item) },
+                    onRemoveBookmarkClick = { savedViewModel.removeSavedArticle(item.id) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Footer Note
-        Text(
-            text = "Saved articles sync with your account on mobile and web connection.",
-            color = Color(0xFF94A3B8),
-            fontSize = 11.sp,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
-        )
 
         Spacer(modifier = Modifier.height(32.dp))
     }
@@ -2505,7 +2683,8 @@ private fun SavedTabContent(
 @Composable
 private fun SavedArticleCard(
     item: AnalysisItem,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onRemoveBookmarkClick: (() -> Unit)? = null
 ) {
     val isUncertain = item.confidence < 80
     Card(
@@ -2526,22 +2705,48 @@ private fun SavedArticleCard(
                     text = item.publisher,
                     color = Color(0xFF64748B),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
 
-                // Bookmark filled icon
-                Canvas(modifier = Modifier.size(16.dp)) {
-                    val w = size.width
-                    val h = size.height
-                    val path = Path().apply {
-                        moveTo(2.dp.toPx(), 1.dp.toPx())
-                        lineTo(w - 2.dp.toPx(), 1.dp.toPx())
-                        lineTo(w - 2.dp.toPx(), h - 1.dp.toPx())
-                        lineTo(cx(w), h - 4.dp.toPx())
-                        lineTo(2.dp.toPx(), h - 1.dp.toPx())
-                        close()
+                if (onRemoveBookmarkClick != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onRemoveBookmarkClick() }
+                            .padding(5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.size(16.dp)) {
+                            val w = size.width
+                            val h = size.height
+                            val path = Path().apply {
+                                moveTo(2.dp.toPx(), 1.dp.toPx())
+                                lineTo(w - 2.dp.toPx(), 1.dp.toPx())
+                                lineTo(w - 2.dp.toPx(), h - 1.dp.toPx())
+                                lineTo(cx(w), h - 4.dp.toPx())
+                                lineTo(2.dp.toPx(), h - 1.dp.toPx())
+                                close()
+                            }
+                            drawPath(path = path, color = Color(0xFF2563EB))
+                        }
                     }
-                    drawPath(path = path, color = Color(0xFF2563EB))
+                } else {
+                    // Bookmark filled icon
+                    Canvas(modifier = Modifier.size(16.dp)) {
+                        val w = size.width
+                        val h = size.height
+                        val path = Path().apply {
+                            moveTo(2.dp.toPx(), 1.dp.toPx())
+                            lineTo(w - 2.dp.toPx(), 1.dp.toPx())
+                            lineTo(w - 2.dp.toPx(), h - 1.dp.toPx())
+                            lineTo(cx(w), h - 4.dp.toPx())
+                            lineTo(2.dp.toPx(), h - 1.dp.toPx())
+                            close()
+                        }
+                        drawPath(path = path, color = Color(0xFF2563EB))
+                    }
                 }
             }
 
@@ -2612,15 +2817,18 @@ private fun SavedArticleCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProfileTabContent(
-    onInsightsClick: () -> Unit
+    currentUserName: String = "Alex Morgan",
+    currentUserEmail: String = "alex.morgan@example.com",
+    onInsightsClick: () -> Unit,
+    onLogoutClick: () -> Unit = {}
 ) {
     var notificationsEnabled by remember { mutableStateOf(true) }
     var selectedLanguage by remember { mutableStateOf("English") }
     var strictModeEnabled by remember { mutableStateOf(true) }
     var autoSaveEnabled by remember { mutableStateOf(true) }
     var accountType by remember { mutableStateOf("Personal account") }
-    var userName by remember { mutableStateOf("Alex Morgan") }
-    var userEmail by remember { mutableStateOf("alex.morgan@example.com") }
+    var userName by remember { mutableStateOf(currentUserName) }
+    var userEmail by remember { mutableStateOf(currentUserEmail) }
     var showAccountSheet by remember { mutableStateOf(false) }
 
     var selectedThemeName by remember { mutableStateOf("Electric Blue") }
@@ -3074,6 +3282,7 @@ private fun ProfileTabContent(
                 .clip(RoundedCornerShape(16.dp))
                 .clickable {
                     statusMessage = "Logged out of profile session"
+                    onLogoutClick()
                 },
             colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
             border = BorderStroke(1.dp, Color(0xFFFECACA)),

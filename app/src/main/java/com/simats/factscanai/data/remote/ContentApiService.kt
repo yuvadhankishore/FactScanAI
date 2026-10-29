@@ -1,0 +1,47 @@
+package com.simats.factscanai.data.remote
+
+import com.simats.factscanai.data.model.DeleteResponse
+import com.simats.factscanai.data.model.HistoryResponse
+import com.simats.factscanai.data.model.SaveArticleRequest
+import com.simats.factscanai.data.model.SaveArticleResponse
+import com.simats.factscanai.data.model.SavedArticlesResponse
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Query
+
+interface ContentApiService {
+
+    @GET("api/history.php")
+    suspend fun getHistory(
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 30,
+        @Query("search") search: String? = null,
+        @Query("verdict") verdict: String? = null
+    ): Response<HistoryResponse>
+
+    @DELETE("api/history.php")
+    suspend fun deleteHistoryItem(
+        @Query("id") id: Int
+    ): Response<DeleteResponse>
+
+    @DELETE("api/history.php")
+    suspend fun clearAllHistory(
+        @Query("action") action: String = "clear_all"
+    ): Response<DeleteResponse>
+
+    @GET("api/saved.php")
+    suspend fun getSavedArticles(): Response<SavedArticlesResponse>
+
+    @POST("api/saved.php")
+    suspend fun saveArticle(
+        @Body request: SaveArticleRequest
+    ): Response<SaveArticleResponse>
+
+    @DELETE("api/saved.php")
+    suspend fun removeSavedArticle(
+        @Query("id") verificationId: Int
+    ): Response<SaveArticleResponse>
+}

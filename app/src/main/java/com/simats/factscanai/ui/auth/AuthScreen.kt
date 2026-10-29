@@ -55,6 +55,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.platform.LocalContext
+import com.simats.factscanai.data.local.SessionManager
 
 @Composable
 fun AuthScreen(
@@ -63,9 +65,14 @@ fun AuthScreen(
     onBackClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val sessionManager = remember { SessionManager(context) }
 
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
+            uiState.user?.let { user ->
+                sessionManager.saveSession(user)
+            }
             onAuthSuccess()
             viewModel.resetState()
         }

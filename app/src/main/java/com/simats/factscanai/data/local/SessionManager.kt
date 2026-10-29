@@ -1,0 +1,63 @@
+package com.simats.factscanai.data.local
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.simats.factscanai.data.model.UserDto
+import com.simats.factscanai.data.remote.RetrofitClient
+
+class SessionManager(context: Context) {
+
+    private val prefs: SharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+
+    companion object {
+        private const val PREF_NAME = "factscan_user_prefs"
+        private const val KEY_IS_LOGGED_IN = "is_logged_in"
+        private const val KEY_USER_ID = "user_id"
+        private const val KEY_FULLNAME = "fullname"
+        private const val KEY_EMAIL = "email"
+        private const val KEY_LANGUAGE = "language"
+        private const val KEY_ACCENT_COLOR = "accent_color"
+    }
+
+    init {
+        val userId = getUserId()
+        if (isLoggedIn() && userId > 0) {
+            RetrofitClient.setUserId(userId)
+        }
+    }
+
+    fun saveSession(user: UserDto) {
+        prefs.edit().apply {
+            putBoolean(KEY_IS_LOGGED_IN, true)
+            putInt(KEY_USER_ID, user.id)
+            putString(KEY_FULLNAME, user.fullname)
+            putString(KEY_EMAIL, user.email)
+            putString(KEY_LANGUAGE, user.language ?: "English")
+            putString(KEY_ACCENT_COLOR, user.accentColor ?: "blue")
+            apply()
+        }
+        RetrofitClient.setUserId(user.id)
+    }
+
+    fun isLoggedIn(): Boolean {
+        return prefs.getBoolean(KEY_IS_LOGGED_IN, false)
+    }
+
+    fun getUserId(): Int {
+        return prefs.getInt(KEY_USER_ID, -1)
+    }
+
+    fun getFullName(): String {
+        return prefs.getString(KEY_FULLNAME, "") ?: ""
+    }
+
+    fun getEmail(): String {
+        return prefs.getString(KEY_EMAIL, "") ?: ""
+    }
+
+    fun clearSession() {
+        prefs.edit().clear().apply()
+        RetrofitClient.setUserId(null)
+    }
+}
+

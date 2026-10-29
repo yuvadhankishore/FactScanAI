@@ -8,7 +8,14 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
     // Active ngrok tunnel pointing directly to your local XAMPP Apache
-    private const val BASE_URL = "https://luncheon-paternity-zigzagged.ngrok-free.dev/factscanai_backend/auth/"
+    private const val BASE_URL = "https://luncheon-paternity-zigzagged.ngrok-free.dev/factscanai_backend/"
+
+    @Volatile
+    private var currentUserId: Int? = null
+
+    fun setUserId(id: Int?) {
+        currentUserId = id
+    }
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
@@ -16,10 +23,14 @@ object RetrofitClient {
 
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor { chain ->
-            val request = chain.request().newBuilder()
+            val requestBuilder = chain.request().newBuilder()
                 .addHeader("ngrok-skip-browser-warning", "true")
-                .build()
-            chain.proceed(request)
+            currentUserId?.let { id ->
+                if (id > 0) {
+                    requestBuilder.addHeader("X-User-Id", id.toString())
+                }
+            }
+            chain.proceed(requestBuilder.build())
         }
         .addInterceptor(loggingInterceptor)
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -27,12 +38,19 @@ object RetrofitClient {
         .writeTimeout(15, TimeUnit.SECONDS)
         .build()
 
-    val authService: AuthApiService by lazy {
+    private val retrofit: Retrofit by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(AuthApiService::class.java)
+    }
+
+    val authService: AuthApiService by lazy {
+        retrofit.create(AuthApiService::class.java)
+    }
+
+    val contentService: ContentApiService by lazy {
+        retrofit.create(ContentApiService::class.java)
     }
 }

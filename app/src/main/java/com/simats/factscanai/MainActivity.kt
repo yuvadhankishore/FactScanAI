@@ -1,4 +1,5 @@
 package com.simats.factscanai
+import com.simats.factscanai.data.local.SessionManager
 
 import android.content.Intent
 import android.os.Bundle
@@ -81,7 +82,9 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = SplashBackground
                 ) {
-                    val screenBackstack = remember { mutableStateListOf(AppScreen.SPLASH) }
+                    val sessionManager = remember { SessionManager(this@MainActivity) }
+                    val initialScreen = if (sessionManager.isLoggedIn()) AppScreen.HOME else AppScreen.SPLASH
+                    val screenBackstack = remember { mutableStateListOf(initialScreen) }
                     val currentScreen = screenBackstack.lastOrNull() ?: AppScreen.SPLASH
                     var currentAnalysisItem by remember { mutableStateOf<AnalysisItem?>(null) }
                     val activeSharedContent by incomingSharedContent
@@ -170,14 +173,22 @@ class MainActivity : ComponentActivity() {
                                 AppScreen.SPLASH -> {
                                     SplashScreen(
                                         onStartClick = {
-                                            navigateTo(AppScreen.ONBOARDING)
+                                            if (sessionManager.isLoggedIn()) {
+                                                navigateTo(AppScreen.HOME, clearStack = true)
+                                            } else {
+                                                navigateTo(AppScreen.ONBOARDING)
+                                            }
                                         }
                                     )
                                 }
                                 AppScreen.ONBOARDING -> {
                                     OnboardingScreen(
                                         onFinishOnboarding = {
-                                            navigateTo(AppScreen.AUTH)
+                                            if (sessionManager.isLoggedIn()) {
+                                                navigateTo(AppScreen.HOME, clearStack = true)
+                                            } else {
+                                                navigateTo(AppScreen.AUTH)
+                                            }
                                         }
                                     )
                                 }
@@ -193,6 +204,9 @@ class MainActivity : ComponentActivity() {
                                 }
                                 AppScreen.HOME -> {
                                     HomeScreen(
+                                        onLogout = {
+                                            navigateTo(AppScreen.AUTH, clearStack = true)
+                                        },
                                         sharedContent = activeSharedContent,
                                         onClearSharedContent = {
                                             incomingSharedContent.value = null
