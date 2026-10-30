@@ -83,3 +83,4 @@ class VerificationStorage(context: Context) {
         prefs.edit().remove(KEY_RECORDS).apply()
     }
 }
+
