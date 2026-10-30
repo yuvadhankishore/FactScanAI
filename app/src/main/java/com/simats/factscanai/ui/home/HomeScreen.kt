@@ -1233,12 +1233,12 @@ private fun BottomNavigationBar(
                 .height(68.dp)
         )
 
-        // 5 Navigation Tabs Row
+        // 4 Navigation Tabs Row (Clean, modern nav bar without center blue orb)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(68.dp)
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1250,16 +1250,7 @@ private fun BottomNavigationBar(
                 onClick = { onTabSelected(HomeTab.HOME) }
             )
 
-            // 2. AI Center Elevated Glowing Orb Button
-            AiCenterOrbNavItem(
-                isSelected = selectedTab == HomeTab.AI,
-                onClick = {
-                    onTabSelected(HomeTab.AI)
-                    onAiClick()
-                }
-            )
-
-            // 3. Files (History)
+            // 2. Files (History)
             BottomNavItem(
                 icon = { FilesFolderNavIcon(isSelected = selectedTab == HomeTab.HISTORY) },
                 label = "Files",
@@ -1267,7 +1258,7 @@ private fun BottomNavigationBar(
                 onClick = { onTabSelected(HomeTab.HISTORY) }
             )
 
-            // 4. Saved
+            // 3. Saved
             BottomNavItem(
                 icon = { SavedNavIcon(isSelected = selectedTab == HomeTab.SAVED) },
                 label = "Saved",
@@ -1275,7 +1266,7 @@ private fun BottomNavigationBar(
                 onClick = { onTabSelected(HomeTab.SAVED) }
             )
 
-            // 5. Profile
+            // 4. Profile
             BottomNavItem(
                 icon = { ProfileNavIcon(isSelected = selectedTab == HomeTab.PROFILE) },
                 label = "Profile",
@@ -1299,22 +1290,7 @@ private fun CurvedNavBackground(modifier: Modifier = Modifier) {
         val navPath = Path().apply {
             moveTo(cornerRadius, 0f)
 
-            // Top line to left wave shoulder
-            lineTo(cx - waveW, 0f)
-
-            // Smooth wave curve over center AI orb button
-            cubicTo(
-                cx - waveW * 0.5f, 0f,
-                cx - waveW * 0.5f, -waveH,
-                cx, -waveH
-            )
-            cubicTo(
-                cx + waveW * 0.5f, -waveH,
-                cx + waveW * 0.5f, 0f,
-                cx + waveW, 0f
-            )
-
-            // Line to top-right corner
+            // Straight sleek top border
             lineTo(w - cornerRadius, 0f)
 
             // Top-right corner
@@ -1883,7 +1859,7 @@ private fun HistoryTabContent(
                         .clickable { historyViewModel.loadHistory() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "â†»", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                    Text(text = "↻", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 }
 
                 // Clear All Button (if items exist)
@@ -1896,7 +1872,7 @@ private fun HistoryTabContent(
                             .clickable { showClearConfirmDialog = true },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = "ðŸ—‘", fontSize = 14.sp)
+                        Text(text = "🗑️", fontSize = 14.sp)
                     }
                 }
             }
@@ -2036,7 +2012,7 @@ private fun HistoryTabContent(
                         .padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(text = "ðŸ”", fontSize = 36.sp)
+                    Text(text = "🔍", fontSize = 36.sp)
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = if (uiState.searchQuery.isNotBlank()) "No Matching Checks" else "No Verification History",
@@ -2558,7 +2534,7 @@ private fun SavedTabContent(
                     .clickable { savedViewModel.loadSavedArticles() },
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "â†»", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text(text = "↻", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
             }
         }
 
@@ -2696,7 +2672,7 @@ private fun SavedTabContent(
                         .padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(text = "ðŸ“‘", fontSize = 36.sp)
+                    Text(text = "🔍", fontSize = 36.sp)
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = if (uiState.searchQuery.isNotBlank()) "No Matching Bookmarks" else "No Saved Articles",
