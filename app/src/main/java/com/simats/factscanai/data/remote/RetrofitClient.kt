@@ -13,9 +13,18 @@ object RetrofitClient {
     @Volatile
     private var currentUserId: Int? = null
 
+    @Volatile
+    private var customGeminiApiKey: String? = null
+
     fun setUserId(id: Int?) {
         currentUserId = id
     }
+
+    fun setCustomGeminiApiKey(key: String?) {
+        customGeminiApiKey = key?.trim()?.ifBlank { null }
+    }
+
+    fun getCustomGeminiApiKey(): String? = customGeminiApiKey
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
@@ -28,6 +37,11 @@ object RetrofitClient {
             currentUserId?.let { id ->
                 if (id > 0) {
                     requestBuilder.addHeader("X-User-Id", id.toString())
+                }
+            }
+            customGeminiApiKey?.let { key ->
+                if (key.isNotBlank()) {
+                    requestBuilder.addHeader("X-Gemini-Api-Key", key)
                 }
             }
             chain.proceed(requestBuilder.build())

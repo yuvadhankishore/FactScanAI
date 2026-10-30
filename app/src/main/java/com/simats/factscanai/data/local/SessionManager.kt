@@ -17,6 +17,7 @@ class SessionManager(context: Context) {
         private const val KEY_EMAIL = "email"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_ACCENT_COLOR = "accent_color"
+        private const val KEY_CUSTOM_GEMINI_KEY = "custom_gemini_api_key"
     }
 
     init {
@@ -55,9 +56,20 @@ class SessionManager(context: Context) {
         return prefs.getString(KEY_EMAIL, "") ?: ""
     }
 
+    fun saveCustomGeminiApiKey(key: String) {
+        prefs.edit().putString(KEY_CUSTOM_GEMINI_KEY, key.trim()).apply()
+    }
+
+    fun getCustomGeminiApiKey(): String {
+        return prefs.getString(KEY_CUSTOM_GEMINI_KEY, "") ?: ""
+    }
+
+    fun clearCustomGeminiApiKey() {
+        prefs.edit().remove(KEY_CUSTOM_GEMINI_KEY).apply()
+    }
+
     fun clearSession() {
         prefs.edit().clear().apply()
         RetrofitClient.setUserId(null)
     }
 }
-
