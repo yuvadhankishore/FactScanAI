@@ -321,6 +321,7 @@ fun HomeScreen(
                             ProfileTabContent(
                                 currentUserName = currentUserName,
                                 currentUserEmail = currentUserEmail,
+                                sessionManager = sessionManager,
                                 verificationStorage = verificationStorage,
                                 historyViewModel = historyViewModel,
                                 onHistoryCleared = {
@@ -2882,6 +2883,7 @@ private fun SavedArticleCard(
 private fun ProfileTabContent(
     currentUserName: String = "Alex Morgan",
     currentUserEmail: String = "alex.morgan@example.com",
+    sessionManager: com.simats.factscanai.data.local.SessionManager? = null,
     verificationStorage: com.simats.factscanai.data.local.VerificationStorage? = null,
     historyViewModel: HistoryViewModel? = null,
     onHistoryCleared: () -> Unit = {},
@@ -3194,8 +3196,10 @@ private fun ProfileTabContent(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        var userApiKey by remember { mutableStateOf("") }
-        var isKeySaved by remember { mutableStateOf(false) }
+        val initialSavedKey = remember { sessionManager?.getCustomGeminiApiKey() ?: "" }
+        var userApiKey by remember { mutableStateOf(initialSavedKey) }
+        var isKeySaved by remember { mutableStateOf(initialSavedKey.isNotBlank()) }
+        var isSavingKey by remember { mutableStateOf(false) }
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -3283,17 +3287,44 @@ private fun ProfileTabContent(
 
                     Button(
                         onClick = {
-                            if (userApiKey.isNotBlank()) {
+                            val trimmedKey = userApiKey.trim()
+                            if (trimmedKey.isNotBlank()) {
+                                isSavingKey = true
+                                // 1. Save locally in SessionManager
+                                sessionManager?.saveCustomGeminiApiKey(trimmedKey)
+                                // 2. Immediately inject into RetrofitClient for all outgoing fact-check calls
+                                com.simats.factscanai.data.remote.RetrofitClient.setCustomGeminiApiKey(trimmedKey)
                                 isKeySaved = true
-                                statusMessage = "Gemini API Key successfully applied & verified"
+
+                                // 3. Sync to backend settings table
+                                coroutineScope.launch {
+                                    val profileRepo = com.simats.factscanai.data.repository.ProfileRepositoryImpl()
+                                    withContext(Dispatchers.IO) {
+                                        profileRepo.updateSettings(
+                                            com.simats.factscanai.data.model.UpdateSettingsRequest(
+                                                strictVerification = strictModeEnabled,
+                                                autoSaveHistory = autoSaveEnabled,
+                                                notificationsEnabled = notificationsEnabled,
+                                                customGeminiApiKey = trimmedKey
+                                            )
+                                        )
+                                    }
+                                    isSavingKey = false
+                                    statusMessage = "Gemini API Key activated for live URL & text analysis!"
+                                }
                             }
                         },
                         modifier = Modifier.height(38.dp),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = activeAccentColor),
-                        enabled = userApiKey.isNotBlank()
+                        colors = ButtonDefaults.buttonColors(containerColor = if (isKeySaved) Color(0xFF166534) else activeAccentColor),
+                        enabled = !isSavingKey && userApiKey.isNotBlank()
                     ) {
-                        Text(text = if (isKeySaved) "Connected" else "Connect Key", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (isSavingKey) "Saving..." else if (isKeySaved) "✓ Connected" else "Connect Key",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }

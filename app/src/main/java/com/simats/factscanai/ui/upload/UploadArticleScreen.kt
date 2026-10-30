@@ -1,4 +1,4 @@
-﻿package com.simats.factscanai.ui.upload
+package com.simats.factscanai.ui.upload
 
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.collectAsState
@@ -37,6 +37,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -91,8 +93,23 @@ fun UploadArticleScreen(
             val path = it.lastPathSegment ?: "document.pdf"
             val fileName = path.substringAfterLast('/')
             selectedFileName = if (fileName.isNotBlank()) fileName else "uploaded_document.pdf"
-            fileSizeInfo = "1 file · PDF/Doc · text extracted"
-            extractedSnippet = "Extracted text content from uploaded document for claim verification and AI analysis."
+            fileSizeInfo = "1 file · Document loaded"
+            try {
+                context.contentResolver.openInputStream(it)?.use { stream ->
+                    val bytes = stream.readBytes()
+                    val text = String(bytes, Charsets.UTF_8).filter { ch ->
+                        ch.isLetterOrDigit() || ch.isWhitespace() || ch in ".,:;?!'\"-()/@#%&+=<>[]"
+                    }
+                    val cleaned = text.replace(Regex("\\s+"), " ").trim()
+                    if (cleaned.length > 20) {
+                        extractedSnippet = cleaned.take(3000)
+                    } else {
+                        extractedSnippet = "Uploaded document: $selectedFileName"
+                    }
+                }
+            } catch (e: Exception) {
+                extractedSnippet = "Uploaded document: $selectedFileName"
+            }
         }
     }
 
@@ -411,12 +428,22 @@ fun UploadArticleScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        Text(
-                            text = extractedSnippet,
-                            color = Color(0xFF334155),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            lineHeight = 18.sp
+                        OutlinedTextField(
+                            value = extractedSnippet,
+                            onValueChange = { extractedSnippet = it },
+                            placeholder = { Text("Document text snippet for analysis...", color = Color(0xFF94A3B8), fontSize = 12.sp) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color(0xFFF8FAFC),
+                                unfocusedContainerColor = Color(0xFFF8FAFC),
+                                focusedBorderColor = Color(0xFF2563EB),
+                                unfocusedBorderColor = Color(0xFFE2E8F0),
+                                focusedTextColor = Color(0xFF0F172A),
+                                unfocusedTextColor = Color(0xFF0F172A)
+                            )
                         )
                     }
                 }
