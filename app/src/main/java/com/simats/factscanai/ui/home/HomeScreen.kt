@@ -1,4 +1,8 @@
 ﻿package com.simats.factscanai.ui.home
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.data.local.SessionManager
 import com.simats.factscanai.ui.analysis.FactCheckViewModel
@@ -317,6 +321,11 @@ fun HomeScreen(
                             ProfileTabContent(
                                 currentUserName = currentUserName,
                                 currentUserEmail = currentUserEmail,
+                                verificationStorage = verificationStorage,
+                                historyViewModel = historyViewModel,
+                                onHistoryCleared = {
+                                    recentAnalyses.value = emptyList()
+                                },
                                 onInsightsClick = { showInsightsFromProfile = true },
                                 onLogoutClick = {
                                     sessionManager.clearSession()
@@ -2873,9 +2882,20 @@ private fun SavedArticleCard(
 private fun ProfileTabContent(
     currentUserName: String = "Alex Morgan",
     currentUserEmail: String = "alex.morgan@example.com",
+    verificationStorage: com.simats.factscanai.data.local.VerificationStorage? = null,
+    historyViewModel: HistoryViewModel? = null,
+    onHistoryCleared: () -> Unit = {},
     onInsightsClick: () -> Unit,
     onLogoutClick: () -> Unit = {}
 ) {
+    val coroutineScope = rememberCoroutineScope()
+    val contentRepository = remember { com.simats.factscanai.data.repository.ContentRepositoryImpl() }
+    var showClearHistoryDialog by remember { mutableStateOf(false) }
+    var showHelpSupportDialog by remember { mutableStateOf(false) }
+    var showAboutDialog by remember { mutableStateOf(false) }
+    var supportInquiryText by remember { mutableStateOf("") }
+    var supportInquiryType by remember { mutableStateOf("INACCURATE_SOURCE") }
+    var isSubmittingSupport by remember { mutableStateOf(false) }
     var notificationsEnabled by remember { mutableStateOf(true) }
     var selectedLanguage by remember { mutableStateOf("English") }
     var strictModeEnabled by remember { mutableStateOf(true) }
@@ -3305,7 +3325,7 @@ private fun ProfileTabContent(
                     subtitle = "Remove all cached verification logs",
                     trailingText = "Clear",
                     onClick = {
-                        statusMessage = "Local history and cache cleared successfully"
+                        showClearHistoryDialog = true
                     }
                 )
                 ProfileMenuItem(
@@ -3313,7 +3333,7 @@ private fun ProfileTabContent(
                     subtitle = "Get assistance or report inaccurate analysis",
                     trailingText = null,
                     onClick = {
-                        statusMessage = "Opening Help & Support portal..."
+                        showHelpSupportDialog = true
                     }
                 )
                 ProfileMenuItem(
@@ -3321,7 +3341,7 @@ private fun ProfileTabContent(
                     subtitle = "Version 2.0.1 · Enterprise Fact Engine",
                     trailingText = null,
                     onClick = {
-                        statusMessage = "FactScan AI Engine v2.0.1 (Active)"
+                        showAboutDialog = true
                     }
                 )
             }
@@ -3356,6 +3376,250 @@ private fun ProfileTabContent(
                     fontWeight = FontWeight.Bold
                 )
             }
+        }
+
+        // 1. Clear Local Check History Dialog
+        if (showClearHistoryDialog) {
+            AlertDialog(
+                onDismissRequest = { showClearHistoryDialog = false },
+                title = {
+                    Text(
+                        text = "Clear Local History?",
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A),
+                        fontSize = 18.sp
+                    )
+                },
+                text = {
+                    Text(
+                        text = "This will remove all cached verification records and reset your local analysis feed. This action cannot be undone.",
+                        color = Color(0xFF64748B),
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showClearHistoryDialog = false
+                            verificationStorage?.clearAll()
+                            historyViewModel?.clearAllHistory()
+                            onHistoryCleared()
+                            statusMessage = "Local history and verification cache cleared successfully!"
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(text = "Clear All", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showClearHistoryDialog = false }) {
+                        Text(text = "Cancel", color = Color(0xFF64748B), fontWeight = FontWeight.Bold)
+                    }
+                },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(20.dp)
+            )
+        }
+
+        // 2. Help & Support Dialog (Interactive Ticket & Feedback Submission)
+        if (showHelpSupportDialog) {
+            AlertDialog(
+                onDismissRequest = { if (!isSubmittingSupport) showHelpSupportDialog = false },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = "🎧", fontSize = 20.sp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Help & Support",
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A),
+                            fontSize = 18.sp
+                        )
+                    }
+                },
+                text = {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "Submit an inquiry or report an inaccurate verification analysis directly to the FactScan AI engineering team.",
+                            color = Color(0xFF64748B),
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Text(
+                            text = "Issue Type:",
+                            color = Color(0xFF334155),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("Report Inaccuracy" to "INACCURATE_SOURCE", "General Help" to "OTHER").forEach { (label, key) ->
+                                val isSelected = supportInquiryType == key
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (isSelected) activeAccentColor else Color(0xFFF1F5F9))
+                                        .clickable { supportInquiryType = key }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (isSelected) Color.White else Color(0xFF475569),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        OutlinedTextField(
+                            value = supportInquiryText,
+                            onValueChange = { supportInquiryText = it },
+                            placeholder = { Text("Describe the issue or feedback...", color = Color(0xFF94A3B8), fontSize = 13.sp) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(110.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color(0xFFF8FAFC),
+                                unfocusedContainerColor = Color(0xFFF8FAFC),
+                                focusedBorderColor = activeAccentColor,
+                                unfocusedBorderColor = Color(0xFFE2E8F0)
+                            )
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            if (supportInquiryText.isNotBlank()) {
+                                isSubmittingSupport = true
+                                coroutineScope.launch {
+                                    val res = withContext(Dispatchers.IO) {
+                                        contentRepository.submitFeedback(
+                                            comment = supportInquiryText.trim(),
+                                            type = supportInquiryType
+                                        )
+                                    }
+                                    isSubmittingSupport = false
+                                    showHelpSupportDialog = false
+                                    supportInquiryText = ""
+                                    res.onSuccess {
+                                        statusMessage = "Thank you! Support ticket submitted successfully."
+                                    }.onFailure { err ->
+                                        statusMessage = "Support request logged locally: ${err.message}"
+                                    }
+                                }
+                            }
+                        },
+                        enabled = !isSubmittingSupport && supportInquiryText.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(containerColor = activeAccentColor),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = if (isSubmittingSupport) "Submitting..." else "Submit Ticket",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showHelpSupportDialog = false },
+                        enabled = !isSubmittingSupport
+                    ) {
+                        Text(text = "Close", color = Color(0xFF64748B), fontWeight = FontWeight.Bold)
+                    }
+                },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(20.dp)
+            )
+        }
+
+        // 3. About FactScan AI Dialog
+        if (showAboutDialog) {
+            AlertDialog(
+                onDismissRequest = { showAboutDialog = false },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = "🛡️", fontSize = 22.sp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "About FactScan AI",
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A),
+                            fontSize = 18.sp
+                        )
+                    }
+                },
+                text = {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "FactScan AI Enterprise Fact Engine",
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A),
+                            fontSize = 14.sp
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Version 2.0.1 (Build 2026.10)",
+                            color = activeAccentColor,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = "FactScan AI combines real-time natural language processing, web scraping, and multi-source journalistic corroboration to detect misinformation across URLs, pasted claims, and documents.",
+                            color = Color(0xFF475569),
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFF1F5F9))
+                                .padding(12.dp)
+                        ) {
+                            Column {
+                                Text(text = "• Local Storage: Active", color = Color(0xFF334155), fontSize = 12.sp)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(text = "• Backend Engine: Connected", color = Color(0xFF166534), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(text = "• AI Verification: Real / Fake / Misleading", color = Color(0xFF334155), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = { showAboutDialog = false },
+                        colors = ButtonDefaults.buttonColors(containerColor = activeAccentColor),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(text = "Done", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(20.dp)
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))

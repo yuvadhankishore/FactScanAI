@@ -141,3 +141,14 @@ data class FactCheckResultDto(
     @SerializedName("engine") val engine: String? = null,
     @SerializedName("isSaved") val isSaved: Boolean = false
 )
+
+data class FeedbackRequest(
+    @SerializedName("comment") val comment: String,
+    @SerializedName("feedback_type") val feedbackType: String = "OTHER",
+    @SerializedName("verification_id") val verificationId: Int? = null
+)
+
+data class FeedbackResponse(
+    @SerializedName("success") val success: Boolean,
+    @SerializedName("message") val message: String? = null
+)

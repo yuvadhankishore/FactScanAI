@@ -3,6 +3,8 @@ package com.simats.factscanai.data.remote
 import com.simats.factscanai.data.model.DeleteResponse
 import com.simats.factscanai.data.model.FactCheckApiRequest
 import com.simats.factscanai.data.model.FactCheckResponse
+import com.simats.factscanai.data.model.FeedbackRequest
+import com.simats.factscanai.data.model.FeedbackResponse
 import com.simats.factscanai.data.model.HistoryResponse
 import com.simats.factscanai.data.model.SaveArticleRequest
 import com.simats.factscanai.data.model.SaveArticleResponse
@@ -51,4 +53,9 @@ interface ContentApiService {
     suspend fun removeSavedArticle(
         @Query("id") verificationId: Int
     ): Response<SaveArticleResponse>
+
+    @POST("api/feedback.php")
+    suspend fun submitFeedback(
+        @Body request: FeedbackRequest
+    ): Response<FeedbackResponse>
 }

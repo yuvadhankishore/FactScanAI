@@ -4,6 +4,8 @@ import com.google.gson.Gson
 import com.simats.factscanai.data.model.DeleteResponse
 import com.simats.factscanai.data.model.FactCheckApiRequest
 import com.simats.factscanai.data.model.FactCheckResponse
+import com.simats.factscanai.data.model.FeedbackRequest
+import com.simats.factscanai.data.model.FeedbackResponse
 import com.simats.factscanai.data.model.HistoryResponse
 import com.simats.factscanai.data.model.SaveArticleRequest
 import com.simats.factscanai.data.model.SaveArticleResponse
@@ -24,6 +26,7 @@ interface ContentRepository {
     suspend fun getSavedArticles(): Result<SavedArticlesResponse>
     suspend fun saveArticle(verificationId: Int): Result<SaveArticleResponse>
     suspend fun removeSavedArticle(verificationId: Int): Result<SaveArticleResponse>
+    suspend fun submitFeedback(comment: String, type: String = "OTHER"): Result<FeedbackResponse>
 }
 
 class ContentRepositoryImpl(
@@ -64,28 +67,30 @@ class ContentRepositoryImpl(
         safeApiCall { api.removeSavedArticle(verificationId) }
     }
 
-    private suspend fun <T> safeApiCall(call: suspend () -> Response<T>): Result<T> {
+    override suspend fun submitFeedback(comment: String, type: String): Result<FeedbackResponse> = withContext(Dispatchers.IO) {
+        safeApiCall { api.submitFeedback(FeedbackRequest(comment = comment, feedbackType = type)) }
+    }
+
+    private inline fun <T> safeApiCall(apiCall: () -> Response<T>): Result<T> {
         return try {
-            val response = call()
-            val body = response.body()
-            if (response.isSuccessful && body != null) {
-                Result.success(body)
+            val response = apiCall()
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!)
             } else {
                 val errorBody = response.errorBody()?.string()
-                val parsedError = try {
-                    if (!errorBody.isNullOrBlank()) {
-                        val json = JSONObject(errorBody)
-                        if (json.has("message")) json.getString("message") else null
-                    } else null
-                } catch (e: Exception) {
-                    null
+                val parsedError = errorBody?.let {
+                    try {
+                        JSONObject(it).optString("message", null)
+                    } catch (e: Exception) {
+                        null
+                    }
                 }
                 Result.failure(Exception(parsedError ?: "Request failed with HTTP status ${response.code()}"))
             }
         } catch (e: IOException) {
-            Result.failure(Exception("Unable to connect to server. Check your network or server status."))
+            Result.failure(Exception("Network error. Please check your connection."))
         } catch (e: Exception) {
-            Result.failure(Exception(e.localizedMessage ?: "An unexpected error occurred."))
+            Result.failure(Exception(e.localizedMessage ?: "Unexpected error occurred"))
         }
     }
 }
