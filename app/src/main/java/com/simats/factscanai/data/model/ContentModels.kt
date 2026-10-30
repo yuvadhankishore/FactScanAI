@@ -81,12 +81,15 @@ data class FactCheckResultDto(
     @SerializedName("id") val id: Int = 0,
     @SerializedName("headline") val headline: String = "",
     @SerializedName("publisher") val publisher: String = "",
+    @SerializedName("verdict") val verdict: String = "REAL",
     @SerializedName("isReal") val isReal: Boolean = false,
     @SerializedName("confidence") val confidence: Int = 0,
     @SerializedName("summary") val summary: String = "",
+    @SerializedName("keyFindings") val keyFindings: List<String> = emptyList(),
+    @SerializedName("warningSignals") val warningSignals: List<String> = emptyList(),
+    @SerializedName("redFlags") val redFlags: List<String> = emptyList(),
     @SerializedName("timestamp") val timestamp: String = "",
     @SerializedName("inputType") val inputType: String? = null,
     @SerializedName("engine") val engine: String? = null,
-    @SerializedName("warningSignals") val warningSignals: List<String> = emptyList(),
     @SerializedName("isSaved") val isSaved: Boolean = false
 )

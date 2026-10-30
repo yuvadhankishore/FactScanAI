@@ -8,5 +8,8 @@ data class AnalysisItem(
     val confidence: Int,
     val timestamp: String,
     val isSaved: Boolean = false,
-    val summary: String = ""
+    val summary: String = "",
+    val verdict: String = if (isReal) "REAL" else "FAKE",
+    val keyFindings: List<String> = emptyList(),
+    val warningSignals: List<String> = emptyList()
 )

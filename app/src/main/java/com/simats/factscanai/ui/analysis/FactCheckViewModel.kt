@@ -51,7 +51,10 @@ class FactCheckViewModel @JvmOverloads constructor(
                         confidence = dto.confidence,
                         timestamp = dto.timestamp.ifBlank { "Just now" },
                         isSaved = dto.isSaved,
-                        summary = dto.summary
+                        summary = dto.summary,
+                        verdict = dto.verdict.ifBlank { if (dto.isReal) "REAL" else "FAKE" },
+                        keyFindings = if (dto.keyFindings.isNotEmpty()) dto.keyFindings else dto.warningSignals,
+                        warningSignals = dto.warningSignals
                     )
                     _uiState.update {
                         it.copy(
@@ -76,6 +79,25 @@ class FactCheckViewModel @JvmOverloads constructor(
                         isAnalyzing = false,
                         errorMessage = err.message ?: "Failed to reach verification backend"
                     )
+                }
+            }
+        }
+    }
+
+    fun toggleSave(itemId: String) {
+        val idInt = itemId.toIntOrNull() ?: return
+        val currentSaved = _uiState.value.result?.isSaved ?: false
+        viewModelScope.launch {
+            val res = if (currentSaved) {
+                repository.removeSavedArticle(idInt)
+            } else {
+                repository.saveArticle(idInt)
+            }
+            res.onSuccess {
+                _uiState.update { state ->
+                    val updatedResult = state.result?.copy(isSaved = !currentSaved)
+                    val updatedRaw = state.rawResult?.copy(isSaved = !currentSaved)
+                    state.copy(result = updatedResult, rawResult = updatedRaw)
                 }
             }
         }

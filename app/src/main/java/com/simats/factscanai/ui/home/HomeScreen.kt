@@ -109,7 +109,10 @@ data class AnalysisItem(
     val confidence: Int,
     val timestamp: String,
     val isSaved: Boolean = false,
-    val summary: String = ""
+    val summary: String = "",
+    val verdict: String = if (isReal) "REAL" else "FAKE",
+    val keyFindings: List<String> = emptyList(),
+    val warningSignals: List<String> = emptyList()
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -129,6 +132,7 @@ fun HomeScreen(
     val currentUserEmail = remember { sessionManager.getEmail().ifBlank { "alex.morgan@example.com" } }
     val historyViewModel: HistoryViewModel = viewModel()
     val savedViewModel: SavedViewModel = viewModel()
+    val factCheckViewModel: com.simats.factscanai.ui.analysis.FactCheckViewModel = viewModel()
     var selectedTab by remember { mutableStateOf(HomeTab.HOME) }
     var showInsightsFromProfile by remember { mutableStateOf(false) }
     var showActivitySlide by remember { mutableStateOf(false) }
@@ -143,6 +147,7 @@ fun HomeScreen(
 
     // Analysis Modal Sheet State
     var showAnalyzeSheet by remember { mutableStateOf(false) }
+    var showUrlSheet by remember { mutableStateOf(false) }
     var prefilledSheetText by remember { mutableStateOf("") }
     var selectedAnalysisDetail by remember { mutableStateOf<AnalysisItem?>(null) }
 
@@ -271,7 +276,7 @@ fun HomeScreen(
                                 onClearSharedContent = onClearSharedContent,
                                 recentList = recentAnalyses.value,
                                 onAnalyzeClick = onNavigateToAnalyze,
-                                onUrlClick = onNavigateToUrl,
+                                onUrlClick = { showUrlSheet = true },
                                 onPasteTextClick = {
                                     prefilledSheetText = ""
                                     showAnalyzeSheet = true
@@ -365,6 +370,43 @@ fun HomeScreen(
                     selectedAnalysisDetail = newItem
                 },
                 onClose = { showAnalyzeSheet = false }
+            )
+        }
+    }
+
+    // Modal Sheet for URL Fact Check
+    if (showUrlSheet) {
+        ModalBottomSheet(
+            onDismissRequest = {
+                showUrlSheet = false
+                factCheckViewModel.resetState()
+            },
+            sheetState = sheetState,
+            containerColor = Color(0xFF0F172A),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        ) {
+            com.simats.factscanai.ui.url.UrlFactCheckModalSheet(
+                factCheckViewModel = factCheckViewModel,
+                onScanComplete = { newItem ->
+                    val mapped = AnalysisItem(
+                        id = newItem.id,
+                        publisher = newItem.publisher,
+                        headline = newItem.headline,
+                        isReal = newItem.isReal,
+                        confidence = newItem.confidence,
+                        timestamp = newItem.timestamp,
+                        isSaved = newItem.isSaved,
+                        summary = newItem.summary,
+                        verdict = newItem.verdict,
+                        keyFindings = newItem.keyFindings,
+                        warningSignals = newItem.warningSignals
+                    )
+                    recentAnalyses.value = listOf(mapped) + recentAnalyses.value
+                },
+                onClose = {
+                    showUrlSheet = false
+                    factCheckViewModel.resetState()
+                }
             )
         }
     }
