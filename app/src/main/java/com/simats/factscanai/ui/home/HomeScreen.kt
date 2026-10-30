@@ -1,5 +1,6 @@
 ﻿package com.simats.factscanai.ui.home
 import com.simats.factscanai.data.local.SessionManager
+import com.simats.factscanai.ui.analysis.FactCheckViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.CircularProgressIndicator
@@ -1421,11 +1422,12 @@ private fun BottomNavItem(
 @Composable
 private fun FactCheckAnalyzerSheet(
     initialInputText: String = "",
+    factCheckViewModel: FactCheckViewModel = viewModel(),
     onScanComplete: (AnalysisItem) -> Unit,
     onClose: () -> Unit
 ) {
+    val uiState by factCheckViewModel.uiState.collectAsState()
     var inputText by remember(initialInputText) { mutableStateOf(initialInputText) }
-    var isAnalyzing by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -1548,31 +1550,43 @@ private fun FactCheckAnalyzerSheet(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        if (isAnalyzing) {
-            val haptic = LocalHapticFeedback.current
-            LaunchedEffect(Unit) {
-                triggerSliderDragHaptic(haptic)
-                delay(1800) // Simulate real-time AI scanning delay
-                triggerScanCompletedHaptic(haptic)
-                val isReal = !inputText.contains("fake", ignoreCase = true) && !inputText.contains("dark", ignoreCase = true)
-                val newItem = AnalysisItem(
-                    id = System.currentTimeMillis().toString(),
-                    publisher = if (inputText.contains("http")) "Verified Web Source" else "User Submitted Content",
-                    headline = if (inputText.isNotBlank()) inputText.take(65) else "New Fact Check Analysis",
-                    isReal = isReal,
-                    confidence = if (isReal) 96 else 89,
-                    timestamp = "Just now",
-                    summary = "Verified against trusted international press registries and knowledge graphs."
-                )
-                onScanComplete(newItem)
+        // Error banner if analysis fails
+        if (uiState.errorMessage != null) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+                border = BorderStroke(1.dp, Color(0xFFFECACA)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = uiState.errorMessage ?: "",
+                        color = Color(0xFF991B1B),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { factCheckViewModel.clearError() }) {
+                        Text("Dismiss", color = Color(0xFFDC2626), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
+        }
 
+        if (uiState.isAnalyzing) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Analyzing evidence & trusted sources...",
+                    text = "Analyzing evidence & corroborating with FactScan AI backend...",
                     color = Color(0xFF00E5FF),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
@@ -1583,10 +1597,13 @@ private fun FactCheckAnalyzerSheet(
         } else {
             Button(
                 onClick = {
-                    if (inputText.isBlank()) {
-                        inputText = "NASA confirms 2024 was the warmest year on record according to climate satellite observations"
+                    val textToAnalyze = if (inputText.isBlank()) {
+                        "NASA confirms 2024 was the warmest year on record according to climate satellite observations"
+                    } else inputText
+                    val type = if (textToAnalyze.startsWith("http://", ignoreCase = true) || textToAnalyze.startsWith("https://", ignoreCase = true)) "URL" else "TEXT_CLAIM"
+                    factCheckViewModel.analyze(textToAnalyze, type) { item ->
+                        onScanComplete(AnalysisItem(id = item.id, publisher = item.publisher, headline = item.headline, isReal = item.isReal, confidence = item.confidence, timestamp = item.timestamp, isSaved = item.isSaved, summary = item.summary))
                     }
-                    isAnalyzing = true
                 },
                 modifier = Modifier
                     .fillMaxWidth()

@@ -1,5 +1,11 @@
-package com.simats.factscanai.ui.url
+﻿package com.simats.factscanai.ui.url
 
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import com.simats.factscanai.ui.analysis.FactCheckViewModel
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,11 +63,12 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun CheckUrlScreen(
+    viewModel: FactCheckViewModel = viewModel(),
     onBackClick: () -> Unit = {},
     onAnalysisComplete: (AnalysisItem) -> Unit = {}
 ) {
+    val uiState by viewModel.uiState.collectAsState()
     var urlInput by remember { mutableStateOf("https://science.nasa.gov/earth/") }
-    var isAnalyzing by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -237,33 +244,59 @@ fun CheckUrlScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Analyze URL Action Button
-            if (isAnalyzing) {
-                LaunchedEffect(Unit) {
-                    delay(1800)
-                    val isTransit = urlInput.contains("transit", ignoreCase = true) || urlInput.contains("local", ignoreCase = true) || urlInput.contains("blog", ignoreCase = true)
-                    val newItem = AnalysisItem(
-                        id = System.currentTimeMillis().toString(),
-                        publisher = if (isTransit) "Neighborhood Notes · local blog" else "NASA - science.nasa.gov",
-                        headline = if (isTransit) "City plans free public transit next summer" else "NASA confirms 2024 global surface temperatures were recorded as warmest year",
-                        isReal = !isTransit,
-                        confidence = if (isTransit) 52 else 96,
-                        timestamp = "Just now",
-                        summary = if (isTransit) "We found a transit proposal, but no final approval or funding confirmation." else "Direct link verified against official NASA Earth science domain. Public press release records confirmed."
-                    )
-                    onAnalysisComplete(newItem)
+            // Error Banner
+            if (uiState.errorMessage != null) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+                    border = BorderStroke(1.dp, Color(0xFFFECACA)),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = uiState.errorMessage ?: "",
+                            color = Color(0xFF991B1B),
+                            fontSize = 13.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { viewModel.clearError() }) {
+                            Text("Dismiss", color = Color(0xFFDC2626), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
+            }
 
+            // Analyze URL Action Button
+            if (uiState.isAnalyzing) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = "Fetching web page & verifying source context...",
-                        color = Color(0xFF2563EB),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        CircularProgressIndicator(
+                            color = Color(0xFF2563EB),
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.5.dp
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Analyzing URL with FactScan AI engine...",
+                            color = Color(0xFF2563EB),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
                     Box(
                         modifier = Modifier
@@ -277,7 +310,9 @@ fun CheckUrlScreen(
                 Button(
                     onClick = {
                         if (urlInput.isNotBlank()) {
-                            isAnalyzing = true
+                            viewModel.analyze(urlInput, "URL") { item ->
+                                onAnalysisComplete(item)
+                            }
                         }
                     },
                     modifier = Modifier
@@ -306,7 +341,7 @@ fun CheckUrlScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+                        Spacer(modifier = Modifier.height(28.dp))
 
             // WHAT WE CHECK Info Card
             Card(

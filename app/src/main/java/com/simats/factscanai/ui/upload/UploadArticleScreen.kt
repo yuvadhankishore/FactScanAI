@@ -1,12 +1,18 @@
-package com.simats.factscanai.ui.upload
+﻿package com.simats.factscanai.ui.upload
 
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import com.simats.factscanai.ui.analysis.FactCheckViewModel
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
+// removed duplicate import
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,11 +71,12 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun UploadArticleScreen(
+    viewModel: FactCheckViewModel = viewModel(),
     onBackClick: () -> Unit = {},
     onAnalysisComplete: (AnalysisItem) -> Unit = {}
 ) {
     val context = LocalContext.current
-
+    val uiState by viewModel.uiState.collectAsState()
     var selectedFileName by remember { mutableStateOf<String?>("forwarded-space-claim.pdf") }
     var fileSizeInfo by remember { mutableStateOf("842 KB · 2 pages · text extracted") }
     var extractedSnippet by remember { mutableStateOf("NASA confirms Earth will go dark for six days in December") }
@@ -443,33 +450,59 @@ fun UploadArticleScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Main Analyze Action Button
-            if (isAnalyzing) {
-                LaunchedEffect(Unit) {
-                    delay(1800)
-                    val isReal = !(extractedSnippet.contains("dark", ignoreCase = true) || extractedSnippet.contains("fake", ignoreCase = true))
-                    val newItem = AnalysisItem(
-                        id = System.currentTimeMillis().toString(),
-                        publisher = selectedFileName ?: "Uploaded Document Source",
-                        headline = extractedSnippet,
-                        isReal = isReal,
-                        confidence = if (isReal) 94 else 91,
-                        timestamp = "Just now",
-                        summary = if (isReal) "Document verified with research repositories and authoritative fact checks." else "Fact check verified: Claim analyzed and debunked by official sources."
-                    )
-                    onAnalysisComplete(newItem)
+            // Error Banner
+            if (uiState.errorMessage != null) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+                    border = BorderStroke(1.dp, Color(0xFFFECACA)),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = uiState.errorMessage ?: "",
+                            color = Color(0xFF991B1B),
+                            fontSize = 13.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { viewModel.clearError() }) {
+                            Text("Dismiss", color = Color(0xFFDC2626), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
+            }
 
+            // Main Analyze Action Button
+            if (uiState.isAnalyzing) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = "Extracting document claims & running AI verification...",
-                        color = Color(0xFF2563EB),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        CircularProgressIndicator(
+                            color = Color(0xFF2563EB),
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.5.dp
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Extracting document claims & verifying with FactScan AI...",
+                            color = Color(0xFF2563EB),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
                     Box(
                         modifier = Modifier
@@ -482,8 +515,9 @@ fun UploadArticleScreen(
             } else {
                 Button(
                     onClick = {
-                        if (selectedFileName != null) {
-                            isAnalyzing = true
+                        val inputToSend = extractedSnippet.ifBlank { selectedFileName ?: "Uploaded Document" }
+                        viewModel.analyze(inputToSend, "DOCUMENT_UPLOAD") { item ->
+                            onAnalysisComplete(item)
                         }
                     },
                     modifier = Modifier

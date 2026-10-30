@@ -1,4 +1,4 @@
-package com.simats.factscanai
+﻿package com.simats.factscanai
 import com.simats.factscanai.data.local.SessionManager
 
 import android.content.Intent
@@ -249,6 +249,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 AppScreen.AI_PROCESSING -> {
                                     AiProcessingScreen(
+                                        analysisItem = currentAnalysisItem,
                                         onBackClick = {
                                             navigateBack()
                                         },

@@ -2,6 +2,8 @@ package com.simats.factscanai.data.repository
 
 import com.google.gson.Gson
 import com.simats.factscanai.data.model.DeleteResponse
+import com.simats.factscanai.data.model.FactCheckApiRequest
+import com.simats.factscanai.data.model.FactCheckResponse
 import com.simats.factscanai.data.model.HistoryResponse
 import com.simats.factscanai.data.model.SaveArticleRequest
 import com.simats.factscanai.data.model.SaveArticleResponse
@@ -15,6 +17,7 @@ import retrofit2.Response
 import java.io.IOException
 
 interface ContentRepository {
+    suspend fun analyzeClaim(input: String, type: String): Result<FactCheckResponse>
     suspend fun getHistory(page: Int = 1, limit: Int = 30, search: String? = null, verdict: String? = null): Result<HistoryResponse>
     suspend fun deleteHistoryItem(id: Int): Result<DeleteResponse>
     suspend fun clearAllHistory(): Result<DeleteResponse>
@@ -27,6 +30,10 @@ class ContentRepositoryImpl(
     private val api: ContentApiService = RetrofitClient.contentService,
     private val gson: Gson = Gson()
 ) : ContentRepository {
+
+    override suspend fun analyzeClaim(input: String, type: String): Result<FactCheckResponse> = withContext(Dispatchers.IO) {
+        safeApiCall { api.analyzeClaim(FactCheckApiRequest(input = input, type = type)) }
+    }
 
     override suspend fun getHistory(
         page: Int,

@@ -64,3 +64,29 @@ data class DeleteResponse(
     @SerializedName("success") val success: Boolean,
     @SerializedName("message") val message: String? = null
 )
+
+data class FactCheckApiRequest(
+    @SerializedName("input") val input: String,
+    @SerializedName("type") val type: String = "TEXT_CLAIM", // "URL", "TEXT_CLAIM", "DOCUMENT_UPLOAD"
+    @SerializedName("apiKey") val apiKey: String? = null
+)
+
+data class FactCheckResponse(
+    @SerializedName("success") val success: Boolean,
+    @SerializedName("result") val result: FactCheckResultDto? = null,
+    @SerializedName("message") val message: String? = null
+)
+
+data class FactCheckResultDto(
+    @SerializedName("id") val id: Int = 0,
+    @SerializedName("headline") val headline: String = "",
+    @SerializedName("publisher") val publisher: String = "",
+    @SerializedName("isReal") val isReal: Boolean = false,
+    @SerializedName("confidence") val confidence: Int = 0,
+    @SerializedName("summary") val summary: String = "",
+    @SerializedName("timestamp") val timestamp: String = "",
+    @SerializedName("inputType") val inputType: String? = null,
+    @SerializedName("engine") val engine: String? = null,
+    @SerializedName("warningSignals") val warningSignals: List<String> = emptyList(),
+    @SerializedName("isSaved") val isSaved: Boolean = false
+)

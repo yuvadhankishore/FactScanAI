@@ -1,6 +1,8 @@
 package com.simats.factscanai.data.remote
 
 import com.simats.factscanai.data.model.DeleteResponse
+import com.simats.factscanai.data.model.FactCheckApiRequest
+import com.simats.factscanai.data.model.FactCheckResponse
 import com.simats.factscanai.data.model.HistoryResponse
 import com.simats.factscanai.data.model.SaveArticleRequest
 import com.simats.factscanai.data.model.SaveArticleResponse
@@ -13,6 +15,11 @@ import retrofit2.http.POST
 import retrofit2.http.Query
 
 interface ContentApiService {
+
+    @POST("api/factcheck.php")
+    suspend fun analyzeClaim(
+        @Body request: FactCheckApiRequest
+    ): Response<FactCheckResponse>
 
     @GET("api/history.php")
     suspend fun getHistory(

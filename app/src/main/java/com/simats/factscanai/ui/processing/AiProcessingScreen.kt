@@ -1,4 +1,4 @@
-package com.simats.factscanai.ui.processing
+﻿package com.simats.factscanai.ui.processing
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -53,6 +53,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun AiProcessingScreen(
+    analysisItem: AnalysisItem? = null,
     onBackClick: () -> Unit = {},
     onProcessingFinished: (AnalysisItem) -> Unit = {}
 ) {
@@ -87,8 +88,8 @@ fun AiProcessingScreen(
 
         triggerFakeNewsAlertHaptic(haptic)
 
-        // Complete AI Response
-        val resultItem = AnalysisItem(
+        // Complete AI Response with real item or fallback
+        val resultItem = analysisItem ?: AnalysisItem(
             id = System.currentTimeMillis().toString(),
             publisher = "forwarded-space-claim.pdf",
             headline = "NASA confirms Earth will go dark for six days in December",
