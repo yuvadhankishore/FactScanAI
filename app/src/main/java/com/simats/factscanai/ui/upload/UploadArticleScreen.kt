@@ -77,9 +77,9 @@ fun UploadArticleScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
-    var selectedFileName by remember { mutableStateOf<String?>("forwarded-space-claim.pdf") }
-    var fileSizeInfo by remember { mutableStateOf("842 KB · 2 pages · text extracted") }
-    var extractedSnippet by remember { mutableStateOf("NASA confirms Earth will go dark for six days in December") }
+    var selectedFileName by remember { mutableStateOf<String?>(null) }
+    var fileSizeInfo by remember { mutableStateOf("") }
+    var extractedSnippet by remember { mutableStateOf("") }
 
     var isAnalyzing by remember { mutableStateOf(false) }
 

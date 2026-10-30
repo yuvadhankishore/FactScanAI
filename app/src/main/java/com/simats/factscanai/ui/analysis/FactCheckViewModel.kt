@@ -2,6 +2,7 @@ package com.simats.factscanai.ui.analysis
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.simats.factscanai.data.local.VerificationStorage
 import com.simats.factscanai.data.model.FactCheckResultDto
 import com.simats.factscanai.data.repository.ContentRepository
 import com.simats.factscanai.data.repository.ContentRepositoryImpl
@@ -25,6 +26,12 @@ class FactCheckViewModel @JvmOverloads constructor(
 
     private val _uiState = MutableStateFlow(FactCheckUiState())
     val uiState: StateFlow<FactCheckUiState> = _uiState.asStateFlow()
+
+    private var storage: VerificationStorage? = null
+
+    fun setStorage(verificationStorage: VerificationStorage) {
+        this.storage = verificationStorage
+    }
 
     fun analyze(
         input: String,
@@ -56,6 +63,9 @@ class FactCheckViewModel @JvmOverloads constructor(
                         keyFindings = if (dto.keyFindings.isNotEmpty()) dto.keyFindings else dto.warningSignals,
                         warningSignals = dto.warningSignals
                     )
+                    // Persist to local storage immediately
+                    storage?.saveRecord(analysisItem)
+
                     _uiState.update {
                         it.copy(
                             isAnalyzing = false,
@@ -87,6 +97,9 @@ class FactCheckViewModel @JvmOverloads constructor(
     fun toggleSave(itemId: String) {
         val idInt = itemId.toIntOrNull() ?: return
         val currentSaved = _uiState.value.result?.isSaved ?: false
+        // Update local persistence
+        storage?.toggleBookmark(itemId)
+
         viewModelScope.launch {
             val res = if (currentSaved) {
                 repository.removeSavedArticle(idInt)

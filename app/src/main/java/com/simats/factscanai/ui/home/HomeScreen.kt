@@ -1,4 +1,5 @@
 ﻿package com.simats.factscanai.ui.home
+import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.data.local.SessionManager
 import com.simats.factscanai.ui.analysis.FactCheckViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -101,19 +102,7 @@ enum class HomeTab {
     PROFILE
 }
 
-data class AnalysisItem(
-    val id: String,
-    val publisher: String,
-    val headline: String,
-    val isReal: Boolean,
-    val confidence: Int,
-    val timestamp: String,
-    val isSaved: Boolean = false,
-    val summary: String = "",
-    val verdict: String = if (isReal) "REAL" else "FAKE",
-    val keyFindings: List<String> = emptyList(),
-    val warningSignals: List<String> = emptyList()
-)
+// Using shared com.simats.factscanai.model.AnalysisItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,11 +117,18 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val sessionManager = remember { SessionManager(context) }
+    val verificationStorage = remember { com.simats.factscanai.data.local.VerificationStorage(context) }
     val currentUserName = remember { sessionManager.getFullName().ifBlank { "Alex Morgan" } }
     val currentUserEmail = remember { sessionManager.getEmail().ifBlank { "alex.morgan@example.com" } }
     val historyViewModel: HistoryViewModel = viewModel()
     val savedViewModel: SavedViewModel = viewModel()
     val factCheckViewModel: com.simats.factscanai.ui.analysis.FactCheckViewModel = viewModel()
+
+    LaunchedEffect(Unit) {
+        historyViewModel.setStorage(verificationStorage)
+        savedViewModel.setStorage(verificationStorage)
+        factCheckViewModel.setStorage(verificationStorage)
+    }
     var selectedTab by remember { mutableStateOf(HomeTab.HOME) }
     var showInsightsFromProfile by remember { mutableStateOf(false) }
     var showActivitySlide by remember { mutableStateOf(false) }
@@ -151,30 +147,9 @@ fun HomeScreen(
     var prefilledSheetText by remember { mutableStateOf("") }
     var selectedAnalysisDetail by remember { mutableStateOf<AnalysisItem?>(null) }
 
-    // Initial recent analysis items
+    // Authentic user verification records loaded directly from local storage
     val recentAnalyses = remember {
-        mutableStateOf(
-            listOf(
-                AnalysisItem(
-                    id = "1",
-                    publisher = "NASA - science.nasa.gov",
-                    headline = "NASA confirms 2024 was the warmest year on record",
-                    isReal = true,
-                    confidence = 94,
-                    timestamp = "Today - 9:32 AM",
-                    summary = "Data confirmed by global climate tracking stations. Multiple independent satellite records verify temperature anomalies."
-                ),
-                AnalysisItem(
-                    id = "2",
-                    publisher = "Forwarded article - unverified publisher",
-                    headline = "NASA confirms Earth will go dark for six days in December",
-                    isReal = false,
-                    confidence = 91,
-                    timestamp = "Today - 9:18 AM",
-                    summary = "Hoax story re-circulated online. NASA has issued no such solar blackouts statement."
-                )
-            )
-        )
+        mutableStateOf(verificationStorage.getAllRecords())
     }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -302,7 +277,8 @@ fun HomeScreen(
                             FactCheckAnalyzerSheet(
                                 initialInputText = prefilledSheetText,
                                 onScanComplete = { item ->
-                                    recentAnalyses.value = listOf(item) + recentAnalyses.value
+                                    verificationStorage.saveRecord(item)
+                                    recentAnalyses.value = verificationStorage.getAllRecords()
                                     selectedAnalysisDetail = item
                                 },
                                 onClose = { selectedTab = HomeTab.HOME }
@@ -365,7 +341,8 @@ fun HomeScreen(
             FactCheckAnalyzerSheet(
                 initialInputText = prefilledSheetText,
                 onScanComplete = { newItem ->
-                    recentAnalyses.value = listOf(newItem) + recentAnalyses.value
+                    verificationStorage.saveRecord(newItem)
+                    recentAnalyses.value = verificationStorage.getAllRecords()
                     showAnalyzeSheet = false
                     selectedAnalysisDetail = newItem
                 },
@@ -401,7 +378,8 @@ fun HomeScreen(
                         keyFindings = newItem.keyFindings,
                         warningSignals = newItem.warningSignals
                     )
-                    recentAnalyses.value = listOf(mapped) + recentAnalyses.value
+                    verificationStorage.saveRecord(mapped)
+                    recentAnalyses.value = verificationStorage.getAllRecords()
                 },
                 onClose = {
                     showUrlSheet = false
@@ -424,8 +402,10 @@ fun HomeScreen(
                 onClose = { selectedAnalysisDetail = null },
                 onToggleBookmark = {
                     val current = selectedAnalysisDetail!!
+                    verificationStorage.toggleBookmark(current.id)
                     historyViewModel.toggleBookmark(current)
                     savedViewModel.loadSavedArticles()
+                    recentAnalyses.value = verificationStorage.getAllRecords()
                     selectedAnalysisDetail = current.copy(isSaved = !current.isSaved)
                 }
             )
@@ -836,12 +816,15 @@ private fun HomeMainContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Split-Screen AI Detection Animation Section
-        SplitScreenFakeNewsAnimation(
-            headlineText = "NASA confirms Earth will go dark for six days in December",
-            isFakeNews = true,
-            confidenceScore = 91
-        )
+        // Split-Screen AI Detection Animation Section (Reflects latest authentic verification if available)
+        if (recentList.isNotEmpty()) {
+            val latest = recentList.first()
+            SplitScreenFakeNewsAnimation(
+                headlineText = latest.headline,
+                isFakeNews = !latest.isReal,
+                confidenceScore = latest.confidence
+            )
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -874,8 +857,12 @@ private fun HomeMainContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            val totalAnalyzed = recentList.size
+            val realCount = recentList.count { it.isReal }
+            val fakeCount = recentList.count { !it.isReal }
+
             ActivityStatCard(
-                value = "120",
+                value = totalAnalyzed.toString(),
                 label = "Analyzed",
                 accentColor = Color(0xFF2563EB),
                 accentBg = Color(0xFFEFF6FF),
@@ -885,7 +872,7 @@ private fun HomeMainContent(
             )
 
             ActivityStatCard(
-                value = "72",
+                value = realCount.toString(),
                 label = "Likely real",
                 accentColor = Color(0xFF166534),
                 accentBg = Color(0xFFDCFCE7),
@@ -895,7 +882,7 @@ private fun HomeMainContent(
             )
 
             ActivityStatCard(
-                value = "36",
+                value = fakeCount.toString(),
                 label = "Flagged fake",
                 accentColor = Color(0xFF991B1B),
                 accentBg = Color(0xFFFEE2E2),
@@ -931,10 +918,56 @@ private fun HomeMainContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Recent Analyses Cards
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            recentList.forEach { item ->
-                RecentAnalysisCard(item = item, onClick = { onItemClick(item) })
+        // Recent Analyses Cards or Empty State
+        if (recentList.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFEFF6FF)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = "🛡️", fontSize = 24.sp)
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = "No verified articles yet",
+                        color = Color(0xFF0F172A),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = "Paste a link or upload content above to get started with instant AI verification.",
+                        color = Color(0xFF64748B),
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 18.sp
+                    )
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                recentList.forEach { item ->
+                    RecentAnalysisCard(item = item, onClick = { onItemClick(item) })
+                }
             }
         }
 
@@ -1522,37 +1555,22 @@ private fun FactCheckAnalyzerSheet(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Quick Controls: Sample Claim & Clear Text
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF1E293B))
-                    .border(1.dp, Color(0xFF0284C7).copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                    .clickable {
-                        inputText = "NASA confirms 2024 was the warmest year on record according to climate satellite observations"
-                    }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+        // Quick Control: Clear Text
+        if (inputText.isNotBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "✨ Insert Sample Claim",
-                    color = Color(0xFF38BDF8),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            if (inputText.isNotBlank()) {
-                Text(
-                    text = "Clear",
+                    text = "Clear text ✕",
                     color = Color(0xFF94A3B8),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable { inputText = "" }
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { inputText = "" }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
         }
@@ -1639,12 +1657,13 @@ private fun FactCheckAnalyzerSheet(
         } else {
             Button(
                 onClick = {
-                    val textToAnalyze = if (inputText.isBlank()) {
-                        "NASA confirms 2024 was the warmest year on record according to climate satellite observations"
-                    } else inputText
+                    val textToAnalyze = inputText.trim()
+                    if (textToAnalyze.isBlank()) {
+                        return@Button
+                    }
                     val type = if (textToAnalyze.startsWith("http://", ignoreCase = true) || textToAnalyze.startsWith("https://", ignoreCase = true)) "URL" else "TEXT_CLAIM"
                     factCheckViewModel.analyze(textToAnalyze, type) { item ->
-                        onScanComplete(AnalysisItem(id = item.id, publisher = item.publisher, headline = item.headline, isReal = item.isReal, confidence = item.confidence, timestamp = item.timestamp, isSaved = item.isSaved, summary = item.summary))
+                        onScanComplete(AnalysisItem(id = item.id, publisher = item.publisher, headline = item.headline, isReal = item.isReal, confidence = item.confidence, timestamp = item.timestamp, isSaved = item.isSaved, summary = item.summary, verdict = item.verdict, keyFindings = item.keyFindings, warningSignals = item.warningSignals))
                     }
                 },
                 modifier = Modifier

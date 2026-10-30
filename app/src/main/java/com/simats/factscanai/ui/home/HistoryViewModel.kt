@@ -2,9 +2,11 @@ package com.simats.factscanai.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.simats.factscanai.data.local.VerificationStorage
 import com.simats.factscanai.data.model.HistoryItemDto
 import com.simats.factscanai.data.repository.ContentRepository
 import com.simats.factscanai.data.repository.ContentRepositoryImpl
+import com.simats.factscanai.model.AnalysisItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +29,17 @@ class HistoryViewModel @JvmOverloads constructor(
     private val _uiState = MutableStateFlow(HistoryUiState())
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
 
+    private var storage: VerificationStorage? = null
+
+    fun setStorage(verificationStorage: VerificationStorage) {
+        this.storage = verificationStorage
+        // Load initial local records immediately if available
+        val local = verificationStorage.getAllRecords()
+        if (local.isNotEmpty()) {
+            _uiState.update { it.copy(items = local) }
+        }
+    }
+
     init {
         loadHistory()
     }
@@ -36,19 +49,25 @@ class HistoryViewModel @JvmOverloads constructor(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.getHistory(page = 1, limit = 50)
             result.onSuccess { response ->
-                val mapped = response.history.map { it.toAnalysisItem() }
+                val backendItems = response.history.map { it.toAnalysisItem() }
+                val localItems = storage?.getAllRecords() ?: emptyList()
+
+                // Merge authentic backend records and authentic local storage records
+                val merged = (backendItems + localItems).distinctBy { it.id }
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        items = mapped,
+                        items = merged,
                         errorMessage = null
                     )
                 }
             }.onFailure { err ->
+                val localItems = storage?.getAllRecords() ?: emptyList()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = err.message ?: "Failed to load history"
+                        items = localItems,
+                        errorMessage = if (localItems.isEmpty()) err.message ?: "Failed to load history" else null
                     )
                 }
             }
@@ -64,6 +83,7 @@ class HistoryViewModel @JvmOverloads constructor(
     }
 
     fun deleteItem(itemId: String) {
+        storage?.deleteRecord(itemId)
         val idInt = itemId.toIntOrNull() ?: return
         viewModelScope.launch {
             val result = repository.deleteHistoryItem(idInt)
@@ -81,6 +101,7 @@ class HistoryViewModel @JvmOverloads constructor(
     }
 
     fun clearAllHistory() {
+        storage?.clearAll()
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             val result = repository.clearAllHistory()
@@ -101,6 +122,7 @@ class HistoryViewModel @JvmOverloads constructor(
     }
 
     fun toggleBookmark(item: AnalysisItem) {
+        storage?.toggleBookmark(item.id)
         val idInt = item.id.toIntOrNull() ?: return
         val newSavedState = !item.isSaved
         viewModelScope.launch {
@@ -143,4 +165,3 @@ class HistoryViewModel @JvmOverloads constructor(
         )
     }
 }
-

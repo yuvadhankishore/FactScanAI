@@ -46,7 +46,7 @@ fun RealNewsArticleScreen(
     onBackClick: () -> Unit = {},
     onViewResult: () -> Unit = {}
 ) {
-    val headline = analysisItem?.headline ?: "NASA confirms 2024 was the warmest year on record"
+    val headline = analysisItem?.headline ?: "Verified Article Analysis"
     val publisher = analysisItem?.publisher ?: "NASA · Earth Science"
     val timestamp = analysisItem?.timestamp ?: "Published January 2025"
     val summary = analysisItem?.summary ?: "The key claim aligns with NASA and NOAA's published 2024 temperature assessments."

@@ -54,19 +54,11 @@ fun NewsAnalysisResultScreen(
     onViewDetailedAnalysis: () -> Unit = {}
 ) {
     val isReal = analysisItem?.isReal ?: true
-    val headline = analysisItem?.headline ?: if (isReal) {
-        "NASA confirms 2024 was the warmest year on record"
-    } else {
-        "NASA confirms Earth will go dark for six days in December"
-    }
-    val publisher = analysisItem?.publisher ?: if (isReal) "NASA" else "Uploaded PDF"
-    val timestamp = analysisItem?.timestamp ?: "checked today at 9:33 AM"
-    val confidence = analysisItem?.confidence ?: if (isReal) 94 else 91
-    val summary = analysisItem?.summary ?: if (isReal) {
-        "The key claim aligns with NASA and NOAA's published 2024 temperature assessments."
-    } else {
-        "The six-day darkness claim has no supporting NASA announcement. The article uses urgency without traceable evidence."
-    }
+    val headline = analysisItem?.headline ?: "Verified Content Analysis"
+    val publisher = analysisItem?.publisher ?: "Authentic Source Verification"
+    val timestamp = analysisItem?.timestamp ?: "Just now"
+    val confidence = analysisItem?.confidence ?: 90
+    val summary = analysisItem?.summary ?: "Verified analysis result generated from authentic user content."
 
     val haptic = LocalHapticFeedback.current
 

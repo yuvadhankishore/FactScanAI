@@ -2,9 +2,11 @@ package com.simats.factscanai.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.simats.factscanai.data.local.VerificationStorage
 import com.simats.factscanai.data.model.SavedArticleDto
 import com.simats.factscanai.data.repository.ContentRepository
 import com.simats.factscanai.data.repository.ContentRepositoryImpl
+import com.simats.factscanai.model.AnalysisItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +29,16 @@ class SavedViewModel @JvmOverloads constructor(
     private val _uiState = MutableStateFlow(SavedUiState())
     val uiState: StateFlow<SavedUiState> = _uiState.asStateFlow()
 
+    private var storage: VerificationStorage? = null
+
+    fun setStorage(verificationStorage: VerificationStorage) {
+        this.storage = verificationStorage
+        val localSaved = verificationStorage.getAllRecords().filter { it.isSaved }
+        if (localSaved.isNotEmpty()) {
+            _uiState.update { it.copy(items = localSaved) }
+        }
+    }
+
     init {
         loadSavedArticles()
     }
@@ -36,19 +48,23 @@ class SavedViewModel @JvmOverloads constructor(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.getSavedArticles()
             result.onSuccess { response ->
-                val mapped = response.savedArticles.map { it.toAnalysisItem() }
+                val backendItems = response.savedArticles.map { it.toAnalysisItem() }
+                val localSaved = storage?.getAllRecords()?.filter { it.isSaved } ?: emptyList()
+                val merged = (backendItems + localSaved).distinctBy { it.id }
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        items = mapped,
+                        items = merged,
                         errorMessage = null
                     )
                 }
             }.onFailure { err ->
+                val localSaved = storage?.getAllRecords()?.filter { it.isSaved } ?: emptyList()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = err.message ?: "Failed to load saved articles"
+                        items = localSaved,
+                        errorMessage = if (localSaved.isEmpty()) err.message ?: "Failed to load saved articles" else null
                     )
                 }
             }
@@ -64,6 +80,7 @@ class SavedViewModel @JvmOverloads constructor(
     }
 
     fun removeSavedArticle(itemId: String) {
+        storage?.toggleBookmark(itemId)
         val idInt = itemId.toIntOrNull() ?: return
         viewModelScope.launch {
             val result = repository.removeSavedArticle(idInt)
@@ -97,4 +114,3 @@ class SavedViewModel @JvmOverloads constructor(
         )
     }
 }
-

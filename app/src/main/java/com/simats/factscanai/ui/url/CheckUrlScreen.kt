@@ -68,7 +68,7 @@ fun CheckUrlScreen(
     onAnalysisComplete: (AnalysisItem) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var urlInput by remember { mutableStateOf("https://science.nasa.gov/earth/") }
+    var urlInput by remember { mutableStateOf("") }
 
     Box(
         modifier = Modifier
@@ -228,7 +228,7 @@ fun CheckUrlScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable { urlInput = "https://science.nasa.gov/earth/climate-2024-report/" }
+                        .clickable { }
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     ClipboardIcon()

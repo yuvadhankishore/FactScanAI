@@ -60,7 +60,7 @@ fun UrlFactCheckModalSheet(
     val uiState by factCheckViewModel.uiState.collectAsState()
     val clipboardManager = LocalClipboardManager.current
 
-    var urlInput by remember { mutableStateOf("https://science.nasa.gov/earth/") }
+    var urlInput by remember { mutableStateOf("") }
     var validationError by remember { mutableStateOf<String?>(null) }
 
     // Phased loading message
@@ -642,3 +642,4 @@ fun UrlFactCheckModalSheet(
         }
     }
 }
+

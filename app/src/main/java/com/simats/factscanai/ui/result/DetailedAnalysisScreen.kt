@@ -50,7 +50,7 @@ fun DetailedAnalysisScreen(
     onViewFactVerification: () -> Unit = {}
 ) {
     val isReal = analysisItem?.isReal ?: false
-    val headline = analysisItem?.headline ?: "NASA confirms Earth will go dark for six days in December"
+    val headline = analysisItem?.headline ?: "Verified Claim Analysis"
     val publisher = analysisItem?.publisher ?: "forwarded-space-claim.pdf"
     val timestamp = analysisItem?.timestamp ?: "Checked today · 9:18 AM"
     val confidence = analysisItem?.confidence ?: 91

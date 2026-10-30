@@ -91,12 +91,12 @@ fun AiProcessingScreen(
         // Complete AI Response with real item or fallback
         val resultItem = analysisItem ?: AnalysisItem(
             id = System.currentTimeMillis().toString(),
-            publisher = "forwarded-space-claim.pdf",
-            headline = "NASA confirms Earth will go dark for six days in December",
+            publisher = "User Document",
+            headline = "Submitted Verification Analysis",
             isReal = false,
-            confidence = 91,
-            timestamp = "Today - 9:18 AM",
-            summary = "AI analysis verified against NASA official statements. Solar blackout claim debunked as viral misinformation."
+            confidence = 90,
+            timestamp = "Just now",
+            summary = "AI verification complete for the submitted user content."
         )
         onProcessingFinished(resultItem)
     }
