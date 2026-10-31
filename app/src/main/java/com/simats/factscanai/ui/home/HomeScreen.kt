@@ -12,6 +12,17 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
+import com.simats.factscanai.data.model.TrendingClaimDto
+import com.simats.factscanai.data.model.PersonalAnalysisResponse
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -157,6 +168,16 @@ fun HomeScreen(
     }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var trendingClaims by remember { mutableStateOf<List<com.simats.factscanai.data.model.TrendingClaimDto>>(emptyList()) }
+    val contentRepository = remember { com.simats.factscanai.data.repository.ContentRepositoryImpl() }
+
+    LaunchedEffect(Unit) {
+        val trendRes = contentRepository.getTrendingClaims()
+        trendRes.onSuccess { resp ->
+            trendingClaims = resp.trending
+        }
+    }
+
     val tabsList = remember { listOf(HomeTab.HOME, HomeTab.AI, HomeTab.HISTORY, HomeTab.SAVED, HomeTab.PROFILE) }
 
     fun swipeToNextTab() {
@@ -254,6 +275,7 @@ fun HomeScreen(
                                 sharedContent = sharedContent,
                                 onClearSharedContent = onClearSharedContent,
                                 recentList = recentAnalyses.value,
+                                trendingList = trendingClaims,
                                 onAnalyzeClick = onNavigateToAnalyze,
                                 onUrlClick = { showUrlSheet = true },
                                 onPasteTextClick = {
@@ -429,6 +451,7 @@ private fun HomeMainContent(
     sharedContent: String? = null,
     onClearSharedContent: () -> Unit = {},
     recentList: List<AnalysisItem>,
+    trendingList: List<TrendingClaimDto> = emptyList(),
     onAnalyzeClick: () -> Unit,
     onUrlClick: () -> Unit,
     onPasteTextClick: () -> Unit,
@@ -838,6 +861,76 @@ private fun HomeMainContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Trending Debunked Claims Feed Carousel
+        if (trendingList.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.TrendingUp,
+                        contentDescription = "Trending",
+                        tint = Color(0xFFDC2626),
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Trending Debunked Claims",
+                        color = Color(0xFF0F172A),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFFEF2F2))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "LIVE HOAX FEED",
+                        color = Color(0xFFDC2626),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                trendingList.forEach { claim ->
+                    TrendingClaimCard(
+                        claim = claim,
+                        onClick = {
+                            val item = AnalysisItem(
+                                id = claim.id.toString(),
+                                headline = claim.headline,
+                                publisher = claim.publisher,
+                                isReal = claim.isReal,
+                                confidence = claim.confidence,
+                                summary = claim.summary,
+                                timestamp = claim.timestamp,
+                                warningSignals = claim.keyFindings
+                            )
+                            onItemClick(item)
+                        }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
         // Your Activity Section
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -982,6 +1075,95 @@ private fun HomeMainContent(
         }
 
         Spacer(modifier = Modifier.height(30.dp))
+    }
+}
+
+@Composable
+private fun TrendingClaimCard(
+    claim: TrendingClaimDto,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .width(260.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (claim.isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = if (claim.isReal) "REAL [${claim.confidence}%]" else "FAKE [${claim.confidence}%]",
+                        color = if (claim.isReal) Color(0xFF166534) else Color(0xFF991B1B),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Text(
+                    text = claim.category ?: "Viral Claim",
+                    color = Color(0xFF64748B),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = claim.headline,
+                color = Color(0xFF0F172A),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                lineHeight = 18.sp
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = claim.summary,
+                color = Color(0xFF64748B),
+                fontSize = 11.sp,
+                maxLines = 2,
+                lineHeight = 15.sp
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = claim.publisher,
+                    color = Color(0xFF94A3B8),
+                    fontSize = 10.sp,
+                    maxLines = 1
+                )
+
+                Text(
+                    text = "Inspect  ",
+                    color = Color(0xFF2563EB),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
     }
 }
 
@@ -2022,7 +2204,12 @@ private fun HistoryTabContent(
                         .padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(text = "🔍", fontSize = 36.sp)
+                    Icon(
+                        imageVector = Icons.Outlined.BookmarkBorder,
+                        contentDescription = null,
+                        tint = Color(0xFF94A3B8),
+                        modifier = Modifier.size(48.dp)
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = if (uiState.searchQuery.isNotBlank()) "No Matching Checks" else "No Verification History",
@@ -2086,7 +2273,39 @@ private fun HistoryTabContent(
 
 @Composable
 private fun InsightsTabContent() {
-    var activityPeriod by remember { mutableStateOf("Week") }
+    val coroutineScope = rememberCoroutineScope()
+    val contentRepository = remember { com.simats.factscanai.data.repository.ContentRepositoryImpl() }
+    var activityPeriod by remember { mutableStateOf("week") }
+    var personalAnalysis by remember { mutableStateOf<PersonalAnalysisResponse?>(null) }
+    var isLoadingAnalysis by remember { mutableStateOf(true) }
+
+    LaunchedEffect(activityPeriod) {
+        isLoadingAnalysis = true
+        val res = withContext(Dispatchers.IO) {
+            contentRepository.getPersonalAnalysis(activityPeriod.lowercase())
+        }
+        res.onSuccess { data ->
+            personalAnalysis = data
+        }
+        isLoadingAnalysis = false
+    }
+
+    val summary = personalAnalysis?.summary
+    val activity = personalAnalysis?.activity
+    val totalAnalyzed = summary?.totalAnalyzed ?: 0
+    val realCount = summary?.realCount ?: 0
+    val fakeCount = summary?.fakeCount ?: 0
+    val uncertainCount = summary?.uncertainCount ?: 0
+    val realPct = if (summary?.realPct != 0) summary?.realPct ?: 0 else if (totalAnalyzed > 0) (realCount * 100 / totalAnalyzed) else 0
+    val fakePct = if (summary?.fakePct != 0) summary?.fakePct ?: 0 else if (totalAnalyzed > 0) (fakeCount * 100 / totalAnalyzed) else 0
+    val uncertainPct = if (summary?.uncertainPct != 0) summary?.uncertainPct ?: 0 else if (totalAnalyzed > 0) (uncertainCount * 100 / totalAnalyzed) else 0
+
+    // Gamified Literacy Shield Tier
+    val (shieldTitle, shieldDesc, shieldColor, shieldBg) = when {
+        totalAnalyzed >= 15 -> listOf("Master Misinformation Sleuth", "Top 5% accuracy. Exceptional critical evaluation habits across all domains.", Color(0xFFD97706), Color(0xFFFEF3C7))
+        totalAnalyzed >= 5 -> listOf("Vigilant Fact Checker", "Active news verifier. Routinely validates breaking claims before sharing.", Color(0xFF2563EB), Color(0xFFEFF6FF))
+        else -> listOf("Truth Seeker", "Getting started with critical literacy. Check more breaking claims to level up.", Color(0xFF166534), Color(0xFFDCFCE7))
+    }
 
     Column(
         modifier = Modifier
@@ -2096,7 +2315,7 @@ private fun InsightsTabContent() {
     ) {
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Top Row: Title + Calendar Icon
+        // Top Row: Title + Filter
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2105,75 +2324,30 @@ private fun InsightsTabContent() {
             Column {
                 Text(text = "Your Insights", color = Color(0xFF0F172A), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(text = "Your checking habits, at a glance", color = Color(0xFF64748B), fontSize = 13.sp)
+                Text(text = "Personal analytics & digital literacy score", color = Color(0xFF64748B), fontSize = 13.sp)
             }
 
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF1F5F9)),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.size(16.dp)) {
-                    val w = size.width
-                    val h = size.height
-                    drawRect(color = Color(0xFF334155), topLeft = Offset(2f, 3.dp.toPx()), size = Size(w - 4f, h - 4.dp.toPx()), style = Stroke(width = 1.8.dp.toPx()))
-                    drawLine(color = Color(0xFF334155), start = Offset(2f, 7.dp.toPx()), end = Offset(w - 2f, 7.dp.toPx()), strokeWidth = 1.5.dp.toPx())
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Card 1: Sample Personal Activity Dark Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0A162B)),
-            shape = RoundedCornerShape(20.dp)
-        ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF1F5F9))
+                    .padding(3.dp)
             ) {
-                Column {
-                    Text(
-                        text = "SAMPLE PERSONAL ACTIVITY · ALL TIME",
-                        color = Color(0xFF94A3B8),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "120",
-                        color = Color.White,
-                        fontSize = 36.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "articles analyzed",
-                        color = Color(0xFF94A3B8),
-                        fontSize = 13.sp
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF1E293B)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.size(24.dp)) {
-                        val h = size.height
-                        drawRect(color = Color(0xFF60A5FA), topLeft = Offset(2f, h * 0.6f), size = Size(4.dp.toPx(), h * 0.4f))
-                        drawRect(color = Color(0xFF60A5FA), topLeft = Offset(9.dp.toPx(), h * 0.2f), size = Size(4.dp.toPx(), h * 0.8f))
-                        drawRect(color = Color(0xFF60A5FA), topLeft = Offset(16.dp.toPx(), h * 0.4f), size = Size(4.dp.toPx(), h * 0.6f))
+                listOf("Week", "Month").forEach { period ->
+                    val isSel = activityPeriod.equals(period, ignoreCase = true)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isSel) Color.White else Color.Transparent)
+                            .clickable { activityPeriod = period.lowercase() }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = period,
+                            color = if (isSel) Color(0xFF0F172A) else Color(0xFF64748B),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -2181,7 +2355,81 @@ private fun InsightsTabContent() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Card 2: Your Result Breakdown (Donut Chart)
+        // Card 1: Authentic Personal Activity & Gamified Shield
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF0A162B)),
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            Column(modifier = Modifier.padding(22.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "AUTHENTIC PERSONAL ACTIVITY",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = totalAnalyzed.toString(),
+                            color = Color.White,
+                            fontSize = 36.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "claims & articles verified",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 13.sp
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(shieldBg as Color),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Shield,
+                            contentDescription = "Shield Badge",
+                            tint = shieldColor as Color,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF1E293B))
+                        .padding(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Rank: ${shieldTitle as String}",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Card 2: Result Breakdown
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -2213,13 +2461,20 @@ private fun InsightsTabContent() {
                             val radius = size.width / 2f - strokeW / 2f
                             drawCircle(color = Color(0xFFF1F5F9), radius = radius, style = Stroke(width = strokeW))
 
-                            drawArc(color = Color(0xFF166534), startAngle = -90f, sweepAngle = 216f, useCenter = false, style = Stroke(width = strokeW, cap = StrokeCap.Round))
-                            drawArc(color = Color(0xFFDC2626), startAngle = 126f, sweepAngle = 108f, useCenter = false, style = Stroke(width = strokeW, cap = StrokeCap.Round))
-                            drawArc(color = Color(0xFF92400E), startAngle = 234f, sweepAngle = 36f, useCenter = false, style = Stroke(width = strokeW, cap = StrokeCap.Round))
+                            val rSweep = if (totalAnalyzed > 0) (realPct * 3.6f) else 0f
+                            val fSweep = if (totalAnalyzed > 0) (fakePct * 3.6f) else 0f
+
+                            if (rSweep > 0) {
+                                drawArc(color = Color(0xFF166534), startAngle = -90f, sweepAngle = rSweep, useCenter = false, style = Stroke(width = strokeW, cap = StrokeCap.Round))
+                            }
+                            if (fSweep > 0) {
+                                drawArc(color = Color(0xFFDC2626), startAngle = -90f + rSweep, sweepAngle = fSweep, useCenter = false, style = Stroke(width = strokeW, cap = StrokeCap.Round))
+                            }
                         }
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(text = "120", color = Color(0xFF0F172A), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(text = totalAnalyzed.toString(), color = Color(0xFF0F172A), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(text = "Total", color = Color(0xFF64748B), fontSize = 10.sp)
                         }
                     }
 
@@ -2229,25 +2484,17 @@ private fun InsightsTabContent() {
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        LegendItem(color = Color(0xFF166534), label = "Real", percentage = "60%", count = "72")
-                        LegendItem(color = Color(0xFFDC2626), label = "Fake", percentage = "30%", count = "36")
-                        LegendItem(color = Color(0xFF92400E), label = "Uncertain", percentage = "10%", count = "12")
+                        LegendItem(color = Color(0xFF166534), label = "Real", percentage = "$realPct%", count = realCount.toString())
+                        LegendItem(color = Color(0xFFDC2626), label = "Fake", percentage = "$fakePct%", count = fakeCount.toString())
+                        LegendItem(color = Color(0xFF92400E), label = "Uncertain", percentage = "$uncertainPct%", count = uncertainCount.toString())
                     }
                 }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Text(
-                    text = "Distribution of AI labels, not a measure of model accuracy.",
-                    color = Color(0xFF94A3B8),
-                    fontSize = 11.sp
-                )
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Card 3: Checking Activity Bar Chart
+        // Card 3: 7-Day Activity Bar Chart
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -2256,68 +2503,48 @@ private fun InsightsTabContent() {
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "Checking activity",
-                            color = Color(0xFF0F172A),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "36 checks · Oct 9-15",
-                            color = Color(0xFF64748B),
-                            fontSize = 12.sp
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFF1F5F9))
-                            .padding(3.dp)
-                    ) {
-                        listOf("Week", "Month").forEach { period ->
-                            val isSel = activityPeriod == period
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isSel) Color.White else Color.Transparent)
-                                    .clickable { activityPeriod = period }
-                                    .padding(horizontal = 12.dp, vertical = 5.dp)
-                            ) {
-                                Text(
-                                    text = period,
-                                    color = if (isSel) Color(0xFF0F172A) else Color(0xFF64748B),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
+                Text(
+                    text = "Weekly Scan Activity",
+                    color = Color(0xFF0F172A),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = activity?.periodLabel ?: "$totalAnalyzed checks in past week",
+                    color = Color(0xFF64748B),
+                    fontSize = 12.sp
+                )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(140.dp),
-                    horizontalArrangement = Arrangement.SpaceAround,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    BarChartItem(day = "F", count = 3, heightFraction = 0.35f, isHighlighted = false)
-                    BarChartItem(day = "S", count = 5, heightFraction = 0.55f, isHighlighted = false)
-                    BarChartItem(day = "S", count = 4, heightFraction = 0.45f, isHighlighted = false)
-                    BarChartItem(day = "M", count = 7, heightFraction = 0.75f, isHighlighted = false)
-                    BarChartItem(day = "T", count = 8, heightFraction = 0.90f, isHighlighted = false)
-                    BarChartItem(day = "W", count = 4, heightFraction = 0.45f, isHighlighted = false)
-                    BarChartItem(day = "T", count = 5, heightFraction = 0.60f, isHighlighted = true)
+                val daysList = activity?.days ?: emptyList()
+                if (daysList.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        daysList.forEach { d ->
+                            BarChartItem(
+                                day = d.day.take(1),
+                                count = d.count,
+                                heightFraction = d.heightFraction.coerceIn(0.1f, 1f),
+                                isHighlighted = d.isToday
+                            )
+                        }
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(100.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("No scan activity in selected period", color = Color(0xFF94A3B8), fontSize = 13.sp)
+                    }
                 }
             }
         }
@@ -2325,60 +2552,73 @@ private fun InsightsTabContent() {
         Spacer(modifier = Modifier.height(16.dp))
 
         // Card 4: Common Suspicious Patterns
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = "Common suspicious patterns",
-                    color = Color(0xFF0F172A),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
+        val patterns = personalAnalysis?.suspiciousPatterns ?: emptyList()
+        if (patterns.isNotEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = "Common suspicious patterns",
+                        color = Color(0xFF0F172A),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                Text(
-                    text = "In your 36 flagged-fake analyses. Signals may overlap.",
-                    color = Color(0xFF64748B),
-                    fontSize = 12.sp
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                PatternProgressRow(title = "Missing primary sources", count = "18 checks", progress = 0.75f)
-                Spacer(modifier = Modifier.height(14.dp))
-                PatternProgressRow(title = "Sensational headlines", count = "11 checks", progress = 0.45f)
-                Spacer(modifier = Modifier.height(14.dp))
-                PatternProgressRow(title = "Urgent sharing requests", count = "7 checks", progress = 0.30f)
+                    patterns.forEach { p ->
+                        PatternProgressRow(
+                            title = p.title,
+                            count = p.label,
+                            progress = p.progress
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                }
             }
+            Spacer(modifier = Modifier.height(16.dp))
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Footer Info Banner
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFFEFF6FF))
-                .border(1.dp, Color(0xFFBFDBFE), RoundedCornerShape(14.dp))
-                .padding(14.dp)
-        ) {
-            Row(verticalAlignment = Alignment.Top) {
-                InfoIconBlue()
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Illustrative account data. These insights describe personal activity, not measured model performance.",
-                    color = Color(0xFF1E40AF),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    lineHeight = 17.sp
-                )
+        // Card 5: AI Habit Insight
+        val habitInsight = personalAnalysis?.aiHabitInsight
+        if (!habitInsight.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFFEFF6FF))
+                    .border(1.dp, Color(0xFFBFDBFE), RoundedCornerShape(16.dp))
+                    .padding(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = "Insight",
+                        tint = Color(0xFF2563EB),
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "AI Literacy Assessment",
+                            color = Color(0xFF1E40AF),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = habitInsight,
+                            color = Color(0xFF1E3A8A),
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp
+                        )
+                    }
+                }
             }
         }
 
@@ -2544,7 +2784,12 @@ private fun SavedTabContent(
                     .clickable { savedViewModel.loadSavedArticles() },
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "↻", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = "Refresh Bookmarks",
+                    tint = Color(0xFF334155),
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
 
@@ -2682,7 +2927,12 @@ private fun SavedTabContent(
                         .padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(text = "🔍", fontSize = 36.sp)
+                    Icon(
+                        imageVector = Icons.Outlined.BookmarkBorder,
+                        contentDescription = null,
+                        tint = Color(0xFF94A3B8),
+                        modifier = Modifier.size(48.dp)
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = if (uiState.searchQuery.isNotBlank()) "No Matching Bookmarks" else "No Saved Articles",

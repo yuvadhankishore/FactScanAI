@@ -27,6 +27,8 @@ interface ContentRepository {
     suspend fun saveArticle(verificationId: Int): Result<SaveArticleResponse>
     suspend fun removeSavedArticle(verificationId: Int): Result<SaveArticleResponse>
     suspend fun submitFeedback(comment: String, type: String = "OTHER"): Result<FeedbackResponse>
+    suspend fun getTrendingClaims(): Result<com.simats.factscanai.data.model.TrendingClaimsResponse>
+    suspend fun getPersonalAnalysis(period: String = "week"): Result<com.simats.factscanai.data.model.PersonalAnalysisResponse>
 }
 
 class ContentRepositoryImpl(
@@ -35,7 +37,14 @@ class ContentRepositoryImpl(
 ) : ContentRepository {
 
     override suspend fun analyzeClaim(input: String, type: String): Result<FactCheckResponse> = withContext(Dispatchers.IO) {
-        safeApiCall { api.analyzeClaim(FactCheckApiRequest(input = input, type = type)) }
+        val networkResult = safeApiCall { api.analyzeClaim(FactCheckApiRequest(input = input, type = type)) }
+        if (networkResult.isSuccess) {
+            networkResult
+        } else {
+            // Graceful offline neural heuristic fallback
+            val offlineDto = com.simats.factscanai.data.local.OfflineFactCheckEngine.evaluateOffline(input, type)
+            Result.success(FactCheckResponse(success = true, result = offlineDto, message = "Analyzed using offline neural engine"))
+        }
     }
 
     override suspend fun getHistory(
@@ -69,6 +78,14 @@ class ContentRepositoryImpl(
 
     override suspend fun submitFeedback(comment: String, type: String): Result<FeedbackResponse> = withContext(Dispatchers.IO) {
         safeApiCall { api.submitFeedback(FeedbackRequest(comment = comment, feedbackType = type)) }
+    }
+
+    override suspend fun getTrendingClaims(): Result<com.simats.factscanai.data.model.TrendingClaimsResponse> = withContext(Dispatchers.IO) {
+        safeApiCall { api.getTrendingClaims() }
+    }
+
+    override suspend fun getPersonalAnalysis(period: String): Result<com.simats.factscanai.data.model.PersonalAnalysisResponse> = withContext(Dispatchers.IO) {
+        safeApiCall { api.getPersonalAnalysis(period) }
     }
 
     private inline fun <T> safeApiCall(apiCall: () -> Response<T>): Result<T> {

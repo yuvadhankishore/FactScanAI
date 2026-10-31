@@ -1,8 +1,11 @@
-﻿package com.simats.factscanai
+package com.simats.factscanai
 import com.simats.factscanai.data.local.SessionManager
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -71,10 +74,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         // Extract shared content from launching intent if opened via Android Share Sheet
-        val sharedText = extractSharedContent(intent)
-        if (!sharedText.isNull_or_blank()) {
-            incomingSharedContent.value = sharedText
-        }
+        handleIncomingIntent(intent)
 
         setContent {
             FactScanAITheme {
@@ -329,17 +329,46 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val newSharedText = extractSharedContent(intent)
-        if (!newSharedText.isNullOrBlank()) {
-            incomingSharedContent.value = newSharedText
-        }
+        handleIncomingIntent(intent)
     }
 
-    private fun extractSharedContent(intent: Intent?): String? {
-        if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
-            return intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.getStringExtra(Intent.EXTRA_SUBJECT)
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val type = intent.type ?: ""
+        if (type.startsWith("text/")) {
+            val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.getStringExtra(Intent.EXTRA_SUBJECT)
+            if (!text.isNullOrBlank()) {
+                incomingSharedContent.value = text
+            }
+        } else if (type.startsWith("image/")) {
+            @Suppress("DEPRECATION")
+            val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            if (uri != null) {
+                lifecycleScope.launch {
+                    val extracted = com.simats.factscanai.data.local.OcrHelper.extractTextFromUri(applicationContext, uri)
+                    if (extracted.isNotBlank()) {
+                        incomingSharedContent.value = extracted
+                    }
+                }
+            }
+        } else if (type == "application/pdf") {
+            @Suppress("DEPRECATION")
+            val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            if (uri != null) {
+                try {
+                    contentResolver.openInputStream(uri)?.use { stream ->
+                        val bytes = stream.readBytes()
+                        val text = String(bytes, Charsets.UTF_8).filter { ch ->
+                            ch.isLetterOrDigit() || ch.isWhitespace() || ch in ".,:;?!'\"-()/@#%&+=<>[]"
+                        }
+                        val clean = text.replace(Regex("\\s+"), " ").trim()
+                        if (clean.length > 20) {
+                            incomingSharedContent.value = clean.take(3000)
+                        }
+                    }
+                } catch (e: Exception) {}
+            }
         }
-        return null
     }
 
     private fun String?.isNull_or_blank(): Boolean {

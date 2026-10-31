@@ -21,6 +21,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Icon
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.IconButton
@@ -43,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.components.GlassmorphicCard
+import com.simats.factscanai.ui.components.ShareableBadgeHelper
 import com.simats.factscanai.ui.components.SparkleIcon
 import com.simats.factscanai.ui.components.SplitScreenFakeNewsAnimation
 import com.simats.factscanai.ui.components.triggerScanCompletedHaptic
@@ -501,6 +507,49 @@ fun NewsAnalysisResultScreen(
                     Text(
                         text = "View Detailed Analysis",
                         fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Branded Share Badge Card Button
+            val context = LocalContext.current
+            OutlinedButton(
+                onClick = {
+                    val itemToShare = analysisItem ?: AnalysisItem(
+                        id = System.currentTimeMillis().toString(),
+                        headline = headline,
+                        publisher = publisher,
+                        isReal = isReal,
+                        confidence = confidence,
+                        summary = summary,
+                        timestamp = timestamp
+                    )
+                    ShareableBadgeHelper.generateAndShareBadge(context, itemToShare)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.5.dp, Color(0xFF2563EB)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF2563EB))
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = "Share Fact-Check Badge",
+                        tint = Color(0xFF2563EB),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Share Fact-Check Badge",
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }

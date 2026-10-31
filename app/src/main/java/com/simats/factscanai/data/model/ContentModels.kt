@@ -135,6 +135,8 @@ data class FactCheckResultDto(
     @JsonAdapter(FlexibleStringListDeserializer::class)
     @SerializedName("warningSignals") val warningSignals: List<String> = emptyList(),
     @JsonAdapter(FlexibleStringListDeserializer::class)
+    @SerializedName("verifiedSources") val verifiedSources: List<String> = emptyList(),
+    @JsonAdapter(FlexibleStringListDeserializer::class)
     @SerializedName("redFlags") val redFlags: List<String> = emptyList(),
     @SerializedName("timestamp") val timestamp: String = "",
     @SerializedName("inputType") val inputType: String? = null,
@@ -152,3 +154,69 @@ data class FeedbackResponse(
     @SerializedName("success") val success: Boolean,
     @SerializedName("message") val message: String? = null
 )
+
+data class TrendingClaimsResponse(
+    @SerializedName("success") val success: Boolean,
+    @SerializedName("count") val count: Int = 0,
+    @SerializedName("trending") val trending: List<TrendingClaimDto> = emptyList(),
+    @SerializedName("message") val message: String? = null
+)
+
+data class TrendingClaimDto(
+    @SerializedName("id") val id: Int,
+    @SerializedName("headline") val headline: String,
+    @SerializedName("publisher") val publisher: String,
+    @SerializedName("verdict") val verdict: String,
+    @SerializedName("isReal") val isReal: Boolean,
+    @SerializedName("confidence") val confidence: Int,
+    @SerializedName("summary") val summary: String,
+    @SerializedName("category") val category: String? = null,
+    @JsonAdapter(FlexibleStringListDeserializer::class)
+    @SerializedName("keyFindings") val keyFindings: List<String> = emptyList(),
+    @SerializedName("timestamp") val timestamp: String = ""
+)
+
+data class PersonalAnalysisResponse(
+    @SerializedName("success") val success: Boolean,
+    @SerializedName("summary") val summary: AnalysisSummaryDto? = null,
+    @SerializedName("period") val period: String? = "week",
+    @SerializedName("activity") val activity: ActivityDataDto? = null,
+    @SerializedName("suspiciousPatterns") val suspiciousPatterns: List<SuspiciousPatternDto> = emptyList(),
+    @SerializedName("aiHabitInsight") val aiHabitInsight: String? = null,
+    @SerializedName("categories") val categories: Map<String, Int> = emptyMap(),
+    @SerializedName("trustIndex") val trustIndex: Int = 85,
+    @SerializedName("message") val message: String? = null
+)
+
+data class SuspiciousPatternDto(
+    @SerializedName("title") val title: String = "",
+    @SerializedName("count") val count: Int = 0,
+    @SerializedName("label") val label: String = "",
+    @SerializedName("progress") val progress: Float = 0f
+)
+
+data class AnalysisSummaryDto(
+    @SerializedName("totalAnalyzed") val totalAnalyzed: Int = 0,
+    @SerializedName("realCount") val realCount: Int = 0,
+    @SerializedName("fakeCount") val fakeCount: Int = 0,
+    @SerializedName("uncertainCount") val uncertainCount: Int = 0,
+    @SerializedName("realPct", alternate = ["realPercentage"]) val realPct: Int = 0,
+    @SerializedName("fakePct", alternate = ["fakePercentage"]) val fakePct: Int = 0,
+    @SerializedName("uncertainPct", alternate = ["uncertainPercentage"]) val uncertainPct: Int = 0,
+    @SerializedName("savedCount", alternate = ["savedArticlesCount"]) val savedCount: Int = 0
+)
+
+data class ActivityDataDto(
+    @SerializedName("days") val days: List<ActivityDayDto> = emptyList(),
+    @SerializedName("total", alternate = ["periodTotal"]) val total: Int = 0,
+    @SerializedName("periodLabel") val periodLabel: String? = null
+)
+
+data class ActivityDayDto(
+    @SerializedName("day") val day: String = "",
+    @SerializedName("date") val date: String = "",
+    @SerializedName("count") val count: Int = 0,
+    @SerializedName("isToday") val isToday: Boolean = false,
+    @SerializedName("heightFraction") val heightFraction: Float = 0.1f
+)
+

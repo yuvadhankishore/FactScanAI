@@ -58,4 +58,12 @@ interface ContentApiService {
     suspend fun submitFeedback(
         @Body request: FeedbackRequest
     ): Response<FeedbackResponse>
+
+    @GET("api/trending.php")
+    suspend fun getTrendingClaims(): Response<com.simats.factscanai.data.model.TrendingClaimsResponse>
+
+    @GET("api/personal_analysis.php")
+    suspend fun getPersonalAnalysis(
+        @Query("period") period: String = "week"
+    ): Response<com.simats.factscanai.data.model.PersonalAnalysisResponse>
 }

@@ -45,7 +45,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,6 +80,7 @@ fun UploadArticleScreen(
     onAnalysisComplete: (AnalysisItem) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
     var selectedFileName by remember { mutableStateOf<String?>(null) }
     var fileSizeInfo by remember { mutableStateOf("") }
@@ -85,7 +88,7 @@ fun UploadArticleScreen(
 
     var isAnalyzing by remember { mutableStateOf(false) }
 
-    // File picker launcher for picking documents (PDF, DOCX, TXT, images)
+    // File / Image picker launcher with automatic Google ML Kit OCR for screenshots
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
@@ -93,34 +96,49 @@ fun UploadArticleScreen(
             val path = it.lastPathSegment ?: "document.pdf"
             val fileName = path.substringAfterLast('/')
             selectedFileName = if (fileName.isNotBlank()) fileName else "uploaded_document.pdf"
-            fileSizeInfo = "1 file · Document loaded"
-            try {
-                context.contentResolver.openInputStream(it)?.use { stream ->
-                    val bytes = stream.readBytes()
-                    val text = String(bytes, Charsets.UTF_8).filter { ch ->
-                        ch.isLetterOrDigit() || ch.isWhitespace() || ch in ".,:;?!'\"-()/@#%&+=<>[]"
-                    }
-                    val cleaned = text.replace(Regex("\\s+"), " ").trim()
-                    if (cleaned.length > 20) {
-                        extractedSnippet = cleaned.take(3000)
-                    } else {
-                        extractedSnippet = "Uploaded document: $selectedFileName"
-                    }
+            
+            val isImage = fileName.endsWith(".jpg", ignoreCase = true) ||
+                    fileName.endsWith(".jpeg", ignoreCase = true) ||
+                    fileName.endsWith(".png", ignoreCase = true) ||
+                    fileName.endsWith(".webp", ignoreCase = true)
+
+            if (isImage) {
+                fileSizeInfo = "Screenshot/Photo · Scanning with ML Kit OCR..."
+                coroutineScope.launch {
+                    val ocrText = com.simats.factscanai.data.local.OcrHelper.extractTextFromUri(context, it)
+                    extractedSnippet = if (ocrText.isNotBlank()) ocrText else "Image loaded: $selectedFileName"
+                    fileSizeInfo = "Screenshot/Photo · ML Kit OCR completed"
                 }
-            } catch (e: Exception) {
-                extractedSnippet = "Uploaded document: $selectedFileName"
+            } else {
+                fileSizeInfo = "1 file · Document loaded"
+                try {
+                    context.contentResolver.openInputStream(it)?.use { stream ->
+                        val bytes = stream.readBytes()
+                        val text = String(bytes, Charsets.UTF_8).filter { ch ->
+                            ch.isLetterOrDigit() || ch.isWhitespace() || ch in ".,:;?!'\"-()/@#%&+=<>[]"
+                        }
+                        val cleaned = text.replace(Regex("\\s+"), " ").trim()
+                        extractedSnippet = if (cleaned.length > 20) cleaned.take(3000) else "Uploaded document: $selectedFileName"
+                    }
+                } catch (e: Exception) {
+                    extractedSnippet = "Uploaded document: $selectedFileName"
+                }
             }
         }
     }
 
-    // Camera capture launcher for scanning printed articles
+    // Camera capture launcher for scanning printed articles with ML Kit OCR
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bitmap ->
         if (bitmap != null) {
             selectedFileName = "camera_scanned_article.jpg"
-            fileSizeInfo = "1.1 MB · 1 page · OCR text extracted"
-            extractedSnippet = "Scanned document text: Official notification regarding recent public policy announcements."
+            fileSizeInfo = "Captured photo · Extracting text with ML Kit OCR..."
+            coroutineScope.launch {
+                val ocrText = com.simats.factscanai.data.local.OcrHelper.extractTextFromBitmap(bitmap)
+                extractedSnippet = if (ocrText.isNotBlank()) ocrText else "Captured camera photo. Text could not be clearly resolved."
+                fileSizeInfo = "Captured photo · ML Kit OCR completed"
+            }
         }
     }
 
