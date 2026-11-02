@@ -5,6 +5,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.data.local.SessionManager
+import com.simats.factscanai.data.local.NotificationHelper
+import android.os.Build
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalClipboardManager
 import com.simats.factscanai.ui.analysis.FactCheckViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.collectAsState
@@ -306,6 +311,15 @@ fun HomeScreen(
                                     verificationStorage.saveRecord(item)
                                     recentAnalyses.value = verificationStorage.getAllRecords()
                                     selectedAnalysisDetail = item
+                                    if (sessionManager?.isNotificationsEnabled() != false) {
+                                        NotificationHelper.sendVerificationNotification(
+                                            context = context,
+                                            headline = item.headline,
+                                            verdict = if (item.isReal) "REAL" else "FAKE",
+                                            confidence = item.confidence,
+                                            isReal = item.isReal
+                                        )
+                                    }
                                 },
                                 onClose = { selectedTab = HomeTab.HOME }
                             )
@@ -3148,7 +3162,26 @@ private fun ProfileTabContent(
     var supportInquiryText by remember { mutableStateOf("") }
     var supportInquiryType by remember { mutableStateOf("INACCURATE_SOURCE") }
     var isSubmittingSupport by remember { mutableStateOf(false) }
-    var notificationsEnabled by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+    val savedNotif = remember { sessionManager?.isNotificationsEnabled() ?: true }
+    var notificationsEnabled by remember {
+        mutableStateOf(savedNotif && NotificationHelper.hasNotificationPermission(context))
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        notificationsEnabled = isGranted
+        sessionManager?.setNotificationsEnabled(isGranted)
+        if (isGranted) {
+            NotificationHelper.sendTestNotification(context)
+            statusMessage = "Notification access granted! Test alert sent."
+        } else {
+            statusMessage = "Notification access denied in device settings."
+        }
+    }
     var selectedLanguage by remember { mutableStateOf("English") }
     var strictModeEnabled by remember { mutableStateOf(true) }
     var autoSaveEnabled by remember { mutableStateOf(true) }
@@ -3159,8 +3192,6 @@ private fun ProfileTabContent(
 
     var selectedThemeName by remember { mutableStateOf("Electric Blue") }
     var activeAccentColor by remember { mutableStateOf(Color(0xFF2563EB)) }
-
-    var statusMessage by remember { mutableStateOf<String?>(null) }
 
     val accountSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -3304,9 +3335,21 @@ private fun ProfileTabContent(
                     subtitle = "Alerts for breaking fake news and updates",
                     isChecked = notificationsEnabled,
                     activeAccentColor = activeAccentColor,
-                    onCheckedChange = {
-                        notificationsEnabled = it
-                        statusMessage = if (it) "Notifications Enabled" else "Notifications Muted"
+                    onCheckedChange = { enable ->
+                        if (enable) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !NotificationHelper.hasNotificationPermission(context)) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                notificationsEnabled = true
+                                sessionManager?.setNotificationsEnabled(true)
+                                NotificationHelper.sendTestNotification(context)
+                                statusMessage = "Notifications Active! Test alert sent."
+                            }
+                        } else {
+                            notificationsEnabled = false
+                            sessionManager?.setNotificationsEnabled(false)
+                            statusMessage = "Notifications Muted"
+                        }
                     }
                 )
                 ProfileMenuItem(
@@ -3451,6 +3494,22 @@ private fun ProfileTabContent(
         var isKeySaved by remember { mutableStateOf(initialSavedKey.isNotBlank()) }
         var isSavingKey by remember { mutableStateOf(false) }
 
+        // Fetch cloud settings if local key is not yet populated
+        LaunchedEffect(Unit) {
+            val profileRepo = com.simats.factscanai.data.repository.ProfileRepositoryImpl()
+            withContext(Dispatchers.IO) {
+                profileRepo.getSettings().onSuccess { resp ->
+                    val cloudKey = resp.settings?.customGeminiApiKey
+                    if (!cloudKey.isNullOrBlank() && userApiKey.isBlank()) {
+                        userApiKey = cloudKey
+                        isKeySaved = true
+                        sessionManager?.saveCustomGeminiApiKey(cloudKey)
+                        com.simats.factscanai.data.remote.RetrofitClient.setCustomGeminiApiKey(cloudKey)
+                    }
+                }
+            }
+        }
+
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -3465,7 +3524,7 @@ private fun ProfileTabContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "🔑", fontSize = 16.sp)
+                        Text(text = "\uD83D\uDD11", fontSize = 16.sp)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Google Gemini API Key",
@@ -3480,13 +3539,27 @@ private fun ProfileTabContent(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(Color(0xFFDCFCE7))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "✓ Active",
+                                text = "\u2714 Live AI Active",
                                 color = Color(0xFF166534),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFFF1F5F9))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = "Offline ML Fallback",
+                                color = Color(0xFF64748B),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
@@ -3495,7 +3568,7 @@ private fun ProfileTabContent(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Provide your Gemini API key to grant full live fact-checking access.",
+                    text = "Provide your Gemini API key to grant full live fact-checking, URL parsing, and web corroboration.",
                     color = Color(0xFF64748B),
                     fontSize = 12.sp,
                     lineHeight = 16.sp
@@ -3507,9 +3580,29 @@ private fun ProfileTabContent(
                     value = userApiKey,
                     onValueChange = {
                         userApiKey = it
-                        isKeySaved = false
+                        isKeySaved = (it.trim().isNotBlank() && it.trim() == initialSavedKey)
                     },
-                    placeholder = { Text("AIzaSy...", color = Color(0xFF94A3B8), fontSize = 13.sp) },
+                    placeholder = { Text("Paste AIzaSy... key from Google AI Studio", color = Color(0xFF94A3B8), fontSize = 12.sp) },
+                    trailingIcon = {
+                        if (userApiKey.isNotBlank()) {
+                            TextButton(onClick = {
+                                userApiKey = ""
+                                isKeySaved = false
+                            }) {
+                                Text("Clear", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        } else {
+                            TextButton(onClick = {
+                                val clip = clipboardManager.getText()?.text ?: ""
+                                if (clip.isNotBlank()) {
+                                    userApiKey = clip.trim()
+                                    isKeySaved = false
+                                }
+                            }) {
+                                Text("PASTE", color = activeAccentColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -3529,16 +3622,62 @@ private fun ProfileTabContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Get key at aistudio.google.com",
+                        text = "Get key at aistudio.google.com \u2197",
                         color = activeAccentColor,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable {
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/app/apikey"))
+                                context.startActivity(intent)
+                            } catch (e: Exception) {}
+                        }
                     )
 
-                    Button(
-                        onClick = {
-                            val trimmedKey = userApiKey.trim()
-                            if (trimmedKey.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (isKeySaved) {
+                            TextButton(
+                                onClick = {
+                                    userApiKey = ""
+                                    isKeySaved = false
+                                    sessionManager?.clearCustomGeminiApiKey()
+                                    com.simats.factscanai.data.remote.RetrofitClient.setCustomGeminiApiKey(null)
+                                    coroutineScope.launch {
+                                        val profileRepo = com.simats.factscanai.data.repository.ProfileRepositoryImpl()
+                                        withContext(Dispatchers.IO) {
+                                            profileRepo.updateSettings(
+                                                com.simats.factscanai.data.model.UpdateSettingsRequest(
+                                                    strictVerification = strictModeEnabled,
+                                                    autoSaveHistory = autoSaveEnabled,
+                                                    notificationsEnabled = notificationsEnabled,
+                                                    customGeminiApiKey = ""
+                                                )
+                                            )
+                                        }
+                                    }
+                                    statusMessage = "Gemini key disconnected. Using local ML engine."
+                                },
+                                modifier = Modifier.height(38.dp)
+                            ) {
+                                Text("Disconnect", color = Color(0xFFDC2626), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(modifier = Modifier.width(4.dp))
+                        }
+
+                        Button(
+                            onClick = {
+                                var trimmedKey = userApiKey.trim()
+                                if (trimmedKey.isBlank()) {
+                                    val clip = clipboardManager.getText()?.text?.trim() ?: ""
+                                    if (clip.isNotBlank()) {
+                                        trimmedKey = clip
+                                        userApiKey = clip
+                                    } else {
+                                        statusMessage = "Please paste your Gemini API key from Google AI Studio."
+                                        return@Button
+                                    }
+                                }
+
                                 isSavingKey = true
                                 // 1. Save locally in SessionManager
                                 sessionManager?.saveCustomGeminiApiKey(trimmedKey)
@@ -3562,19 +3701,22 @@ private fun ProfileTabContent(
                                     isSavingKey = false
                                     statusMessage = "Gemini API Key activated for live URL & text analysis!"
                                 }
-                            }
-                        },
-                        modifier = Modifier.height(38.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = if (isKeySaved) Color(0xFF166534) else activeAccentColor),
-                        enabled = !isSavingKey && userApiKey.isNotBlank()
-                    ) {
-                        Text(
-                            text = if (isSavingKey) "Saving..." else if (isKeySaved) "✓ Connected" else "Connect Key",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                            },
+                            modifier = Modifier.height(38.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isKeySaved) Color(0xFF166534) else activeAccentColor,
+                                contentColor = Color.White
+                            ),
+                            enabled = !isSavingKey
+                        ) {
+                            Text(
+                                text = if (isSavingKey) "Activating..." else if (isKeySaved) "\u2714 Connected" else if (userApiKey.isBlank()) "Paste & Connect" else "Connect Key",
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }

@@ -36,7 +36,9 @@ data class UserDto(
 data class UserSettingsDto(
     @SerializedName("strict_verification") val strictVerification: Boolean = true,
     @SerializedName("auto_save_history") val autoSaveHistory: Boolean = true,
-    @SerializedName("notifications_enabled") val notificationsEnabled: Boolean = true
+    @SerializedName("notifications_enabled") val notificationsEnabled: Boolean = true,
+    @SerializedName("has_custom_api_key") val hasCustomApiKey: Boolean? = false,
+    @SerializedName("custom_gemini_api_key") val customGeminiApiKey: String? = null
 )
 
 data class AuthErrorResponse(

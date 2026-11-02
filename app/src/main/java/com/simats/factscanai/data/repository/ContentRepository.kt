@@ -37,7 +37,8 @@ class ContentRepositoryImpl(
 ) : ContentRepository {
 
     override suspend fun analyzeClaim(input: String, type: String): Result<FactCheckResponse> = withContext(Dispatchers.IO) {
-        val networkResult = safeApiCall { api.analyzeClaim(FactCheckApiRequest(input = input, type = type)) }
+        val customKey = RetrofitClient.getCustomGeminiApiKey()
+        val networkResult = safeApiCall { api.analyzeClaim(FactCheckApiRequest(input = input, type = type, apiKey = customKey)) }
         if (networkResult.isSuccess) {
             networkResult
         } else {

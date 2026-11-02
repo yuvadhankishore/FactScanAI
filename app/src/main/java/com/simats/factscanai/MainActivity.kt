@@ -1,5 +1,9 @@
 package com.simats.factscanai
 import com.simats.factscanai.data.local.SessionManager
+import com.simats.factscanai.data.local.NotificationHelper
+import android.os.Build
+import android.Manifest
+import androidx.activity.result.contract.ActivityResultContracts
 
 import android.content.Intent
 import android.net.Uri
@@ -68,10 +72,30 @@ class MainActivity : ComponentActivity() {
 
     private val incomingSharedContent = mutableStateOf<String?>(null)
 
+    private val requestNotificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        val session = SessionManager(this)
+        session.setNotificationsEnabled(isGranted)
+        if (isGranted) {
+            NotificationHelper.sendTestNotification(this)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Initialize notification channels
+        NotificationHelper.createNotificationChannels(this)
+
+        // Request notification access on Android 13+ (API 33+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (!NotificationHelper.hasNotificationPermission(this)) {
+                requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
 
         // Extract shared content from launching intent if opened via Android Share Sheet
         handleIncomingIntent(intent)

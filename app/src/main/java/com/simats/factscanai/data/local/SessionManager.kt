@@ -18,12 +18,17 @@ class SessionManager(context: Context) {
         private const val KEY_LANGUAGE = "language"
         private const val KEY_ACCENT_COLOR = "accent_color"
         private const val KEY_CUSTOM_GEMINI_KEY = "custom_gemini_api_key"
+        private const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"
     }
 
     init {
         val userId = getUserId()
         if (isLoggedIn() && userId > 0) {
             RetrofitClient.setUserId(userId)
+        }
+        val customKey = getCustomGeminiApiKey()
+        if (customKey.isNotBlank()) {
+            RetrofitClient.setCustomGeminiApiKey(customKey)
         }
     }
 
@@ -57,7 +62,9 @@ class SessionManager(context: Context) {
     }
 
     fun saveCustomGeminiApiKey(key: String) {
-        prefs.edit().putString(KEY_CUSTOM_GEMINI_KEY, key.trim()).apply()
+        val trimmed = key.trim()
+        prefs.edit().putString(KEY_CUSTOM_GEMINI_KEY, trimmed).apply()
+        RetrofitClient.setCustomGeminiApiKey(trimmed)
     }
 
     fun getCustomGeminiApiKey(): String {
@@ -66,6 +73,15 @@ class SessionManager(context: Context) {
 
     fun clearCustomGeminiApiKey() {
         prefs.edit().remove(KEY_CUSTOM_GEMINI_KEY).apply()
+        RetrofitClient.setCustomGeminiApiKey(null)
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_NOTIFICATIONS_ENABLED, enabled).apply()
+    }
+
+    fun isNotificationsEnabled(): Boolean {
+        return prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true)
     }
 
     fun clearSession() {
