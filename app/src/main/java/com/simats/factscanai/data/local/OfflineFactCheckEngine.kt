@@ -45,8 +45,9 @@ object OfflineFactCheckEngine {
                 while (keys.hasNext()) {
                     val key = keys.next()
                     val termData = termsObj.getJSONObject(key)
-                    val weight = termData.optDouble("weight", 0.0)
-                    termWeights[key] = weight
+                    val pReal = termData.optDouble("pReal", 0.0)
+                    val pFake = termData.optDouble("pFake", 0.0)
+                    termWeights[key] = pReal - pFake
                 }
             }
             isInitialized = true
@@ -73,20 +74,21 @@ object OfflineFactCheckEngine {
             .split(Regex("\\s+"))
             .filter { it.length >= 2 && !stopwords.contains(it) }
 
-        var totalWeight = 0.0
+        var logOdds = realPrior - fakePrior
         for (i in rawTokens.indices) {
             val unigram = rawTokens[i]
-            totalWeight += termWeights[unigram] ?: 0.0
+            logOdds += termWeights[unigram] ?: 0.0
 
             if (i < rawTokens.size - 1) {
                 val bigram = "${rawTokens[i]}_${rawTokens[i + 1]}"
-                totalWeight += termWeights[bigram] ?: 0.0
+                logOdds += termWeights[bigram] ?: 0.0
             }
         }
 
-        val isReal = if (isTriggerFake) false else (totalWeight >= 0.0)
+        val isReal = if (isTriggerFake) false else (logOdds >= 0.0)
         val verdict = if (isReal) "REAL" else "FAKE"
-        val confidence = if (isTriggerFake) 96 else min(95, 88 + (abs(totalWeight) * 0.5).toInt())
+        val prob = 1.0 / (1.0 + Math.exp(-abs(logOdds).coerceAtMost(10.0)))
+        val confidence = if (isTriggerFake) 96 else ((prob * 100).toInt()).coerceIn(78, 97)
 
         val headline = if (clean.length > 75) clean.take(72) + "..." else clean
         val summary = if (isReal) {
