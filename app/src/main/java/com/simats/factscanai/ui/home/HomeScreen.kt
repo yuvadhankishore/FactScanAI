@@ -183,7 +183,7 @@ fun HomeScreen(
         }
     }
 
-    val tabsList = remember { listOf(HomeTab.HOME, HomeTab.AI, HomeTab.HISTORY, HomeTab.SAVED, HomeTab.PROFILE) }
+    val tabsList = remember { listOf(HomeTab.HOME, HomeTab.HISTORY, HomeTab.AI, HomeTab.SAVED, HomeTab.PROFILE) }
 
     fun swipeToNextTab() {
         val currentIndex = tabsList.indexOf(selectedTab)
@@ -1439,12 +1439,12 @@ private fun BottomNavigationBar(
                 .height(68.dp)
         )
 
-        // 4 Navigation Tabs Row (Clean, modern nav bar without center blue orb)
+        // 5 Navigation Tabs Row (with center AI elevated glowing orb)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(68.dp)
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1464,7 +1464,16 @@ private fun BottomNavigationBar(
                 onClick = { onTabSelected(HomeTab.HISTORY) }
             )
 
-            // 3. Saved
+            // 3. AI Center Elevated Glowing Orb Button
+            AiCenterOrbNavItem(
+                isSelected = selectedTab == HomeTab.AI,
+                onClick = {
+                    onTabSelected(HomeTab.AI)
+                    onAiClick()
+                }
+            )
+
+            // 4. Saved
             BottomNavItem(
                 icon = { SavedNavIcon(isSelected = selectedTab == HomeTab.SAVED) },
                 label = "Saved",
@@ -1472,7 +1481,7 @@ private fun BottomNavigationBar(
                 onClick = { onTabSelected(HomeTab.SAVED) }
             )
 
-            // 4. Profile
+            // 5. Profile
             BottomNavItem(
                 icon = { ProfileNavIcon(isSelected = selectedTab == HomeTab.PROFILE) },
                 label = "Profile",
@@ -1496,7 +1505,22 @@ private fun CurvedNavBackground(modifier: Modifier = Modifier) {
         val navPath = Path().apply {
             moveTo(cornerRadius, 0f)
 
-            // Straight sleek top border
+            // Top line to left wave shoulder
+            lineTo(cx - waveW, 0f)
+
+            // Smooth wave curve over center AI orb button
+            cubicTo(
+                cx - waveW * 0.5f, 0f,
+                cx - waveW * 0.5f, -waveH,
+                cx, -waveH
+            )
+            cubicTo(
+                cx + waveW * 0.5f, -waveH,
+                cx + waveW * 0.5f, 0f,
+                cx + waveW, 0f
+            )
+
+            // Line to top-right corner
             lineTo(w - cornerRadius, 0f)
 
             // Top-right corner
