@@ -84,6 +84,22 @@ class SessionManager(context: Context) {
         return prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true)
     }
 
+    fun saveAccentColor(colorHex: String) {
+        prefs.edit().putString(KEY_ACCENT_COLOR, colorHex).apply()
+    }
+
+    fun getAccentColor(): String {
+        return prefs.getString(KEY_ACCENT_COLOR, "#00E5FF") ?: "#00E5FF"
+    }
+
+    fun saveThemeName(name: String) {
+        prefs.edit().putString("theme_name", name).apply()
+    }
+
+    fun getThemeName(): String {
+        return prefs.getString("theme_name", "Cyber Cyan") ?: "Cyber Cyan"
+    }
+
     fun clearSession() {
         prefs.edit().clear().apply()
         RetrofitClient.setUserId(null)

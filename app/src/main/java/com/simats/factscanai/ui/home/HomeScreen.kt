@@ -4,6 +4,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.theme.AppThemePalettes
+import com.simats.factscanai.ui.theme.AppThemeColor
+import com.simats.factscanai.ui.components.CredibilityColorHighlightCard
 import com.simats.factscanai.data.local.SessionManager
 import com.simats.factscanai.data.local.NotificationHelper
 import android.os.Build
@@ -141,6 +144,16 @@ fun HomeScreen(
     val context = LocalContext.current
     val sessionManager = remember { SessionManager(context) }
     val verificationStorage = remember { com.simats.factscanai.data.local.VerificationStorage(context) }
+    var activeThemeName by remember { mutableStateOf(sessionManager.getThemeName()) }
+    var activeAccentColor by remember {
+        mutableStateOf(
+            try {
+                Color(android.graphics.Color.parseColor(sessionManager.getAccentColor()))
+            } catch (e: Exception) {
+                Color(0xFF00E5FF)
+            }
+        )
+    }
     val currentUserName = remember { sessionManager.getFullName().ifBlank { "Alex Morgan" } }
     val currentUserEmail = remember { sessionManager.getEmail().ifBlank { "alex.morgan@example.com" } }
     val historyViewModel: HistoryViewModel = viewModel()
@@ -1647,6 +1660,7 @@ private fun CurvedNavBackground(modifier: Modifier = Modifier) {
 @Composable
 private fun AiCenterOrbNavItem(
     isSelected: Boolean,
+    accentColor: Color = Color(0xFF00E5FF),
     onClick: () -> Unit
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "ai_orb_anim")
@@ -1681,8 +1695,8 @@ private fun AiCenterOrbNavItem(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFF00E5FF).copy(alpha = glowAlpha * 0.75f),
-                            Color(0xFF10B981).copy(alpha = glowAlpha * 0.45f),
+                            accentColor.copy(alpha = glowAlpha * 0.75f),
+                            accentColor.copy(alpha = glowAlpha * 0.35f),
                             Color.Transparent
                         )
                     )
@@ -1697,9 +1711,8 @@ private fun AiCenterOrbNavItem(
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFF67E8F9),
-                                Color(0xFF00E5FF),
-                                Color(0xFF0D9488),
+                                accentColor,
+                                accentColor.copy(alpha = 0.85f),
                                 Color(0xFF0B192E)
                             ),
                             center = Offset(20f, 20f)
