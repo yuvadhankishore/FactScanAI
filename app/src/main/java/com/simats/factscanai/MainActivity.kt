@@ -90,6 +90,9 @@ class MainActivity : ComponentActivity() {
         // Initialize notification channels
         NotificationHelper.createNotificationChannels(this)
 
+        // Initialize offline neural fact-check engine
+        com.simats.factscanai.data.local.OfflineFactCheckEngine.initialize(applicationContext)
+
         // Request notification access on Android 13+ (API 33+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (!NotificationHelper.hasNotificationPermission(this)) {
