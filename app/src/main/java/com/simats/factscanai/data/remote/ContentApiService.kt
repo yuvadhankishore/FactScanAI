@@ -66,4 +66,9 @@ interface ContentApiService {
     suspend fun getPersonalAnalysis(
         @Query("period") period: String = "week"
     ): Response<com.simats.factscanai.data.model.PersonalAnalysisResponse>
+
+    @POST("api/chat.php")
+    suspend fun sendChatMessage(
+        @Body request: com.simats.factscanai.data.model.ChatApiRequest
+    ): Response<com.simats.factscanai.data.model.ChatApiResponse>
 }

@@ -1,4 +1,4 @@
-﻿package com.simats.factscanai.ui.home
+package com.simats.factscanai.ui.home
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -41,6 +41,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -300,29 +303,97 @@ fun HomeScreen(
                         }
                     }
                     HomeTab.AI -> {
+                        var aiViewMode by remember { mutableStateOf("CHAT") }
+
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(Color(0xFF070A11))
                         ) {
-                            FactCheckAnalyzerSheet(
-                                initialInputText = prefilledSheetText,
-                                onScanComplete = { item ->
-                                    verificationStorage.saveRecord(item)
-                                    recentAnalyses.value = verificationStorage.getAllRecords()
-                                    selectedAnalysisDetail = item
-                                    if (sessionManager?.isNotificationsEnabled() != false) {
-                                        NotificationHelper.sendVerificationNotification(
-                                            context = context,
-                                            headline = item.headline,
-                                            verdict = if (item.isReal) "REAL" else "FAKE",
-                                            confidence = item.confidence,
-                                            isReal = item.isReal
-                                        )
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                // Top Segmented Switch Pill
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(30.dp))
+                                            .background(Color(0xFF0F172A))
+                                            .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(30.dp))
+                                            .padding(3.dp)
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(24.dp))
+                                                    .background(if (aiViewMode == "CHAT") Brush.horizontalGradient(listOf(Color(0xFF00E5FF), Color(0xFF0284C7))) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
+                                                    .clickable { aiViewMode = "CHAT" }
+                                                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    AiSparkleIcon(modifier = Modifier.size(13.dp))
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = "AI Chat (Gemini)",
+                                                        color = if (aiViewMode == "CHAT") Color(0xFF070A11) else Color(0xFF94A3B8),
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            }
+
+                                            Spacer(modifier = Modifier.width(4.dp))
+
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(24.dp))
+                                                    .background(if (aiViewMode == "SCAN") Brush.horizontalGradient(listOf(Color(0xFF00E5FF), Color(0xFF0284C7))) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
+                                                    .clickable { aiViewMode = "SCAN" }
+                                                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = "⚡ Quick Verify",
+                                                    color = if (aiViewMode == "SCAN") Color(0xFF070A11) else Color(0xFF94A3B8),
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
                                     }
-                                },
-                                onClose = { selectedTab = HomeTab.HOME }
-                            )
+                                }
+
+                                if (aiViewMode == "CHAT") {
+                                    FactScanAiChatView(
+                                        onClose = { selectedTab = HomeTab.HOME },
+                                        onSwitchToScanner = { aiViewMode = "SCAN" }
+                                    )
+                                } else {
+                                    FactCheckAnalyzerSheet(
+                                        initialInputText = prefilledSheetText,
+                                        onScanComplete = { item ->
+                                            verificationStorage.saveRecord(item)
+                                            recentAnalyses.value = verificationStorage.getAllRecords()
+                                            selectedAnalysisDetail = item
+                                            if (sessionManager?.isNotificationsEnabled() != false) {
+                                                NotificationHelper.sendVerificationNotification(
+                                                    context = context,
+                                                    headline = item.headline,
+                                                    verdict = if (item.isReal) "REAL" else "FAKE",
+                                                    confidence = item.confidence,
+                                                    isReal = item.isReal
+                                                )
+                                            }
+                                        },
+                                        onClose = { selectedTab = HomeTab.HOME }
+                                    )
+                                }
+                            }
                         }
                     }
                     HomeTab.HISTORY -> HistoryTabContent(
@@ -1911,6 +1982,411 @@ private fun FactCheckAnalyzerSheet(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun FactScanAiChatView(
+    onClose: () -> Unit,
+    onSwitchToScanner: () -> Unit = {}
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val contentRepository = remember { com.simats.factscanai.data.repository.ContentRepositoryImpl() }
+
+    var messages by remember {
+        mutableStateOf(
+            listOf(
+                com.simats.factscanai.data.model.ChatMessage(
+                    sender = com.simats.factscanai.data.model.ChatSender.AI,
+                    text = "Hello! 👋 I'm **FactScan AI**, your intelligent conversational assistant powered by Gemini 2.0 & deep learning models.\n\nYou can chat with me naturally, ask questions, or ask me to verify any breaking news, viral WhatsApp rumors, or claims.\n\nHow can I help you today?"
+                )
+            )
+        )
+    }
+
+    var inputText by remember { mutableStateOf("") }
+    var isThinking by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(messages.size, isThinking) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.size - 1)
+        }
+    }
+
+    val suggestionChips = remember {
+        listOf(
+            "Explain how to spot fake news",
+            "Does lemon water cure cancer in 48 hours?",
+            "Did NASA confirm 6 days of total darkness?",
+            "Summarize recent space discoveries",
+            "What makes deepfakes convincing?"
+        )
+    }
+
+    val sendMessage: (String) -> Unit = { textToSend ->
+        val cleanMsg = textToSend.trim()
+        if (cleanMsg.isNotBlank() && !isThinking) {
+            val userMsg = com.simats.factscanai.data.model.ChatMessage(
+                sender = com.simats.factscanai.data.model.ChatSender.USER,
+                text = cleanMsg
+            )
+            messages = messages + userMsg
+            inputText = ""
+            isThinking = true
+
+            coroutineScope.launch {
+                val apiHistory = messages.dropLast(1).takeLast(10).map { m ->
+                    com.simats.factscanai.data.model.ChatApiMessage(
+                        role = if (m.sender == com.simats.factscanai.data.model.ChatSender.USER) "user" else "assistant",
+                        content = m.text
+                    )
+                }
+
+                val result = contentRepository.sendChatMessage(cleanMsg, apiHistory)
+                isThinking = false
+                result.fold(
+                    onSuccess = { res ->
+                        val replyText = res.reply ?: "I received your message and processed it successfully."
+                        val aiMsg = com.simats.factscanai.data.model.ChatMessage(
+                            sender = com.simats.factscanai.data.model.ChatSender.AI,
+                            text = replyText,
+                            isReal = res.isReal,
+                            confidence = res.confidence,
+                            warningSignals = res.warningSignals
+                        )
+                        messages = messages + aiMsg
+                    },
+                    onFailure = { err ->
+                        val errorMsg = com.simats.factscanai.data.model.ChatMessage(
+                            sender = com.simats.factscanai.data.model.ChatSender.AI,
+                            text = "⚠️ I encountered an issue connecting to the AI service: ${err.localizedMessage ?: "Unknown error"}. Please check your connection or try again."
+                        )
+                        messages = messages + errorMsg
+                    }
+                )
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF070A11))
+    ) {
+        // Chat Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF0284C7).copy(alpha = 0.25f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AiSparkleIcon(modifier = Modifier.size(20.dp))
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = "FactScan AI CoPilot",
+                        color = Color.White,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF10B981))
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "Online • Gemini 2.0 & Python ML",
+                            color = Color(0xFF10B981),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Clear",
+                    color = Color(0xFF94A3B8),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            messages = listOf(
+                                com.simats.factscanai.data.model.ChatMessage(
+                                    sender = com.simats.factscanai.data.model.ChatSender.AI,
+                                    text = "Chat history cleared. How can I assist you now?"
+                                )
+                            )
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "✕",
+                    color = Color(0xFF94A3B8),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { onClose() }
+                        .padding(6.dp)
+                )
+            }
+        }
+
+        // Suggestions row if only greeting exists
+        if (messages.size <= 1) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "Suggested Prompts:",
+                    color = Color(0xFF64748B),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    suggestionChips.forEach { chipText ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFF0F172A))
+                                .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(16.dp))
+                                .clickable { sendMessage(chipText) }
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = chipText,
+                                color = Color(0xFF00E5FF),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Chat Message Stream
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(messages, key = { it.id }) { msg ->
+                if (msg.sender == com.simats.factscanai.data.model.ChatSender.USER) {
+                    // User Message (Right-aligned, cyan/blue gradient)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.85f)
+                                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 4.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFF00E5FF), Color(0xFF0284C7))))
+                                .padding(14.dp)
+                        ) {
+                            Text(
+                                text = msg.text,
+                                color = Color(0xFF070A11),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                } else {
+                    // AI Message (Left-aligned, dark glassmorphism card)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Start
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF0284C7).copy(alpha = 0.25f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AiSparkleIcon(modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.92f)
+                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
+                                .background(Color(0xFF0F172A))
+                                .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
+                                .padding(14.dp)
+                        ) {
+                            Column {
+                                // Claim Verification Badge if present
+                                if (msg.isReal != null) {
+                                    val isReal = msg.isReal
+                                    val conf = msg.confidence ?: 90
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (isReal) Color(0xFF065F46).copy(alpha = 0.4f) else Color(0xFF7F1D1D).copy(alpha = 0.4f))
+                                            .border(1.dp, if (isReal) Color(0xFF10B981) else Color(0xFFEF4444), RoundedCornerShape(8.dp))
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = if (isReal) "✅ VERIFIED AUTHENTIC ($conf%)" else "⚠️ UNVERIFIED HOAX ($conf%)",
+                                            color = if (isReal) Color(0xFF34D399) else Color(0xFFF87171),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                }
+
+                                Text(
+                                    text = msg.text,
+                                    color = Color.White,
+                                    fontSize = 14.sp,
+                                    lineHeight = 21.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (isThinking) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Start,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF0284C7).copy(alpha = 0.25f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AiSparkleIcon(modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFF0F172A))
+                                .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(16.dp))
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(14.dp),
+                                    color = Color(0xFF00E5FF),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "FactScan AI is thinking...",
+                                    color = Color(0xFF00E5FF),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom Input Row
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(Color(0xFF0F172A))
+                    .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(26.dp))
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = inputText,
+                    onValueChange = { inputText = it },
+                    placeholder = {
+                        Text(
+                            text = "Ask FactScan AI anything...",
+                            color = Color(0xFF64748B),
+                            fontSize = 14.sp
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White
+                    ),
+                    maxLines = 4
+                )
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (inputText.isNotBlank() && !isThinking)
+                                Brush.horizontalGradient(listOf(Color(0xFF00E5FF), Color(0xFF0284C7)))
+                            else
+                                Brush.linearGradient(listOf(Color(0xFF334155), Color(0xFF334155)))
+                        )
+                        .clickable(enabled = inputText.isNotBlank() && !isThinking) {
+                            sendMessage(inputText)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "➤",
+                        color = if (inputText.isNotBlank() && !isThinking) Color(0xFF070A11) else Color(0xFF64748B),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
     }
 }
 

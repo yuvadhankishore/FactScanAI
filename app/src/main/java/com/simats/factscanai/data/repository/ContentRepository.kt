@@ -29,6 +29,7 @@ interface ContentRepository {
     suspend fun submitFeedback(comment: String, type: String = "OTHER"): Result<FeedbackResponse>
     suspend fun getTrendingClaims(): Result<com.simats.factscanai.data.model.TrendingClaimsResponse>
     suspend fun getPersonalAnalysis(period: String = "week"): Result<com.simats.factscanai.data.model.PersonalAnalysisResponse>
+    suspend fun sendChatMessage(message: String, history: List<com.simats.factscanai.data.model.ChatApiMessage>): Result<com.simats.factscanai.data.model.ChatApiResponse>
 }
 
 class ContentRepositoryImpl(
@@ -89,6 +90,48 @@ class ContentRepositoryImpl(
         safeApiCall { api.getPersonalAnalysis(period) }
     }
 
+    override suspend fun sendChatMessage(
+        message: String,
+        history: List<com.simats.factscanai.data.model.ChatApiMessage>
+    ): Result<com.simats.factscanai.data.model.ChatApiResponse> = withContext(Dispatchers.IO) {
+        val networkResult = safeApiCall {
+            api.sendChatMessage(com.simats.factscanai.data.model.ChatApiRequest(message = message, history = history))
+        }
+        if (networkResult.isSuccess) {
+            networkResult
+        } else {
+            // Conversational offline CoPilot fallback
+            val isGreeting = message.trim().matches(Regex("(?i)^(hi|hello|hey|greetings|good\\s*(morning|afternoon|evening)).*"))
+            if (isGreeting) {
+                Result.success(
+                    com.simats.factscanai.data.model.ChatApiResponse(
+                        success = true,
+                        reply = "Hello! 👋 I'm **FactScan AI**, your intelligent conversational assistant. You can chat with me, ask questions, or verify any breaking news, viral messages, or claims. How can I help you today?",
+                        engine = "offline_copilot_conversational"
+                    )
+                )
+            } else {
+                val offlineDto = com.simats.factscanai.data.local.OfflineFactCheckEngine.evaluateOffline(message, "TEXT_CLAIM")
+                val isReal = offlineDto.isReal
+                val conf = offlineDto.confidence
+                val reply = (if (isReal) "✅ " else "⚠️ ") + "**Analysis Result: " + (if (isReal) "Verified Authentic" else "Unverified / Misleading Hoax") + "** ($conf% confidence)\n\n" +
+                        offlineDto.summary + "\n\n" +
+                        (if (offlineDto.warningSignals.isNotEmpty()) "**Signals Detected:**\n• " + offlineDto.warningSignals.joinToString("\n• ") + "\n\n" else "") +
+                        "**Recommendation:** " + (if (isReal) "Corroborates with official news registers." else "Exercise caution. Confirm with accredited sources before sharing.")
+                Result.success(
+                    com.simats.factscanai.data.model.ChatApiResponse(
+                        success = true,
+                        reply = reply,
+                        isReal = isReal,
+                        confidence = conf,
+                        warningSignals = offlineDto.warningSignals,
+                        engine = "offline_copilot_neural"
+                    )
+                )
+            }
+        }
+    }
+
     private inline fun <T> safeApiCall(apiCall: () -> Response<T>): Result<T> {
         return try {
             val response = apiCall()
@@ -98,7 +141,8 @@ class ContentRepositoryImpl(
                 val errorBody = response.errorBody()?.string()
                 val parsedError = errorBody?.let {
                     try {
-                        JSONObject(it).optString("message", null)
+                        val json = JSONObject(it)
+                        if (json.has("message")) json.getString("message") else null
                     } catch (e: Exception) {
                         null
                     }

@@ -220,3 +220,43 @@ data class ActivityDayDto(
     @SerializedName("heightFraction") val heightFraction: Float = 0.1f
 )
 
+// --- Conversational AI (ChatGPT & Gemini) Models ---
+
+enum class ChatSender {
+    USER,
+    AI
+}
+
+data class ChatMessage(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val sender: ChatSender,
+    val text: String,
+    val timestamp: Long = System.currentTimeMillis(),
+    val isReal: Boolean? = null,
+    val confidence: Int? = null,
+    val warningSignals: List<String> = emptyList(),
+    val isStreaming: Boolean = false
+)
+
+data class ChatApiMessage(
+    @SerializedName("role") val role: String, // "user" or "assistant"
+    @SerializedName("content") val content: String
+)
+
+data class ChatApiRequest(
+    @SerializedName("message") val message: String,
+    @SerializedName("history") val history: List<ChatApiMessage> = emptyList()
+)
+
+data class ChatApiResponse(
+    @SerializedName("success") val success: Boolean = false,
+    @SerializedName("reply") val reply: String? = null,
+    @SerializedName("isReal") val isReal: Boolean? = null,
+    @SerializedName("confidence") val confidence: Int? = null,
+    @JsonAdapter(FlexibleStringListDeserializer::class)
+    @SerializedName("warningSignals") val warningSignals: List<String> = emptyList(),
+    @SerializedName("engine") val engine: String? = null,
+    @SerializedName("message") val message: String? = null
+)
+
+
