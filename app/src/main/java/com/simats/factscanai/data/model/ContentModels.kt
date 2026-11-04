@@ -243,9 +243,23 @@ data class ChatApiMessage(
     @SerializedName("content") val content: String
 )
 
+data class ChatContextDto(
+    @SerializedName("type") val type: String? = null, // "URL", "DOCUMENT", "TEXT"
+    @SerializedName("url") val url: String? = null,
+    @SerializedName("text") val text: String? = null
+)
+
+data class ChatArticleMetaDto(
+    @SerializedName("title") val title: String? = null,
+    @SerializedName("publisher") val publisher: String? = null,
+    @SerializedName("domain") val domain: String? = null,
+    @SerializedName("url") val url: String? = null
+)
+
 data class ChatApiRequest(
     @SerializedName("message") val message: String,
-    @SerializedName("history") val history: List<ChatApiMessage> = emptyList()
+    @SerializedName("history") val history: List<ChatApiMessage> = emptyList(),
+    @SerializedName("context") val context: ChatContextDto? = null
 )
 
 data class ChatApiResponse(
@@ -256,6 +270,7 @@ data class ChatApiResponse(
     @JsonAdapter(FlexibleStringListDeserializer::class)
     @SerializedName("warningSignals") val warningSignals: List<String> = emptyList(),
     @SerializedName("engine") val engine: String? = null,
+    @SerializedName("articleMeta") val articleMeta: ChatArticleMetaDto? = null,
     @SerializedName("message") val message: String? = null
 )
 

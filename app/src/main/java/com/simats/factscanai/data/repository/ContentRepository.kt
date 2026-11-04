@@ -29,7 +29,11 @@ interface ContentRepository {
     suspend fun submitFeedback(comment: String, type: String = "OTHER"): Result<FeedbackResponse>
     suspend fun getTrendingClaims(): Result<com.simats.factscanai.data.model.TrendingClaimsResponse>
     suspend fun getPersonalAnalysis(period: String = "week"): Result<com.simats.factscanai.data.model.PersonalAnalysisResponse>
-    suspend fun sendChatMessage(message: String, history: List<com.simats.factscanai.data.model.ChatApiMessage>): Result<com.simats.factscanai.data.model.ChatApiResponse>
+    suspend fun sendChatMessage(
+        message: String,
+        history: List<com.simats.factscanai.data.model.ChatApiMessage>,
+        context: com.simats.factscanai.data.model.ChatContextDto? = null
+    ): Result<com.simats.factscanai.data.model.ChatApiResponse>
 }
 
 class ContentRepositoryImpl(
@@ -92,10 +96,17 @@ class ContentRepositoryImpl(
 
     override suspend fun sendChatMessage(
         message: String,
-        history: List<com.simats.factscanai.data.model.ChatApiMessage>
+        history: List<com.simats.factscanai.data.model.ChatApiMessage>,
+        context: com.simats.factscanai.data.model.ChatContextDto?
     ): Result<com.simats.factscanai.data.model.ChatApiResponse> = withContext(Dispatchers.IO) {
         val networkResult = safeApiCall {
-            api.sendChatMessage(com.simats.factscanai.data.model.ChatApiRequest(message = message, history = history))
+            api.sendChatMessage(
+                com.simats.factscanai.data.model.ChatApiRequest(
+                    message = message,
+                    history = history,
+                    context = context
+                )
+            )
         }
         if (networkResult.isSuccess) {
             networkResult

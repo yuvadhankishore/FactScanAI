@@ -69,6 +69,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.components.ContextualAiChatView
+import androidx.compose.ui.platform.LocalClipboardManager
 import com.simats.factscanai.ui.components.ScanFrameIcon
 import com.simats.factscanai.ui.components.SparkleIcon
 import kotlinx.coroutines.delay
@@ -87,6 +89,8 @@ fun UploadArticleScreen(
     var extractedSnippet by remember { mutableStateOf("") }
 
     var isAnalyzing by remember { mutableStateOf(false) }
+    var screenMode by remember { mutableStateOf("CHAT") } // "CHAT" or "QUICK"
+    val clipboardManager = LocalClipboardManager.current
 
     // File / Image picker launcher with automatic Google ML Kit OCR for screenshots
     val filePickerLauncher = rememberLauncherForActivityResult(
@@ -217,6 +221,151 @@ fun UploadArticleScreen(
                     )
                 }
             }
+
+            // Mode Switcher: [💬 Chat with Text (Gemini)] | [⚡ Quick Analysis]
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(30.dp))
+                        .background(Color(0xFFE2E8F0))
+                        .padding(3.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(if (screenMode == "CHAT") Color(0xFF2563EB) else Color.Transparent)
+                                .clickable { screenMode = "CHAT" }
+                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                text = "💬 Chat with Text (Gemini)",
+                                color = if (screenMode == "CHAT") Color.White else Color(0xFF475569),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(if (screenMode == "QUICK") Color(0xFF2563EB) else Color.Transparent)
+                                .clickable { screenMode = "QUICK" }
+                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                text = "⚡ Quick Analysis",
+                                color = if (screenMode == "QUICK") Color.White else Color(0xFF475569),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (screenMode == "CHAT") {
+                // Top Controls for Document Upload in Chat Mode
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFFEFF6FF))
+                            .clickable { filePickerLauncher.launch("*/*") }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("📂 Upload Doc", color = Color(0xFF2563EB), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFFEFF6FF))
+                            .clickable {
+                                val permission = Manifest.permission.CAMERA
+                                if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+                                    cameraLauncher.launch(null)
+                                } else {
+                                    cameraPermissionLauncher.launch(permission)
+                                }
+                            }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("📷 Camera OCR", color = Color(0xFF2563EB), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFFEFF6FF))
+                            .clickable {
+                                val text = clipboardManager.getText()?.text ?: ""
+                                if (text.isNotBlank()) {
+                                    extractedSnippet = text
+                                    selectedFileName = "pasted_text_snippet.txt"
+                                    fileSizeInfo = "Clipboard text loaded"
+                                }
+                            }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("📋 Paste Text", color = Color(0xFF2563EB), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                if (!selectedFileName.isNullOrBlank() || extractedSnippet.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF0F172A))
+                            .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("📄", fontSize = 14.sp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "${selectedFileName ?: "Text Snippet"} (${extractedSnippet.length} chars loaded)",
+                                color = Color(0xFF00E5FF),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                ContextualAiChatView(
+                    contextType = "DOCUMENT",
+                    targetText = extractedSnippet,
+                    initialGreeting = "Hello! 📄 I am your **Text & Document Analysis Assistant** powered by Gemini 2.0 & deep learning models.\n\nUpload a file, take a camera photo with OCR, or paste text above, and I will analyze its factual claims, detect misleading hoaxes, and answer your questions!",
+                    suggestionChips = listOf(
+                        "Fact-check this document",
+                        "Summarize key points",
+                        "Find misleading claims",
+                        "Explain in simple words",
+                        "Check source reliability"
+                    ),
+                    modifier = Modifier.height(480.dp)
+                )
+            } else {
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -605,6 +754,7 @@ fun UploadArticleScreen(
             )
 
             Spacer(modifier = Modifier.height(32.dp))
+            }
         }
     }
 }
