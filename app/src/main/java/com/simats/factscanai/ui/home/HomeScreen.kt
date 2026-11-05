@@ -626,7 +626,7 @@ private fun HomeMainContent(
                             .fillMaxWidth()
                             .height(44.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
+                        colors = ButtonDefaults.buttonColors(containerColor = com.simats.factscanai.ui.theme.AppTheme.colors.primary)
                     ) {
                         Text(
                             text = "Proceed to Fact-Check Shared Claim →",
