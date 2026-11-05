@@ -73,11 +73,12 @@ fun CheckUrlScreen(
     var urlInput by remember { mutableStateOf("") }
     var screenMode by remember { mutableStateOf("CHAT") } // "CHAT" or "QUICK"
     val clipboardManager = LocalClipboardManager.current
+    val theme = com.simats.factscanai.ui.theme.AppTheme.colors
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(theme.background)
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
@@ -157,7 +158,7 @@ fun CheckUrlScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(if (screenMode == "CHAT") Color(0xFF2563EB) else Color.Transparent)
+                                .background(if (screenMode == "CHAT") theme.primary else Color.Transparent)
                                 .clickable { screenMode = "CHAT" }
                                 .padding(horizontal = 14.dp, vertical = 7.dp)
                         ) {
@@ -172,7 +173,7 @@ fun CheckUrlScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(if (screenMode == "QUICK") Color(0xFF2563EB) else Color.Transparent)
+                                .background(if (screenMode == "QUICK") theme.primary else Color.Transparent)
                                 .clickable { screenMode = "QUICK" }
                                 .padding(horizontal = 14.dp, vertical = 7.dp)
                         ) {
@@ -204,7 +205,7 @@ fun CheckUrlScreen(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color.White,
                             unfocusedContainerColor = Color.White,
-                            focusedBorderColor = Color(0xFF2563EB),
+                            focusedBorderColor = theme.primary,
                             unfocusedBorderColor = Color(0xFFCBD5E1)
                         ),
                         singleLine = true
@@ -220,7 +221,7 @@ fun CheckUrlScreen(
                             }
                             .padding(horizontal = 12.dp, vertical = 14.dp)
                     ) {
-                        Text(text = "Paste", color = Color(0xFF2563EB), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "Paste", color = theme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -308,7 +309,7 @@ fun CheckUrlScreen(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color.White,
                             unfocusedContainerColor = Color.White,
-                            focusedBorderColor = Color(0xFF2563EB),
+                            focusedBorderColor = theme.primary,
                             unfocusedBorderColor = Color(0xFFE2E8F0)
                         ),
                         singleLine = true
@@ -342,7 +343,7 @@ fun CheckUrlScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Paste URL",
-                                color = Color(0xFF2563EB),
+                                color = theme.primary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -392,14 +393,14 @@ fun CheckUrlScreen(
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 CircularProgressIndicator(
-                                    color = Color(0xFF2563EB),
+                                    color = theme.primary,
                                     modifier = Modifier.size(20.dp),
                                     strokeWidth = 2.5.dp
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = "Analyzing URL with FactScan AI engine...",
-                                    color = Color(0xFF2563EB),
+                                    color = theme.primary,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -410,7 +411,7 @@ fun CheckUrlScreen(
                                     .fillMaxWidth()
                                     .height(6.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF2563EB))
+                                    .background(theme.primary)
                             )
                         }
                     } else {
@@ -427,7 +428,7 @@ fun CheckUrlScreen(
                                 .height(54.dp),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF2563EB)
+                                containerColor = theme.primary
                             )
                         ) {
                             Row(
@@ -458,7 +459,7 @@ fun CheckUrlScreen(
                         Column(modifier = Modifier.padding(20.dp)) {
                             Text(
                                 text = "WHAT WE CHECK",
-                                color = Color(0xFF2563EB),
+                                color = theme.primary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp
@@ -516,7 +517,7 @@ fun CheckUrlScreen(
 private fun ClipboardIcon() {
     Canvas(modifier = Modifier.size(14.dp)) {
         drawRoundRect(
-            color = Color(0xFF2563EB),
+            color = theme.primary,
             topLeft = Offset(2.dp.toPx(), 2.dp.toPx()),
             size = Size(size.width - 4.dp.toPx(), size.height - 4.dp.toPx()),
             cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
