@@ -233,36 +233,6 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .pointerInput(selectedTab) {
-                    awaitEachGesture {
-                        awaitFirstDown(pass = PointerEventPass.Initial)
-                        var accumulatedDragX = 0f
-                        var isHandled = false
-
-                        while (true) {
-                            val event = awaitPointerEvent(pass = PointerEventPass.Initial)
-                            val change = event.changes.firstOrNull() ?: break
-                            if (!change.pressed) break
-
-                            val dragAmountX = change.position.x - change.previousPosition.x
-                            val dragAmountY = change.position.y - change.previousPosition.y
-
-                            if (abs(dragAmountX) > abs(dragAmountY) * 1.2f) {
-                                accumulatedDragX += dragAmountX
-
-                                if (accumulatedDragX < -80f && !isHandled) {
-                                    isHandled = true
-                                    swipeToNextTab()
-                                    break
-                                } else if (accumulatedDragX > 80f && !isHandled) {
-                                    isHandled = true
-                                    swipeToPrevTab()
-                                    break
-                                }
-                            }
-                        }
-                    }
-                }
         ) {
             Crossfade(
                 targetState = selectedTab,
@@ -1058,9 +1028,9 @@ private fun HomeMainContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            val totalAnalyzed = recentList.size
-            val realCount = recentList.count { it.isReal }
-            val fakeCount = recentList.count { !it.isReal }
+            val totalAnalyzed = remember(recentList) { recentList.size }
+            val realCount = remember(recentList) { recentList.count { it.isReal } }
+            val fakeCount = remember(recentList) { recentList.count { !it.isReal } }
 
             ActivityStatCard(
                 value = totalAnalyzed.toString(),
@@ -1166,7 +1136,7 @@ private fun HomeMainContent(
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                recentList.forEach { item ->
+                recentList.take(6).forEach { item ->
                     RecentAnalysisCard(item = item, onClick = { onItemClick(item) })
                 }
             }

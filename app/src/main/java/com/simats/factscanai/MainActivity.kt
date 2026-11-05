@@ -149,14 +149,17 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    // Swipe-Right Gesture Handler via Initial Pass (Unblockable by child scroll views)
+                    // Edge Swipe-Right Gesture Handler (Restricted to edge to avoid interfering with child scrolls)
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .pointerInput(screenBackstack.size) {
                                 if (screenBackstack.size > 1) {
+                                    val edgeThresholdPx = 40f * density
                                     awaitEachGesture {
-                                        awaitFirstDown(pass = PointerEventPass.Initial)
+                                        val down = awaitFirstDown(pass = PointerEventPass.Initial)
+                                        // Ignore touches not originating from the left edge
+                                        if (down.position.x > edgeThresholdPx) return@awaitEachGesture
                                         var accumulatedDragX = 0f
                                         var isHandled = false
 
@@ -172,6 +175,7 @@ class MainActivity : ComponentActivity() {
                                                 accumulatedDragX += dragAmountX
                                                 if (accumulatedDragX > 75f && !isHandled) {
                                                     isHandled = true
+                                                    change.consume()
                                                     navigateBack()
                                                     break
                                                 }
