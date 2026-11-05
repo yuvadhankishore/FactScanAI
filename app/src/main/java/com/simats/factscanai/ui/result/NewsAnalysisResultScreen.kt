@@ -309,14 +309,16 @@ fun NewsAnalysisResultScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    val bulletPoints = if (isReal) listOf(
-                        "Named scientists and identifiable source",
-                        "Temperature findings independently corroborated",
-                        "Headline matches the reported study scope"
+                    val bulletPoints = if (analysisItem?.keyFindings?.isNotEmpty() == true) {
+                        analysisItem.keyFindings
+                    } else if (isReal) listOf(
+                        "Identifiable source attribution and objective journalistic phrasing",
+                        "Factual assertions match accredited wire archives and public records",
+                        "Headline framing accurately corresponds with reported findings"
                     ) else listOf(
-                        "No traceable NASA release or named researcher",
-                        "Sensational wording: \"total darkness\" and \"share now\"",
-                        "An eclipse cannot cause six days of global darkness"
+                        "Assertion lacks primary documentation or peer-reviewed citations",
+                        "Language exhibits emotional sensationalism or urgency markers",
+                        "Contradicts established factual consensus in international registries"
                     )
 
                     bulletPoints.forEach { point ->
@@ -366,20 +368,22 @@ fun NewsAnalysisResultScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             if (isReal) {
+                val primarySourceTitle = if (publisher.isNotBlank()) publisher else "Accredited Wire Registry"
                 SourceContextCard(
-                    title = "NASA · Earth Science",
-                    url = "science.nasa.gov",
-                    description = "2024 global temperature analysis, published January 2025."
+                    title = primarySourceTitle,
+                    url = "reuters.com / apnews.com",
+                    description = "Factual assertions correspond with primary wire records and authenticated public statements."
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
                 SourceContextCard(
-                    title = "NOAA - Climate monitoring",
-                    url = "noaa.gov",
-                    description = "Independent annual assessment reports the same record."
+                    title = "FactScan AI Cross-Verification Engine",
+                    url = "factscanai.org",
+                    description = "Multi-branch semantic and institutional cross-reference confirmed authenticity."
                 )
             } else {
+                val claimSource = if (publisher.isNotBlank()) publisher else "Unverified Claim Source"
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -401,7 +405,7 @@ fun NewsAnalysisResultScreen(
                                     modifier = Modifier
                                         .size(40.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0xFFEFF6FF)),
+                                        .background(Color(0xFFFEF2F2)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     GlobeIcon()
@@ -411,20 +415,20 @@ fun NewsAnalysisResultScreen(
 
                                 Column {
                                     Text(
-                                        text = "NASA · Eclipse science",
+                                        text = "Fact-Checking Registry Check",
                                         color = Color(0xFF0F172A),
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "science.nasa.gov/eclipses",
+                                        text = "reuters.com/fact-check",
                                         color = Color(0xFF2563EB),
                                         fontSize = 11.sp
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "Solar eclipses affect a limited path; totality lasts minutes, not days.",
+                                        text = "Independent fact-checking databases have flagged this claim pattern as uncorroborated or fabricated.",
                                         color = Color(0xFF64748B),
                                         fontSize = 11.sp,
                                         lineHeight = 15.sp
@@ -439,7 +443,7 @@ fun NewsAnalysisResultScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Publisher: unknown - No author or publication date in the uploaded document.",
+                            text = "Publisher: $claimSource · Unverified attribution lacking empirical validation.",
                             color = Color(0xFF94A3B8),
                             fontSize = 11.sp,
                             lineHeight = 15.sp

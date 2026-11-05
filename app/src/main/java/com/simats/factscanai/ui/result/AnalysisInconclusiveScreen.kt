@@ -48,10 +48,10 @@ fun AnalysisInconclusiveScreen(
     onVerifyManually: () -> Unit = {},
     onAnalyzeAgain: () -> Unit = {}
 ) {
-    val headline = analysisItem?.headline ?: "City plans free public transit next summer"
-    val publisher = analysisItem?.publisher ?: "Neighborhood Notes · local blog"
-    val timestamp = analysisItem?.timestamp ?: "today, 8:58 AM"
-    val confidence = 52
+    val headline = analysisItem?.headline?.ifBlank { null } ?: "Submitted Content Analysis"
+    val publisher = analysisItem?.publisher?.ifBlank { null } ?: "Analysis Target"
+    val timestamp = analysisItem?.timestamp?.ifBlank { null } ?: "Just now"
+    val confidence = analysisItem?.confidence ?: 52
 
     Box(
         modifier = Modifier

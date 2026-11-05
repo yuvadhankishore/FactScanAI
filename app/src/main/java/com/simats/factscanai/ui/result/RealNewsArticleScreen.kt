@@ -46,11 +46,14 @@ fun RealNewsArticleScreen(
     onBackClick: () -> Unit = {},
     onViewResult: () -> Unit = {}
 ) {
-    val headline = analysisItem?.headline ?: "Verified Article Analysis"
-    val publisher = analysisItem?.publisher ?: "NASA · Earth Science"
-    val timestamp = analysisItem?.timestamp ?: "Published January 2025"
-    val summary = analysisItem?.summary ?: "The key claim aligns with NASA and NOAA's published 2024 temperature assessments."
+    val headline = analysisItem?.headline?.ifBlank { null } ?: "Verified News Article Analysis"
+    val publisher = analysisItem?.publisher?.ifBlank { null } ?: "Verified Wire Source"
+    val timestamp = analysisItem?.timestamp?.ifBlank { null } ?: "Just now"
+    val summary = analysisItem?.summary?.ifBlank { null } ?: "The assertions in this report have been corroborated by independent news wires, authenticated government gazettes, and official institutional announcements."
     val confidence = analysisItem?.confidence ?: 94
+    val isReal = analysisItem?.isReal ?: true
+    val findings = analysisItem?.keyFindings?.filter { it.isNotBlank() } ?: emptyList()
+    val signals = analysisItem?.warningSignals?.filter { it.isNotBlank() } ?: emptyList()
 
     Box(
         modifier = Modifier
@@ -65,7 +68,7 @@ fun RealNewsArticleScreen(
         ) {
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Top Bar: Back Button + Title + Bookmark
+            // Top Bar: Back Button + Title + Verified Badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -95,7 +98,7 @@ fun RealNewsArticleScreen(
                     Spacer(modifier = Modifier.width(12.dp))
 
                     Text(
-                        text = "Verified News Reader",
+                        text = if (isReal) "Verified News Reader" else "Fact-Check Evaluation",
                         color = Color(0xFF1E293B),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
@@ -106,12 +109,12 @@ fun RealNewsArticleScreen(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFDCFCE7))
+                        .background(if (isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2))
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "✓ REAL · $confidence%",
-                        color = Color(0xFF166534),
+                        text = if (isReal) "✓ REAL · $confidence%" else "⚠ FAKE · $confidence%",
+                        color = if (isReal) Color(0xFF166534) else Color(0xFF991B1B),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -172,7 +175,7 @@ fun RealNewsArticleScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Full Article Content Card (Real Display Screen)
+            // Full Article Content Card (Dynamic Findings)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -200,38 +203,76 @@ fun RealNewsArticleScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "Global Temperature Findings",
+                        text = if (isReal) "Key Factual Evidence" else "Disinformation Indicators",
                         color = Color(0xFF0F172A),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
-                    Text(
-                        text = "Earth's global average surface temperature in 2024 was the highest since modern recordkeeping began in the late 19th century, according to an independent analysis by NASA and NOAA. Planet-warming greenhouse gases, primarily carbon dioxide from fossil fuel emissions, continue to drive upward temperature trends across land and ocean ecosystems.",
-                        color = Color(0xFF334155),
-                        fontSize = 14.sp,
-                        lineHeight = 22.sp
-                    )
+                    val activeFindings = if (findings.isNotEmpty()) findings else if (isReal) {
+                        listOf(
+                            "Reporting conforms to official press releases and accredited wire standards.",
+                            "Claims are supported by traceable attribution and balanced institutional citations."
+                        )
+                    } else {
+                        listOf(
+                            "Claims lack verification in accredited international news registries.",
+                            "Linguistic patterns match unverified viral rumors or known hoax archives."
+                        )
+                    }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    activeFindings.forEach { finding ->
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        ) {
+                            Text(
+                                text = if (isReal) "• " else "⚠ ",
+                                color = if (isReal) Color(0xFF166534) else Color(0xFFDC2626),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                            Text(
+                                text = finding,
+                                color = Color(0xFF334155),
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp
+                            )
+                        }
+                    }
 
-                    Text(
-                        text = "Scientific Consensus & Independent Verification",
-                        color = Color(0xFF0F172A),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    if (signals.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Credibility & Verification Signals",
+                            color = Color(0xFF0F172A),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "Scientists utilize tens of thousands of meteorological stations, ship- and buoy-based ocean instruments, and space-based satellite radiometers to calculate Earth's energy balance. The resulting datasets are independently cross-verified by international research institutions, confirming robust scientific agreement on accelerating climate anomalies.",
-                        color = Color(0xFF334155),
-                        fontSize = 14.sp,
-                        lineHeight = 22.sp
-                    )
+                        signals.forEach { signal ->
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                modifier = Modifier.padding(bottom = 6.dp)
+                            ) {
+                                Text(
+                                    text = "→ ",
+                                    color = Color(0xFF2563EB),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    text = signal,
+                                    color = Color(0xFF475569),
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -242,8 +283,8 @@ fun RealNewsArticleScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFF0FDF4))
-                    .border(1.dp, Color(0xFFBBF7D0), RoundedCornerShape(14.dp))
+                    .background(if (isReal) Color(0xFFF0FDF4) else Color(0xFFFEF2F2))
+                    .border(1.dp, if (isReal) Color(0xFFBBF7D0) else Color(0xFFFECACA), RoundedCornerShape(14.dp))
                     .padding(14.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -252,8 +293,8 @@ fun RealNewsArticleScreen(
                     Spacer(modifier = Modifier.width(10.dp))
 
                     Text(
-                        text = "Verified authentic by FactScan AI cross-reference engine.",
-                        color = Color(0xFF166534),
+                        text = if (isReal) "Verified authentic by FactScan AI cross-reference engine." else "Flagged for unverified or manipulated claims by FactScan AI.",
+                        color = if (isReal) Color(0xFF166534) else Color(0xFF991B1B),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )

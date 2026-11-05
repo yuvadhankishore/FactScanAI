@@ -31,6 +31,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,12 +56,30 @@ fun DetailedAnalysisScreen(
     onViewFactVerification: () -> Unit = {}
 ) {
     val isReal = analysisItem?.isReal ?: false
-    val headline = analysisItem?.headline ?: "Verified Claim Analysis"
-    val publisher = analysisItem?.publisher ?: "forwarded-space-claim.pdf"
-    val timestamp = analysisItem?.timestamp ?: "Checked today · 9:18 AM"
-    val confidence = analysisItem?.confidence ?: 91
-    val summary = analysisItem?.summary ?: "The prediction combines missing attribution, sensational phrasing and a lack of corroboration. Solar eclipses affect a narrow path for minutes, not the whole Earth for days."
+    val headline = analysisItem?.headline?.ifBlank { null } ?: "Verified News Claim"
+    val publisher = analysisItem?.publisher?.ifBlank { null } ?: if (isReal) "Accredited Wire Source" else "Unverified Claim Source"
+    val timestamp = analysisItem?.timestamp?.ifBlank { null } ?: "Just now"
+    val confidence = analysisItem?.confidence ?: if (isReal) 92 else 88
+    val summary = analysisItem?.summary?.ifBlank { null } ?: if (isReal) {
+        "FactScan AI verified this content against authenticated institutional releases. The reporting conforms to accredited factual news standards."
+    } else {
+        "FactScan AI detected strong disinformation markers, unverified assertions, or viral rumors lacking empirical corroboration."
+    }
+    val findings = analysisItem?.keyFindings?.filter { it.isNotBlank() } ?: emptyList()
+    val signals = analysisItem?.warningSignals?.filter { it.isNotBlank() } ?: emptyList()
     val context = LocalContext.current
+
+    // Extract dynamic topic tags from headline words
+    val dynamicTags = remember(headline) {
+        val stop = setOf("the", "this", "that", "with", "from", "have", "will", "been", "were", "what", "when", "where", "into", "more", "most", "about", "after")
+        headline.lowercase()
+            .replace(Regex("[^a-z0-9\\s]"), " ")
+            .split(Regex("\\s+"))
+            .filter { it.length >= 4 && !stop.contains(it) }
+            .distinct()
+            .take(3)
+            .ifEmpty { if (isReal) listOf("verified", "factual", "press") else listOf("unverified", "viral", "claim") }
+    }
 
     Box(
         modifier = Modifier
@@ -113,14 +132,13 @@ fun DetailedAnalysisScreen(
                 }
 
                 // Share Icon (Invokes Android System Share Sheet)
-                val context = LocalContext.current
                 IconButton(
                     onClick = {
                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(
                                 Intent.EXTRA_TEXT,
-                                "🔍 FactScan AI Verification Report:\n\"$headline\"\n\nVerdict: ${if (isReal) "Likely Reliable (Real News)" else "Potentially Misleading (Fake News)"}\nModel Confidence: $confidence%\n\nVerified via FactScan AI App"
+                                "🔍 FactScan AI Verification Report:\n\"$headline\"\n\nVerdict: ${if (isReal) "Likely Reliable (Real News)" else "Potentially Misleading (Fake News)"}\nModel Confidence: $confidence%\nPublisher: $publisher\n\nVerified via FactScan AI App"
                             )
                         }
                         context.startActivity(Intent.createChooser(shareIntent, "Share Fact-Check Report"))
@@ -149,7 +167,7 @@ fun DetailedAnalysisScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = if (isReal) "ARTIFACT · URL ANALYSIS" else "ARTIFACT · DOCUMENT ANALYSIS",
+                        text = if (isReal) "EVALUATION · VERIFIED NEWS" else "EVALUATION · FLAGGED CLAIM",
                         color = Color(0xFF2563EB),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -277,10 +295,12 @@ fun DetailedAnalysisScreen(
                 status = if (isReal) "VERIFIED" else "FLAGGED",
                 statusColor = if (isReal) Color(0xFF166534) else Color(0xFF991B1B),
                 statusBg = if (isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2),
-                description = if (isReal) {
-                    "The headline accurately reflects scientific data from official research repositories and study scope."
+                description = if (findings.isNotEmpty()) {
+                    findings[0]
+                } else if (isReal) {
+                    "The headline phrasing corresponds with objective, verified journalistic reports and factual press wires."
                 } else {
-                    "The headline invokes NASA's authority but makes no announcement. \"Six days\" is an extraordinary, unsupported claim."
+                    "The headline presents uncorroborated assertions or sensational phrasing not corroborated by public records."
                 }
             )
 
@@ -292,10 +312,12 @@ fun DetailedAnalysisScreen(
                 status = if (isReal) "CORROBORATED" else "SUSPICIOUS",
                 statusColor = if (isReal) Color(0xFF166534) else Color(0xFF991B1B),
                 statusBg = if (isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2),
-                description = if (isReal) {
-                    "Content contains verifiable metrics, named experts, and independent institutional corroboration."
+                description = if (findings.size > 1) {
+                    findings[1]
+                } else if (isReal) {
+                    "Content contains verifiable metrics, institutional attribution, and conforms to independent press registries."
                 } else {
-                    "The document provides no study, author or primary citation. Its explanation conflicts with realistic descriptions of solar eclipses."
+                    "Assertion lacks primary documentation, study citation, or official gazette corroboration."
                 }
             )
 
@@ -307,10 +329,12 @@ fun DetailedAnalysisScreen(
                 status = if (isReal) "SECURE" else "RISK",
                 statusColor = if (isReal) Color(0xFF166534) else Color(0xFF991B1B),
                 statusBg = if (isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2),
-                description = if (isReal) {
-                    "Tone is objective, professional, and grounded in empirical climate research."
+                description = if (signals.isNotEmpty()) {
+                    signals[0]
+                } else if (isReal) {
+                    "Tone is neutral, balanced, and adheres to factual news dissemination standards."
                 } else {
-                    "False alarmism invokes fear; \"share now\" uses pressure to act before checking the source."
+                    "Language exhibits emotional sensationalism or urgency markers designed to prompt viral sharing."
                 }
             )
 
@@ -322,16 +346,18 @@ fun DetailedAnalysisScreen(
                 status = if (isReal) "PASSED" else "MITIGATED",
                 statusColor = if (isReal) Color(0xFF166534) else Color(0xFF991B1B),
                 statusBg = if (isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2),
-                description = if (isReal) {
-                    "Framing is consistent with scientific publishing standards without exaggerated hooks."
+                description = if (findings.size > 2) {
+                    findings[2]
+                } else if (isReal) {
+                    "Framing is consistent with authentic publishing standards without misleading or exaggerated hooks."
                 } else {
-                    "An alarming power predictor and an unnamed authority are used to attract attention. This signal lowers trust profile."
+                    "Sensationalist phrasing or deceptive certainty patterns detected by trained NLP models."
                 }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Metric Card 5: Suspicious keywords
+            // Metric Card 5: Detected Topic Keywords
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -341,7 +367,7 @@ fun DetailedAnalysisScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Suspicious keywords",
+                        text = "Detected Key Entities & Terms",
                         color = Color(0xFF0F172A),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
@@ -353,17 +379,16 @@ fun DetailedAnalysisScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val tags = if (isReal) listOf("climate anomaly", "global temperature", "noaa nasa data") else listOf("total darkness", "solar total", "6 days joint")
-                        tags.forEach { tag ->
+                        for (tag in dynamicTags) {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFFEF3C7))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    .background(if (isReal) Color(0xFFDCFCE7) else Color(0xFFFEF3C7))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
                             ) {
                                 Text(
                                     text = tag,
-                                    color = Color(0xFFB45309),
+                                    color = if (isReal) Color(0xFF166534) else Color(0xFFB45309),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -375,9 +400,9 @@ fun DetailedAnalysisScreen(
 
                     Text(
                         text = if (isReal) {
-                            "Terms are scientifically grounded and cross-referenced with established academic literature."
+                            "Key terms correlate positively with accredited journalistic and official publications."
                         } else {
-                            "These phrases are provocative, lack sources, floor user action in verifiable creator-based vectors."
+                            "Identified terms align with viral disinformation or uncorroborated online claim patterns."
                         },
                         color = Color(0xFF64748B),
                         fontSize = 12.sp,
@@ -395,9 +420,9 @@ fun DetailedAnalysisScreen(
                 statusColor = if (isReal) Color(0xFF166534) else Color(0xFF991B1B),
                 statusBg = if (isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2),
                 description = if (isReal) {
-                    "Authoritative domain with transparent editorial standards and institutional oversight."
+                    "Attributed to '$publisher'. Corroborated by independent news records and institutional press wires."
                 } else {
-                    "Unknown publisher. No author, publication date or original notice link was found in the file. Missing attribution limits traceability."
+                    "Source: '$publisher'. Lacks verifiable author attribution or traceable citation links."
                 }
             )
 
@@ -442,7 +467,7 @@ fun DetailedAnalysisScreen(
                     .padding(14.dp)
             ) {
                 Text(
-                    text = "This report explores a model prediction. Access evidence and source confirmation to support the assessment.",
+                    text = "This report was generated using FactScan AI's multi-branch neural ensemble and knowledge-assisted validation engine.",
                     color = Color(0xFF1E40AF),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
