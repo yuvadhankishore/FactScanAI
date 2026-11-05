@@ -120,6 +120,15 @@ class SessionManager(context: Context) {
         return prefs.getString("theme_name", "Cyber Cyan") ?: "Cyber Cyan"
     }
 
+    fun saveThemeMode(mode: com.simats.factscanai.ui.theme.ThemeMode) {
+        prefs.edit().putString("theme_mode", mode.name).apply()
+    }
+
+    fun getThemeMode(): com.simats.factscanai.ui.theme.ThemeMode {
+        val saved = prefs.getString("theme_mode", com.simats.factscanai.ui.theme.ThemeMode.SYSTEM.name)
+        return com.simats.factscanai.ui.theme.ThemeMode.fromString(saved)
+    }
+
     fun clearSession() {
         prefs.edit().clear().apply()
         RetrofitClient.setUserId(null)
