@@ -80,5 +80,47 @@ val AppThemePalettes = listOf(
         secondary = Color(0xFFE11D48),
         glow = Color(0xFFFB7185),
         gradient = listOf(Color(0xFFF43F5E), Color(0xFFBE123C))
+    ),
+    AppThemeColor(
+        name = "Midnight Sapphire",
+        hex = "#38BDF8",
+        primary = Color(0xFF38BDF8),
+        secondary = Color(0xFF0369A1),
+        glow = Color(0xFF7DD3FC),
+        gradient = listOf(Color(0xFF38BDF8), Color(0xFF0284C7))
+    ),
+    AppThemeColor(
+        name = "Mint Obsidian",
+        hex = "#14B8A6",
+        primary = Color(0xFF14B8A6),
+        secondary = Color(0xFF0F766E),
+        glow = Color(0xFF5EEAD4),
+        gradient = listOf(Color(0xFF2DD4BF), Color(0xFF0D9488))
+    ),
+    AppThemeColor(
+        name = "Golden Mirage",
+        hex = "#EAB308",
+        primary = Color(0xFFEAB308),
+        secondary = Color(0xFFA16207),
+        glow = Color(0xFFFDE047),
+        gradient = listOf(Color(0xFFFACC15), Color(0xFFCA8A04))
+    ),
+    AppThemeColor(
+        name = "Solar Flare",
+        hex = "#FF6B00",
+        primary = Color(0xFFFF6B00),
+        secondary = Color(0xFFC2410C),
+        glow = Color(0xFFFB923C),
+        gradient = listOf(Color(0xFFFF7A00), Color(0xFFEA580C))
     )
 )
+
+fun getAppThemeColorByName(name: String?): AppThemeColor {
+    return AppThemePalettes.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        ?: AppThemePalettes.first()
+}
+
+fun getAppThemeColorByHex(hex: String?): AppThemeColor {
+    return AppThemePalettes.firstOrNull { it.hex.equals(hex, ignoreCase = true) }
+        ?: AppThemePalettes.first()
+}
