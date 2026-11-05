@@ -156,10 +156,12 @@ fun GenuineAppsScreen(
                 (searchQuery.isBlank() || app.title.contains(searchQuery, ignoreCase = true) || app.publisher.contains(searchQuery, ignoreCase = true))
     }
 
+    val theme = com.simats.factscanai.ui.theme.AppTheme.colors
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(theme.background)
     ) {
         Column(
             modifier = Modifier
@@ -291,7 +293,7 @@ fun GenuineAppsScreen(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.White,
                     unfocusedContainerColor = Color.White,
-                    focusedBorderColor = Color(0xFF2563EB),
+                    focusedBorderColor = theme.primary,
                     unfocusedBorderColor = Color(0xFFE2E8F0)
                 )
             )
@@ -308,8 +310,8 @@ fun GenuineAppsScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSelected) Color(0xFF2563EB) else Color.White)
-                            .border(1.dp, if (isSelected) Color(0xFF2563EB) else Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+                            .background(if (isSelected) theme.primary else Color.White)
+                            .border(1.dp, if (isSelected) theme.primary else Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
                             .clickable { selectedCategory = category }
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
@@ -449,7 +451,7 @@ private fun GenuineAppCard(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 app.safetySignals.forEach { signal ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "✓", color = Color(0xFF2563EB), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "✓", color = theme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(text = signal, color = Color(0xFF64748B), fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
@@ -464,7 +466,7 @@ private fun GenuineAppCard(
                     .fillMaxWidth()
                     .height(42.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
+                colors = ButtonDefaults.buttonColors(containerColor = theme.primary)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
