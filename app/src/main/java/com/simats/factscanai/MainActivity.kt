@@ -107,7 +107,7 @@ class MainActivity : ComponentActivity() {
             FactScanAITheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = SplashBackground
+                    color = com.simats.factscanai.ui.theme.AppTheme.colors.background
                 ) {
                     val sessionManager = remember { SessionManager(this@MainActivity) }
                     val initialScreen = if (sessionManager.isLoggedIn()) AppScreen.HOME else AppScreen.SPLASH
