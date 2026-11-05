@@ -2771,6 +2771,7 @@ private fun HistoryTabContent(
 
 @Composable
 private fun InsightsTabContent() {
+    val theme = com.simats.factscanai.ui.theme.AppTheme.colors
     val coroutineScope = rememberCoroutineScope()
     val contentRepository = remember { com.simats.factscanai.data.repository.ContentRepositoryImpl() }
     var activityPeriod by remember { mutableStateOf("week") }
