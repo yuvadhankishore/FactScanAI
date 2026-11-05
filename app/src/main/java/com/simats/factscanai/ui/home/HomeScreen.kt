@@ -3777,187 +3777,39 @@ private fun ProfileTabContent(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-        ) {
-            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                ProfileMenuItem(
-                    title = "Account settings",
-                    subtitle = accountType,
-                    trailingText = "Assess & Manage",
-                    onClick = {
-                        showAccountSheet = true
-                    }
-                )
-                ProfileToggleItem(
-                    title = "Strict Verification Mode",
-                    subtitle = "Enforces rigorous cross-referencing on all claims",
-                    isChecked = strictModeEnabled,
-                    activeAccentColor = activeAccentColor,
-                    onCheckedChange = {
-                        strictModeEnabled = it
-                        statusMessage = if (it) "Strict Verification Mode Enabled" else "Standard Verification Mode"
-                    }
-                )
-                ProfileToggleItem(
-                    title = "Auto-Save History",
-                    subtitle = "Automatically save verified articles to local storage",
-                    isChecked = autoSaveEnabled,
-                    activeAccentColor = activeAccentColor,
-                    onCheckedChange = {
-                        autoSaveEnabled = it
-                        statusMessage = if (it) "Auto-Save History Enabled" else "Auto-Save Disabled"
-                    }
-                )
-                ProfileToggleItem(
-                    title = "Notification settings",
-                    subtitle = "Alerts for breaking fake news and updates",
-                    isChecked = notificationsEnabled,
-                    activeAccentColor = activeAccentColor,
-                    onCheckedChange = { enable ->
-                        if (enable) {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !NotificationHelper.hasNotificationPermission(context)) {
-                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                notificationsEnabled = true
-                                sessionManager?.setNotificationsEnabled(true)
-                                NotificationHelper.sendTestNotification(context)
-                                statusMessage = "Notifications Active! Test alert sent."
-                            }
-                        } else {
-                            notificationsEnabled = false
-                            sessionManager?.setNotificationsEnabled(false)
-                            statusMessage = "Notifications Muted"
-                        }
-                    }
-                )
-                ProfileMenuItem(
-                    title = "Language",
-                    subtitle = null,
-                    trailingText = selectedLanguage,
-                    onClick = {
-                        selectedLanguage = if (selectedLanguage == "English") "Español" else if (selectedLanguage == "Español") "Français" else "English"
-                        statusMessage = "Language set to $selectedLanguage"
-                    }
-                )
-                ProfileMenuItem(
-                    title = "Your Insights",
-                    subtitle = "View checking activity graphs",
-                    trailingText = "→",
-                    onClick = onInsightsClick
-                )
+        // Comprehensive Theme Customization Suite
+        val themeController = com.simats.factscanai.ui.theme.AppTheme.controller
+        var activeThemeMode by remember { mutableStateOf(themeController.currentMode) }
+        var currentPalette by remember { mutableStateOf(themeController.currentPalette) }
+
+        com.simats.factscanai.ui.components.ThemeModeSelector(
+            selectedMode = activeThemeMode,
+            onModeSelected = { mode ->
+                activeThemeMode = mode
+                themeController.setMode(mode)
+                sessionManager?.saveThemeMode(mode)
+                statusMessage = "Display mode updated to ${mode.title}"
             }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Section: THEME ACCENT COLOR PREFERENCES
-        Text(
-            text = "THEME & ACCENT COLOR PREFERENCES",
-            color = activeAccentColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "🎨", fontSize = 16.sp)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "App Accent Theme Color",
-                            color = Color(0xFF0F172A),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(activeAccentColor.copy(alpha = 0.15f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = selectedThemeName,
-                            color = activeAccentColor,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = "Select your preferred accent color for FactScan AI controls & highlights.",
-                    color = Color(0xFF64748B),
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Color Swatches Row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val themeColorOptions = listOf(
-                        Pair("Electric Blue", Color(0xFF2563EB)),
-                        Pair("Emerald Green", Color(0xFF10B981)),
-                        Pair("Royal Purple", Color(0xFF8B5CF6)),
-                        Pair("Amber Orange", Color(0xFFF59E0B)),
-                        Pair("Neon Cyan", Color(0xFF06B6D4)),
-                        Pair("Crimson Red", Color(0xFFEF4444))
-                    )
-
-                    themeColorOptions.forEach { (name, color) ->
-                        val isSelected = selectedThemeName == name
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(color)
-                                .border(
-                                    width = if (isSelected) 3.dp else 0.dp,
-                                    color = if (isSelected) Color(0xFF0F172A) else Color.Transparent,
-                                    shape = CircleShape
-                                )
-                                .clickable {
-                                    selectedThemeName = name
-                                    activeAccentColor = color
-                                    statusMessage = "Theme Accent Color set to $name"
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isSelected) {
-                                Text(text = "✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
-                            }
-                        }
-                    }
-                }
+        com.simats.factscanai.ui.components.ThemePaletteGrid(
+            selectedPalette = currentPalette,
+            onPaletteSelected = { palette ->
+                currentPalette = palette
+                selectedThemeName = palette.name
+                activeAccentColor = palette.primary
+                themeController.setPalette(palette)
+                sessionManager?.saveThemeName(palette.name)
+                sessionManager?.saveAccentColor(palette.hex)
+                statusMessage = "Theme accent set to ${palette.name}"
             }
-        }
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        com.simats.factscanai.ui.components.ThemePreviewCard()
 
         Spacer(modifier = Modifier.height(24.dp))
 
