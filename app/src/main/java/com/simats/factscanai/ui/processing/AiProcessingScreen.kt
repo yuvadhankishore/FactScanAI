@@ -101,10 +101,12 @@ fun AiProcessingScreen(
         onProcessingFinished(resultItem)
     }
 
+    val theme = com.simats.factscanai.ui.theme.AppTheme.colors
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(theme.background)
     ) {
         Column(
             modifier = Modifier
@@ -197,7 +199,7 @@ fun AiProcessingScreen(
             ) {
                 Text(
                     text = "${animatedProgress.toInt()}% complete",
-                    color = Color(0xFF2563EB),
+                    color = theme.primary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -224,7 +226,7 @@ fun AiProcessingScreen(
                         .fillMaxWidth(animatedProgress / 100f)
                         .height(6.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF2563EB))
+                        .background(theme.primary)
                 )
             }
 
@@ -337,7 +339,7 @@ private fun PipelineStepItem(
                     // Active Loading Spinner Circle
                     Canvas(modifier = Modifier.size(16.dp)) {
                         drawArc(
-                            color = Color(0xFF2563EB),
+                            color = theme.primary,
                             startAngle = 0f,
                             sweepAngle = 270f,
                             useCenter = false,
@@ -372,7 +374,7 @@ private fun PipelineStepItem(
 
             Text(
                 text = description,
-                color = if (isActive) Color(0xFF2563EB) else Color(0xFF64748B),
+                color = if (isActive) theme.primary else Color(0xFF64748B),
                 fontSize = 12.sp
             )
         }
