@@ -1630,7 +1630,7 @@ private fun CurvedNavBackground(modifier: Modifier = Modifier) {
 @Composable
 private fun AiCenterOrbNavItem(
     isSelected: Boolean,
-    accentColor: Color = Color(0xFF00E5FF),
+    accentColor: Color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
     onClick: () -> Unit
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "ai_orb_anim")
@@ -1723,6 +1723,7 @@ private fun BottomNavItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val theme = com.simats.factscanai.ui.theme.AppTheme.colors
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -1746,7 +1747,7 @@ private fun BottomNavItem(
 
         Text(
             text = label,
-            color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF818CF8),
+            color = if (isSelected) theme.primary else Color(0xFF818CF8),
             fontSize = 11.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
         )
@@ -5100,7 +5101,7 @@ private fun ChevronRightIcon() {
 
 @Composable
 private fun HomeNavIcon(isSelected: Boolean) {
-    val color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF818CF8)
+    val color = if (isSelected) com.simats.factscanai.ui.theme.AppTheme.colors.primary else Color(0xFF818CF8)
     Canvas(modifier = Modifier.size(22.dp)) {
         val w = size.width
         val h = size.height
@@ -5126,7 +5127,7 @@ private fun HomeNavIcon(isSelected: Boolean) {
 
 @Composable
 private fun FilesFolderNavIcon(isSelected: Boolean) {
-    val color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF818CF8)
+    val color = if (isSelected) com.simats.factscanai.ui.theme.AppTheme.colors.primary else Color(0xFF818CF8)
     Canvas(modifier = Modifier.size(22.dp)) {
         val w = size.width
         val h = size.height
@@ -5145,7 +5146,7 @@ private fun FilesFolderNavIcon(isSelected: Boolean) {
 
 @Composable
 private fun SavedNavIcon(isSelected: Boolean) {
-    val color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF818CF8)
+    val color = if (isSelected) com.simats.factscanai.ui.theme.AppTheme.colors.primary else Color(0xFF818CF8)
     Canvas(modifier = Modifier.size(22.dp)) {
         val w = size.width
         val h = size.height
@@ -5163,7 +5164,7 @@ private fun SavedNavIcon(isSelected: Boolean) {
 
 @Composable
 private fun ProfileNavIcon(isSelected: Boolean) {
-    val color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF818CF8)
+    val color = if (isSelected) com.simats.factscanai.ui.theme.AppTheme.colors.primary else Color(0xFF818CF8)
     Canvas(modifier = Modifier.size(22.dp)) {
         val cx = size.width / 2f
         drawCircle(color = color, radius = 4.5.dp.toPx(), center = Offset(cx, 6.5.dp.toPx()), style = Stroke(width = 2.dp.toPx()))
