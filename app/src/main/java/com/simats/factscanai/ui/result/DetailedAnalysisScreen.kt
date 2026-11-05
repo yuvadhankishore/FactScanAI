@@ -81,10 +81,12 @@ fun DetailedAnalysisScreen(
             .ifEmpty { if (isReal) listOf("verified", "factual", "press") else listOf("unverified", "viral", "claim") }
     }
 
+    val theme = com.simats.factscanai.ui.theme.AppTheme.colors
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(theme.background)
     ) {
         Column(
             modifier = Modifier
@@ -168,7 +170,7 @@ fun DetailedAnalysisScreen(
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
                         text = if (isReal) "EVALUATION · VERIFIED NEWS" else "EVALUATION · FLAGGED CLAIM",
-                        color = Color(0xFF2563EB),
+                        color = theme.primary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
@@ -485,7 +487,7 @@ fun DetailedAnalysisScreen(
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF2563EB),
+                    containerColor = theme.primary,
                     contentColor = Color.White
                 )
             ) {
@@ -525,8 +527,8 @@ fun DetailedAnalysisScreen(
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.5.dp, Color(0xFF2563EB)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF2563EB))
+                border = BorderStroke(1.5.dp, theme.primary),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.primary)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -535,7 +537,7 @@ fun DetailedAnalysisScreen(
                     Icon(
                         imageVector = Icons.Default.Share,
                         contentDescription = "Share Fact-Check Badge",
-                        tint = Color(0xFF2563EB),
+                        tint = theme.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
