@@ -1,4 +1,4 @@
-﻿package com.simats.factscanai.ui.processing
+package com.simats.factscanai.ui.processing
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -296,7 +296,8 @@ private fun PipelineStepItem(
     stepNumber: Int,
     title: String,
     description: String,
-    currentStep: Int
+    currentStep: Int,
+    accentColor: androidx.compose.ui.graphics.Color = com.simats.factscanai.ui.theme.AppTheme.colors.primary
 ) {
     val isCompleted = currentStep > stepNumber
     val isActive = currentStep == stepNumber
@@ -339,7 +340,7 @@ private fun PipelineStepItem(
                     // Active Loading Spinner Circle
                     Canvas(modifier = Modifier.size(16.dp)) {
                         drawArc(
-                            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+                            color = accentColor,
                             startAngle = 0f,
                             sweepAngle = 270f,
                             useCenter = false,
@@ -374,7 +375,7 @@ private fun PipelineStepItem(
 
             Text(
                 text = description,
-                color = if (isActive) com.simats.factscanai.ui.theme.AppTheme.colors.primary else Color(0xFF64748B),
+                color = if (isActive) accentColor else Color(0xFF64748B),
                 fontSize = 12.sp
             )
         }

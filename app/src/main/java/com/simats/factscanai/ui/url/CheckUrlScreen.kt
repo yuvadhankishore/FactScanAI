@@ -514,10 +514,10 @@ fun CheckUrlScreen(
 }
 
 @Composable
-private fun ClipboardIcon() {
+private fun ClipboardIcon(color: androidx.compose.ui.graphics.Color = com.simats.factscanai.ui.theme.AppTheme.colors.primary) {
     Canvas(modifier = Modifier.size(14.dp)) {
         drawRoundRect(
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             topLeft = Offset(2.dp.toPx(), 2.dp.toPx()),
             size = Size(size.width - 4.dp.toPx(), size.height - 4.dp.toPx()),
             cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),

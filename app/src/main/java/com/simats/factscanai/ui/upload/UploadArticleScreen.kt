@@ -762,7 +762,7 @@ fun UploadArticleScreen(
 }
 
 @Composable
-private fun CloudUploadIcon() {
+private fun CloudUploadIcon(color: androidx.compose.ui.graphics.Color = com.simats.factscanai.ui.theme.AppTheme.colors.primary) {
     Canvas(modifier = Modifier.size(28.dp)) {
         val w = size.width
         val h = size.height
@@ -778,27 +778,27 @@ private fun CloudUploadIcon() {
 
         drawPath(
             path = cloudPath,
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             style = Stroke(width = 2.dp.toPx())
         )
 
         // Arrow Up inside cloud
         drawLine(
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             start = Offset(w * 0.5f, h * 0.72f),
             end = Offset(w * 0.5f, h * 0.45f),
             strokeWidth = 2.dp.toPx(),
             cap = StrokeCap.Round
         )
         drawLine(
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             start = Offset(w * 0.38f, h * 0.55f),
             end = Offset(w * 0.5f, h * 0.43f),
             strokeWidth = 2.dp.toPx(),
             cap = StrokeCap.Round
         )
         drawLine(
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             start = Offset(w * 0.62f, h * 0.55f),
             end = Offset(w * 0.5f, h * 0.43f),
             strokeWidth = 2.dp.toPx(),
@@ -808,7 +808,7 @@ private fun CloudUploadIcon() {
 }
 
 @Composable
-private fun ScanFrameIconBlue() {
+private fun ScanFrameIconBlue(color: androidx.compose.ui.graphics.Color = com.simats.factscanai.ui.theme.AppTheme.colors.primary) {
     Canvas(modifier = Modifier.size(18.dp)) {
         val w = size.width
         val h = size.height
@@ -821,27 +821,27 @@ private fun ScanFrameIconBlue() {
                 moveTo(w, h - corner); lineTo(w, h); lineTo(w - corner, h)
                 moveTo(corner, h); lineTo(0f, h); lineTo(0f, h - corner)
             },
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
         )
     }
 }
 
 @Composable
-private fun DocPdfIcon() {
+private fun DocPdfIcon(color: androidx.compose.ui.graphics.Color = com.simats.factscanai.ui.theme.AppTheme.colors.primary) {
     Canvas(modifier = Modifier.size(22.dp)) {
         val w = size.width
         val h = size.height
 
         drawRoundRect(
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             topLeft = Offset(3.dp.toPx(), 2.dp.toPx()),
             size = Size(w - 6.dp.toPx(), h - 4.dp.toPx()),
             cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
             style = Stroke(width = 1.8.dp.toPx())
         )
-        drawLine(color = com.simats.factscanai.ui.theme.AppTheme.colors.primary, start = Offset(7.dp.toPx(), 7.dp.toPx()), end = Offset(w - 7.dp.toPx(), 7.dp.toPx()), strokeWidth = 1.5.dp.toPx())
-        drawLine(color = com.simats.factscanai.ui.theme.AppTheme.colors.primary, start = Offset(7.dp.toPx(), 12.dp.toPx()), end = Offset(w - 10.dp.toPx(), 12.dp.toPx()), strokeWidth = 1.5.dp.toPx())
+        drawLine(color = color, start = Offset(7.dp.toPx(), 7.dp.toPx()), end = Offset(w - 7.dp.toPx(), 7.dp.toPx()), strokeWidth = 1.5.dp.toPx())
+        drawLine(color = color, start = Offset(7.dp.toPx(), 12.dp.toPx()), end = Offset(w - 10.dp.toPx(), 12.dp.toPx()), strokeWidth = 1.5.dp.toPx())
     }
 }
 

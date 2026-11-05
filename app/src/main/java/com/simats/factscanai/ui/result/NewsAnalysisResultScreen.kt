@@ -630,15 +630,15 @@ private fun SourceContextCard(title: String, url: String, description: String) {
 private fun cx(w: Float): Float = w / 2f
 
 @Composable
-private fun GlobeIcon() {
+private fun GlobeIcon(color: androidx.compose.ui.graphics.Color = com.simats.factscanai.ui.theme.AppTheme.colors.primary) {
     Canvas(modifier = Modifier.size(20.dp)) {
         drawCircle(
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             radius = size.width / 2f - 1.dp.toPx(),
             style = Stroke(width = 1.8.dp.toPx())
         )
         drawLine(
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             start = Offset(2.dp.toPx(), size.height / 2f),
             end = Offset(size.width - 2.dp.toPx(), size.height / 2f),
             strokeWidth = 1.5.dp.toPx()
@@ -647,7 +647,7 @@ private fun GlobeIcon() {
 }
 
 @Composable
-private fun ExternalLinkIcon() {
+private fun ExternalLinkIcon(color: androidx.compose.ui.graphics.Color = com.simats.factscanai.ui.theme.AppTheme.colors.primary) {
     Canvas(modifier = Modifier.size(14.dp)) {
         val w = size.width
         val path = Path().apply {
@@ -659,7 +659,7 @@ private fun ExternalLinkIcon() {
         }
         drawPath(
             path = path,
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
         )
     }

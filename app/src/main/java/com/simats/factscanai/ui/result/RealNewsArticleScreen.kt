@@ -339,15 +339,15 @@ fun RealNewsArticleScreen(
 }
 
 @Composable
-private fun VerifiedGlobeIcon() {
+private fun VerifiedGlobeIcon(color: androidx.compose.ui.graphics.Color = com.simats.factscanai.ui.theme.AppTheme.colors.primary) {
     Canvas(modifier = Modifier.size(20.dp)) {
         drawCircle(
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             radius = size.width / 2f - 1.dp.toPx(),
             style = Stroke(width = 1.8.dp.toPx())
         )
         drawLine(
-            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+            color = color,
             start = Offset(2.dp.toPx(), size.height / 2f),
             end = Offset(size.width - 2.dp.toPx(), size.height / 2f),
             strokeWidth = 1.5.dp.toPx()
