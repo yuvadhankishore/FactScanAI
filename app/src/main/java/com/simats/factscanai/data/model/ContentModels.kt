@@ -113,7 +113,8 @@ data class DeleteResponse(
 data class FactCheckApiRequest(
     @SerializedName("input") val input: String,
     @SerializedName("type") val type: String = "TEXT_CLAIM", // "URL", "TEXT_CLAIM", "DOCUMENT_UPLOAD"
-    @SerializedName("apiKey") val apiKey: String? = null
+    @SerializedName("apiKey") val apiKey: String? = null,
+    @SerializedName("openai_api_key") val openaiApiKey: String? = null
 )
 
 data class FactCheckResponse(

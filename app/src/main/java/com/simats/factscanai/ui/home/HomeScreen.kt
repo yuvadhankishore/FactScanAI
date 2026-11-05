@@ -4007,6 +4007,11 @@ private fun ProfileTabContent(
         var isKeySaved by remember { mutableStateOf(initialSavedKey.isNotBlank()) }
         var isSavingKey by remember { mutableStateOf(false) }
 
+        val initialSavedOpenAiKey = remember { sessionManager?.getCustomOpenAiApiKey() ?: "" }
+        var userOpenAiKey by remember { mutableStateOf(initialSavedOpenAiKey) }
+        var isOpenAiKeySaved by remember { mutableStateOf(initialSavedOpenAiKey.isNotBlank()) }
+        var isSavingOpenAiKey by remember { mutableStateOf(false) }
+
         // Fetch cloud settings if local key is not yet populated
         LaunchedEffect(Unit) {
             val profileRepo = com.simats.factscanai.data.repository.ProfileRepositoryImpl()
@@ -4018,6 +4023,13 @@ private fun ProfileTabContent(
                         isKeySaved = true
                         sessionManager?.saveCustomGeminiApiKey(cloudKey)
                         com.simats.factscanai.data.remote.RetrofitClient.setCustomGeminiApiKey(cloudKey)
+                    }
+                    val cloudOpenAiKey = resp.settings?.customOpenAiApiKey
+                    if (!cloudOpenAiKey.isNullOrBlank() && userOpenAiKey.isBlank()) {
+                        userOpenAiKey = cloudOpenAiKey
+                        isOpenAiKeySaved = true
+                        sessionManager?.saveCustomOpenAiApiKey(cloudOpenAiKey)
+                        com.simats.factscanai.data.remote.RetrofitClient.setCustomOpenAiApiKey(cloudOpenAiKey)
                     }
                 }
             }
@@ -4225,6 +4237,220 @@ private fun ProfileTabContent(
                         ) {
                             Text(
                                 text = if (isSavingKey) "Activating..." else if (isKeySaved) "\u2714 Connected" else if (userApiKey.isBlank()) "Paste & Connect" else "Connect Key",
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Card: OpenAI ChatGPT API Key
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = "\uD83E\uDD16", fontSize = 16.sp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "OpenAI ChatGPT API Key",
+                            color = Color(0xFF0F172A),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    if (isOpenAiKeySaved) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFFDCFCE7))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "\u2714 ChatGPT Active",
+                                color = Color(0xFF166534),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFFF1F5F9))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = "Optional Agent",
+                                color = Color(0xFF64748B),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "Provide your OpenAI key to empower verification with GPT-4o reasoning, deep fake debunking, and instant cross-validation.",
+                    color = Color(0xFF64748B),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = userOpenAiKey,
+                    onValueChange = {
+                        userOpenAiKey = it
+                        isOpenAiKeySaved = (it.trim().isNotBlank() && it.trim() == initialSavedOpenAiKey)
+                    },
+                    placeholder = { Text("Paste sk-proj-... key from OpenAI Platform", color = Color(0xFF94A3B8), fontSize = 12.sp) },
+                    trailingIcon = {
+                        if (userOpenAiKey.isNotBlank()) {
+                            TextButton(onClick = {
+                                userOpenAiKey = ""
+                                isOpenAiKeySaved = false
+                            }) {
+                                Text("Clear", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        } else {
+                            TextButton(onClick = {
+                                val clip = clipboardManager.getText()?.text ?: ""
+                                if (clip.isNotBlank()) {
+                                    userOpenAiKey = clip.trim()
+                                    isOpenAiKeySaved = false
+                                }
+                            }) {
+                                Text("PASTE", color = activeAccentColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color(0xFFF8FAFC),
+                        unfocusedContainerColor = Color(0xFFF8FAFC),
+                        focusedBorderColor = activeAccentColor,
+                        unfocusedBorderColor = Color(0xFFE2E8F0)
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Get key at platform.openai.com \u2197",
+                        color = activeAccentColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable {
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://platform.openai.com/api-keys"))
+                                context.startActivity(intent)
+                            } catch (e: Exception) {}
+                        }
+                    )
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (isOpenAiKeySaved) {
+                            TextButton(
+                                onClick = {
+                                    userOpenAiKey = ""
+                                    isOpenAiKeySaved = false
+                                    sessionManager?.clearCustomOpenAiApiKey()
+                                    com.simats.factscanai.data.remote.RetrofitClient.setCustomOpenAiApiKey(null)
+                                    coroutineScope.launch {
+                                        val profileRepo = com.simats.factscanai.data.repository.ProfileRepositoryImpl()
+                                        withContext(Dispatchers.IO) {
+                                            profileRepo.updateSettings(
+                                                com.simats.factscanai.data.model.UpdateSettingsRequest(
+                                                    strictVerification = strictModeEnabled,
+                                                    autoSaveHistory = autoSaveEnabled,
+                                                    notificationsEnabled = notificationsEnabled,
+                                                    customGeminiApiKey = userApiKey.trim().takeIf { it.isNotBlank() },
+                                                    customOpenAiApiKey = ""
+                                                )
+                                            )
+                                        }
+                                    }
+                                    statusMessage = "OpenAI ChatGPT key disconnected."
+                                },
+                                modifier = Modifier.height(38.dp)
+                            ) {
+                                Text("Disconnect", color = Color(0xFFDC2626), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(modifier = Modifier.width(4.dp))
+                        }
+
+                        Button(
+                            onClick = {
+                                var trimmedKey = userOpenAiKey.trim()
+                                if (trimmedKey.isBlank()) {
+                                    val clip = clipboardManager.getText()?.text?.trim() ?: ""
+                                    if (clip.isNotBlank()) {
+                                        trimmedKey = clip
+                                        userOpenAiKey = clip
+                                    } else {
+                                        statusMessage = "Please paste your OpenAI API key from platform.openai.com."
+                                        return@Button
+                                    }
+                                }
+
+                                isSavingOpenAiKey = true
+                                sessionManager?.saveCustomOpenAiApiKey(trimmedKey)
+                                com.simats.factscanai.data.remote.RetrofitClient.setCustomOpenAiApiKey(trimmedKey)
+                                isOpenAiKeySaved = true
+
+                                coroutineScope.launch {
+                                    val profileRepo = com.simats.factscanai.data.repository.ProfileRepositoryImpl()
+                                    withContext(Dispatchers.IO) {
+                                        profileRepo.updateSettings(
+                                            com.simats.factscanai.data.model.UpdateSettingsRequest(
+                                                strictVerification = strictModeEnabled,
+                                                autoSaveHistory = autoSaveEnabled,
+                                                notificationsEnabled = notificationsEnabled,
+                                                customGeminiApiKey = userApiKey.trim().takeIf { it.isNotBlank() },
+                                                customOpenAiApiKey = trimmedKey
+                                            )
+                                        )
+                                    }
+                                    isSavingOpenAiKey = false
+                                    statusMessage = "OpenAI ChatGPT API Key activated for live analysis!"
+                                }
+                            },
+                            modifier = Modifier.height(38.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isOpenAiKeySaved) Color(0xFF166534) else activeAccentColor,
+                                contentColor = Color.White
+                            ),
+                            enabled = !isSavingOpenAiKey
+                        ) {
+                            Text(
+                                text = if (isSavingOpenAiKey) "Activating..." else if (isOpenAiKeySaved) "\u2714 Connected" else if (userOpenAiKey.isBlank()) "Paste & Connect" else "Connect Key",
                                 color = Color.White,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold

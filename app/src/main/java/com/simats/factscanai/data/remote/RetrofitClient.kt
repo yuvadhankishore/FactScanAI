@@ -16,6 +16,9 @@ object RetrofitClient {
     @Volatile
     private var customGeminiApiKey: String? = null
 
+    @Volatile
+    private var customOpenAiApiKey: String? = null
+
     fun setUserId(id: Int?) {
         currentUserId = id
     }
@@ -25,6 +28,12 @@ object RetrofitClient {
     }
 
     fun getCustomGeminiApiKey(): String? = customGeminiApiKey
+
+    fun setCustomOpenAiApiKey(key: String?) {
+        customOpenAiApiKey = key?.trim()?.ifBlank { null }
+    }
+
+    fun getCustomOpenAiApiKey(): String? = customOpenAiApiKey
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
@@ -42,6 +51,11 @@ object RetrofitClient {
             customGeminiApiKey?.let { key ->
                 if (key.isNotBlank()) {
                     requestBuilder.addHeader("X-Gemini-Api-Key", key)
+                }
+            }
+            customOpenAiApiKey?.let { key ->
+                if (key.isNotBlank()) {
+                    requestBuilder.addHeader("X-OpenAI-Api-Key", key)
                 }
             }
             chain.proceed(requestBuilder.build())

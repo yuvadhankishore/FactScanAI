@@ -36,5 +36,6 @@ data class UpdateSettingsRequest(
     @SerializedName("strict_verification") val strictVerification: Boolean = true,
     @SerializedName("auto_save_history") val autoSaveHistory: Boolean = true,
     @SerializedName("notifications_enabled") val notificationsEnabled: Boolean = true,
-    @SerializedName("custom_gemini_api_key") val customGeminiApiKey: String? = null
+    @SerializedName("custom_gemini_api_key") val customGeminiApiKey: String? = null,
+    @SerializedName("custom_openai_api_key") val customOpenAiApiKey: String? = null
 )

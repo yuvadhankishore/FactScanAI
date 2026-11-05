@@ -18,6 +18,7 @@ class SessionManager(context: Context) {
         private const val KEY_LANGUAGE = "language"
         private const val KEY_ACCENT_COLOR = "accent_color"
         private const val KEY_CUSTOM_GEMINI_KEY = "custom_gemini_api_key"
+        private const val KEY_CUSTOM_OPENAI_KEY = "custom_openai_api_key"
         private const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"
     }
 
@@ -29,6 +30,10 @@ class SessionManager(context: Context) {
         val customKey = getCustomGeminiApiKey()
         if (customKey.isNotBlank()) {
             RetrofitClient.setCustomGeminiApiKey(customKey)
+        }
+        val customOpenAiKey = getCustomOpenAiApiKey()
+        if (customOpenAiKey.isNotBlank()) {
+            RetrofitClient.setCustomOpenAiApiKey(customOpenAiKey)
         }
     }
 
@@ -74,6 +79,21 @@ class SessionManager(context: Context) {
     fun clearCustomGeminiApiKey() {
         prefs.edit().remove(KEY_CUSTOM_GEMINI_KEY).apply()
         RetrofitClient.setCustomGeminiApiKey(null)
+    }
+
+    fun saveCustomOpenAiApiKey(key: String) {
+        val trimmed = key.trim()
+        prefs.edit().putString(KEY_CUSTOM_OPENAI_KEY, trimmed).apply()
+        RetrofitClient.setCustomOpenAiApiKey(trimmed)
+    }
+
+    fun getCustomOpenAiApiKey(): String {
+        return prefs.getString(KEY_CUSTOM_OPENAI_KEY, "") ?: ""
+    }
+
+    fun clearCustomOpenAiApiKey() {
+        prefs.edit().remove(KEY_CUSTOM_OPENAI_KEY).apply()
+        RetrofitClient.setCustomOpenAiApiKey(null)
     }
 
     fun setNotificationsEnabled(enabled: Boolean) {

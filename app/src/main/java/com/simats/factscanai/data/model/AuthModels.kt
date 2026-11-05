@@ -38,7 +38,8 @@ data class UserSettingsDto(
     @SerializedName("auto_save_history") val autoSaveHistory: Boolean = true,
     @SerializedName("notifications_enabled") val notificationsEnabled: Boolean = true,
     @SerializedName("has_custom_api_key") val hasCustomApiKey: Boolean? = false,
-    @SerializedName("custom_gemini_api_key") val customGeminiApiKey: String? = null
+    @SerializedName("custom_gemini_api_key") val customGeminiApiKey: String? = null,
+    @SerializedName("custom_openai_api_key") val customOpenAiApiKey: String? = null
 )
 
 data class AuthErrorResponse(
