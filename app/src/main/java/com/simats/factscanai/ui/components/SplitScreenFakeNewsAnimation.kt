@@ -67,27 +67,35 @@ fun SplitScreenFakeNewsAnimation(
     var scanStep by remember { mutableIntStateOf(0) } // 0: Idle, 1: Scanning Claim, 2: Extracting Flags, 3: Neural Cross-Ref, 4: Verified Verdict
     var isPlaying by remember { mutableStateOf(false) }
 
-    // Infinite laser and pulse transitions
+    // Infinite laser and pulse transitions (only animated during active playback to preserve 120fps)
     val infiniteTransition = rememberInfiniteTransition(label = "split_scan")
-    val laserY by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "laser_y"
-    )
+    val laserY by if (isPlaying) {
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "laser_y"
+        )
+    } else {
+        remember { mutableFloatStateOf(0.5f) }
+    }
 
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.3f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_alpha"
-    )
+    val pulseAlpha by if (isPlaying) {
+        infiniteTransition.animateFloat(
+            initialValue = 0.3f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "pulse_alpha"
+        )
+    } else {
+        remember { mutableFloatStateOf(0.6f) }
+    }
 
     // Animated score gauge
     val animatedConfidence by animateFloatAsState(
@@ -177,8 +185,8 @@ fun SplitScreenFakeNewsAnimation(
                 ) {
                     UnverifiedClaimPane(
                         headline = headlineText,
-                        laserY = laserY,
-                        pulseAlpha = pulseAlpha,
+                        laserY = { laserY },
+                        pulseAlpha = { pulseAlpha },
                         scanStep = scanStep,
                         isFakeNews = isFakeNews
                     )
@@ -186,7 +194,7 @@ fun SplitScreenFakeNewsAnimation(
 
                 // Center Horizontal Split Beam
                 SplitDividerBeam(
-                    pulseAlpha = pulseAlpha
+                    pulseAlpha = { pulseAlpha }
                 )
 
                 // Bottom Pane: Verified Fact Registry
@@ -266,8 +274,8 @@ fun SplitScreenFakeNewsAnimation(
 @Composable
 private fun UnverifiedClaimPane(
     headline: String,
-    laserY: Float,
-    pulseAlpha: Float,
+    laserY: () -> Float,
+    pulseAlpha: () -> Float,
     scanStep: Int,
     isFakeNews: Boolean
 ) {
@@ -324,14 +332,15 @@ private fun UnverifiedClaimPane(
 
         // Animated Laser Overlay
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val y = size.height * laserY
+            val y = size.height * laserY()
+            val alpha = pulseAlpha()
             drawLine(
                 brush = Brush.horizontalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        Color(0xFFEF4444).copy(alpha = pulseAlpha),
+                        Color(0xFFEF4444).copy(alpha = alpha),
                         Color(0xFFF87171),
-                        Color(0xFFEF4444).copy(alpha = pulseAlpha),
+                        Color(0xFFEF4444).copy(alpha = alpha),
                         Color.Transparent
                     )
                 ),
@@ -453,7 +462,7 @@ private fun VerifiedFactPane(
 
 @Composable
 private fun SplitDividerBeam(
-    pulseAlpha: Float
+    pulseAlpha: () -> Float
 ) {
     Box(
         modifier = Modifier
@@ -464,7 +473,7 @@ private fun SplitDividerBeam(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawLine(
-                color = Color(0xFF38BDF8).copy(alpha = pulseAlpha),
+                color = Color(0xFF38BDF8).copy(alpha = pulseAlpha()),
                 start = Offset(0f, size.height / 2f),
                 end = Offset(size.width, size.height / 2f),
                 strokeWidth = 2.dp.toPx()
