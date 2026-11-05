@@ -155,10 +155,12 @@ fun UploadArticleScreen(
         }
     }
 
+    val theme = com.simats.factscanai.ui.theme.AppTheme.colors
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(theme.background)
     ) {
         Column(
             modifier = Modifier
@@ -239,7 +241,7 @@ fun UploadArticleScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(if (screenMode == "CHAT") Color(0xFF2563EB) else Color.Transparent)
+                                .background(if (screenMode == "CHAT") theme.primary else Color.Transparent)
                                 .clickable { screenMode = "CHAT" }
                                 .padding(horizontal = 14.dp, vertical = 7.dp)
                         ) {
@@ -254,7 +256,7 @@ fun UploadArticleScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(if (screenMode == "QUICK") Color(0xFF2563EB) else Color.Transparent)
+                                .background(if (screenMode == "QUICK") theme.primary else Color.Transparent)
                                 .clickable { screenMode = "QUICK" }
                                 .padding(horizontal = 14.dp, vertical = 7.dp)
                         ) {
@@ -286,7 +288,7 @@ fun UploadArticleScreen(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("📂 Upload Doc", color = Color(0xFF2563EB), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("📂 Upload Doc", color = theme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
 
                     Box(
@@ -305,7 +307,7 @@ fun UploadArticleScreen(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("📷 Camera OCR", color = Color(0xFF2563EB), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("📷 Camera OCR", color = theme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
 
                     Box(
@@ -324,7 +326,7 @@ fun UploadArticleScreen(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("📋 Paste Text", color = Color(0xFF2563EB), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("📋 Paste Text", color = theme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -375,7 +377,7 @@ fun UploadArticleScreen(
                     .fillMaxWidth()
                     .height(3.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF2563EB))
+                    .background(theme.primary)
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -456,7 +458,7 @@ fun UploadArticleScreen(
 
                     Text(
                         text = "PDF  ·  DOCX  ·  TXT   /   Up to 10 MB",
-                        color = Color(0xFF2563EB),
+                        color = theme.primary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.5.sp
@@ -496,7 +498,7 @@ fun UploadArticleScreen(
 
                     Text(
                         text = "Scan with camera",
-                        color = Color(0xFF2563EB),
+                        color = theme.primary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -514,7 +516,7 @@ fun UploadArticleScreen(
                 ) {
                     Text(
                         text = "SELECTED DOCUMENT",
-                        color = Color(0xFF2563EB),
+                        color = theme.primary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
@@ -606,7 +608,7 @@ fun UploadArticleScreen(
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = Color(0xFFF8FAFC),
                                 unfocusedContainerColor = Color(0xFFF8FAFC),
-                                focusedBorderColor = Color(0xFF2563EB),
+                                focusedBorderColor = theme.primary,
                                 unfocusedBorderColor = Color(0xFFE2E8F0),
                                 focusedTextColor = Color(0xFF0F172A),
                                 unfocusedTextColor = Color(0xFF0F172A)
@@ -685,14 +687,14 @@ fun UploadArticleScreen(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         CircularProgressIndicator(
-                            color = Color(0xFF2563EB),
+                            color = theme.primary,
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.5.dp
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Extracting document claims & verifying with FactScan AI...",
-                            color = Color(0xFF2563EB),
+                            color = theme.primary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -703,7 +705,7 @@ fun UploadArticleScreen(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF2563EB))
+                            .background(theme.primary)
                     )
                 }
             } else {
@@ -719,7 +721,7 @@ fun UploadArticleScreen(
                         .height(56.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (selectedFileName != null) Color(0xFF2563EB) else Color(0xFFE2E8F0),
+                        containerColor = if (selectedFileName != null) theme.primary else Color(0xFFE2E8F0),
                         contentColor = if (selectedFileName != null) Color.White else Color(0xFF94A3B8)
                     ),
                     enabled = selectedFileName != null
@@ -776,27 +778,27 @@ private fun CloudUploadIcon() {
 
         drawPath(
             path = cloudPath,
-            color = Color(0xFF2563EB),
+            color = theme.primary,
             style = Stroke(width = 2.dp.toPx())
         )
 
         // Arrow Up inside cloud
         drawLine(
-            color = Color(0xFF2563EB),
+            color = theme.primary,
             start = Offset(w * 0.5f, h * 0.72f),
             end = Offset(w * 0.5f, h * 0.45f),
             strokeWidth = 2.dp.toPx(),
             cap = StrokeCap.Round
         )
         drawLine(
-            color = Color(0xFF2563EB),
+            color = theme.primary,
             start = Offset(w * 0.38f, h * 0.55f),
             end = Offset(w * 0.5f, h * 0.43f),
             strokeWidth = 2.dp.toPx(),
             cap = StrokeCap.Round
         )
         drawLine(
-            color = Color(0xFF2563EB),
+            color = theme.primary,
             start = Offset(w * 0.62f, h * 0.55f),
             end = Offset(w * 0.5f, h * 0.43f),
             strokeWidth = 2.dp.toPx(),
@@ -819,7 +821,7 @@ private fun ScanFrameIconBlue() {
                 moveTo(w, h - corner); lineTo(w, h); lineTo(w - corner, h)
                 moveTo(corner, h); lineTo(0f, h); lineTo(0f, h - corner)
             },
-            color = Color(0xFF2563EB),
+            color = theme.primary,
             style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
         )
     }
@@ -832,14 +834,14 @@ private fun DocPdfIcon() {
         val h = size.height
 
         drawRoundRect(
-            color = Color(0xFF2563EB),
+            color = theme.primary,
             topLeft = Offset(3.dp.toPx(), 2.dp.toPx()),
             size = Size(w - 6.dp.toPx(), h - 4.dp.toPx()),
             cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
             style = Stroke(width = 1.8.dp.toPx())
         )
-        drawLine(color = Color(0xFF2563EB), start = Offset(7.dp.toPx(), 7.dp.toPx()), end = Offset(w - 7.dp.toPx(), 7.dp.toPx()), strokeWidth = 1.5.dp.toPx())
-        drawLine(color = Color(0xFF2563EB), start = Offset(7.dp.toPx(), 12.dp.toPx()), end = Offset(w - 10.dp.toPx(), 12.dp.toPx()), strokeWidth = 1.5.dp.toPx())
+        drawLine(color = theme.primary, start = Offset(7.dp.toPx(), 7.dp.toPx()), end = Offset(w - 7.dp.toPx(), 7.dp.toPx()), strokeWidth = 1.5.dp.toPx())
+        drawLine(color = theme.primary, start = Offset(7.dp.toPx(), 12.dp.toPx()), end = Offset(w - 10.dp.toPx(), 12.dp.toPx()), strokeWidth = 1.5.dp.toPx())
     }
 }
 
