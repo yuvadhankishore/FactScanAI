@@ -77,7 +77,7 @@ fun NewsAnalysisResultScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.background)
+            .background(com.simats.factscanai.ui.theme.AppTheme.colors.background)
     ) {
         Column(
             modifier = Modifier
@@ -162,7 +162,7 @@ fun NewsAnalysisResultScreen(
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
                         text = "ARTICLE ANALYZED",
-                        color = theme.primary,
+                        color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
@@ -361,7 +361,7 @@ fun NewsAnalysisResultScreen(
             // Verified Source Context / Source Check Section
             Text(
                 text = if (isReal) "VERIFIED SOURCE CONTEXT" else "SOURCE CHECK",
-                color = theme.primary,
+                color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
@@ -425,7 +425,7 @@ fun NewsAnalysisResultScreen(
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "reuters.com/fact-check",
-                                        color = theme.primary,
+                                        color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                                         fontSize = 11.sp
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
@@ -498,7 +498,7 @@ fun NewsAnalysisResultScreen(
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = theme.primary,
+                    containerColor = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                     contentColor = Color.White
                 )
             ) {
@@ -539,8 +539,8 @@ fun NewsAnalysisResultScreen(
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.5.dp, theme.primary),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.primary)
+                border = BorderStroke(1.5.dp, com.simats.factscanai.ui.theme.AppTheme.colors.primary),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = com.simats.factscanai.ui.theme.AppTheme.colors.primary)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -549,7 +549,7 @@ fun NewsAnalysisResultScreen(
                     Icon(
                         imageVector = Icons.Default.Share,
                         contentDescription = "Share Fact-Check Badge",
-                        tint = theme.primary,
+                        tint = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -608,7 +608,7 @@ private fun SourceContextCard(title: String, url: String, description: String) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = url,
-                        color = theme.primary,
+                        color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                         fontSize = 11.sp
                     )
                     Spacer(modifier = Modifier.height(4.dp))
@@ -633,12 +633,12 @@ private fun cx(w: Float): Float = w / 2f
 private fun GlobeIcon() {
     Canvas(modifier = Modifier.size(20.dp)) {
         drawCircle(
-            color = theme.primary,
+            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
             radius = size.width / 2f - 1.dp.toPx(),
             style = Stroke(width = 1.8.dp.toPx())
         )
         drawLine(
-            color = theme.primary,
+            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
             start = Offset(2.dp.toPx(), size.height / 2f),
             end = Offset(size.width - 2.dp.toPx(), size.height / 2f),
             strokeWidth = 1.5.dp.toPx()
@@ -659,7 +659,7 @@ private fun ExternalLinkIcon() {
         }
         drawPath(
             path = path,
-            color = theme.primary,
+            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
             style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
         )
     }

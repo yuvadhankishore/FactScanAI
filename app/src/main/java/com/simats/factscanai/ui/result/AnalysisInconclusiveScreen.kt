@@ -58,7 +58,7 @@ fun AnalysisInconclusiveScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.background)
+            .background(com.simats.factscanai.ui.theme.AppTheme.colors.background)
     ) {
         Column(
             modifier = Modifier
@@ -143,7 +143,7 @@ fun AnalysisInconclusiveScreen(
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
                         text = "ARTICLE ANALYZED",
-                        color = theme.primary,
+                        color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
@@ -299,7 +299,7 @@ fun AnalysisInconclusiveScreen(
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = theme.primary,
+                    containerColor = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                     contentColor = Color.White
                 )
             ) {
@@ -371,7 +371,7 @@ fun AnalysisInconclusiveScreen(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = "Official city website",
-                                    color = theme.primary,
+                                    color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                                     fontSize = 11.sp
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -422,7 +422,7 @@ fun AnalysisInconclusiveScreen(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = "Official transit website",
-                                    color = theme.primary,
+                                    color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                                     fontSize = 11.sp
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -547,12 +547,12 @@ private fun RefreshIcon() {
 private fun GlobeIcon() {
     Canvas(modifier = Modifier.size(20.dp)) {
         drawCircle(
-            color = theme.primary,
+            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
             radius = size.width / 2f - 1.dp.toPx(),
             style = Stroke(width = 1.8.dp.toPx())
         )
         drawLine(
-            color = theme.primary,
+            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
             start = Offset(2.dp.toPx(), size.height / 2f),
             end = Offset(size.width - 2.dp.toPx(), size.height / 2f),
             strokeWidth = 1.5.dp.toPx()
@@ -573,7 +573,7 @@ private fun ExternalLinkIcon() {
         }
         drawPath(
             path = path,
-            color = theme.primary,
+            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
             style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
         )
     }

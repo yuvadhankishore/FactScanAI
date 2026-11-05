@@ -161,7 +161,7 @@ fun GenuineAppsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.background)
+            .background(com.simats.factscanai.ui.theme.AppTheme.colors.background)
     ) {
         Column(
             modifier = Modifier
@@ -293,7 +293,7 @@ fun GenuineAppsScreen(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.White,
                     unfocusedContainerColor = Color.White,
-                    focusedBorderColor = theme.primary,
+                    focusedBorderColor = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                     unfocusedBorderColor = Color(0xFFE2E8F0)
                 )
             )
@@ -310,8 +310,8 @@ fun GenuineAppsScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSelected) theme.primary else Color.White)
-                            .border(1.dp, if (isSelected) theme.primary else Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+                            .background(if (isSelected) com.simats.factscanai.ui.theme.AppTheme.colors.primary else Color.White)
+                            .border(1.dp, if (isSelected) com.simats.factscanai.ui.theme.AppTheme.colors.primary else Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
                             .clickable { selectedCategory = category }
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
@@ -451,7 +451,7 @@ private fun GenuineAppCard(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 app.safetySignals.forEach { signal ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "✓", color = theme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "✓", color = com.simats.factscanai.ui.theme.AppTheme.colors.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(text = signal, color = Color(0xFF64748B), fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
@@ -466,7 +466,7 @@ private fun GenuineAppCard(
                     .fillMaxWidth()
                     .height(42.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = theme.primary)
+                colors = ButtonDefaults.buttonColors(containerColor = com.simats.factscanai.ui.theme.AppTheme.colors.primary)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

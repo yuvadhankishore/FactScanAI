@@ -60,7 +60,7 @@ fun RealNewsArticleScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.background)
+            .background(com.simats.factscanai.ui.theme.AppTheme.colors.background)
     ) {
         Column(
             modifier = Modifier
@@ -150,7 +150,7 @@ fun RealNewsArticleScreen(
                         Column {
                             Text(
                                 text = publisher,
-                                color = theme.primary,
+                                color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -262,7 +262,7 @@ fun RealNewsArticleScreen(
                             ) {
                                 Text(
                                     text = "→ ",
-                                    color = theme.primary,
+                                    color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
                                 )
@@ -313,7 +313,7 @@ fun RealNewsArticleScreen(
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = theme.primary,
+                    containerColor = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                     contentColor = Color.White
                 )
             ) {
@@ -342,12 +342,12 @@ fun RealNewsArticleScreen(
 private fun VerifiedGlobeIcon() {
     Canvas(modifier = Modifier.size(20.dp)) {
         drawCircle(
-            color = theme.primary,
+            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
             radius = size.width / 2f - 1.dp.toPx(),
             style = Stroke(width = 1.8.dp.toPx())
         )
         drawLine(
-            color = theme.primary,
+            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
             start = Offset(2.dp.toPx(), size.height / 2f),
             end = Offset(size.width - 2.dp.toPx(), size.height / 2f),
             strokeWidth = 1.5.dp.toPx()

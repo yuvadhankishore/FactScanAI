@@ -78,7 +78,7 @@ fun CheckUrlScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.background)
+            .background(com.simats.factscanai.ui.theme.AppTheme.colors.background)
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
@@ -158,7 +158,7 @@ fun CheckUrlScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(if (screenMode == "CHAT") theme.primary else Color.Transparent)
+                                .background(if (screenMode == "CHAT") com.simats.factscanai.ui.theme.AppTheme.colors.primary else Color.Transparent)
                                 .clickable { screenMode = "CHAT" }
                                 .padding(horizontal = 14.dp, vertical = 7.dp)
                         ) {
@@ -173,7 +173,7 @@ fun CheckUrlScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(if (screenMode == "QUICK") theme.primary else Color.Transparent)
+                                .background(if (screenMode == "QUICK") com.simats.factscanai.ui.theme.AppTheme.colors.primary else Color.Transparent)
                                 .clickable { screenMode = "QUICK" }
                                 .padding(horizontal = 14.dp, vertical = 7.dp)
                         ) {
@@ -205,7 +205,7 @@ fun CheckUrlScreen(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color.White,
                             unfocusedContainerColor = Color.White,
-                            focusedBorderColor = theme.primary,
+                            focusedBorderColor = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                             unfocusedBorderColor = Color(0xFFCBD5E1)
                         ),
                         singleLine = true
@@ -221,7 +221,7 @@ fun CheckUrlScreen(
                             }
                             .padding(horizontal = 12.dp, vertical = 14.dp)
                     ) {
-                        Text(text = "Paste", color = theme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "Paste", color = com.simats.factscanai.ui.theme.AppTheme.colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -309,7 +309,7 @@ fun CheckUrlScreen(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color.White,
                             unfocusedContainerColor = Color.White,
-                            focusedBorderColor = theme.primary,
+                            focusedBorderColor = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                             unfocusedBorderColor = Color(0xFFE2E8F0)
                         ),
                         singleLine = true
@@ -343,7 +343,7 @@ fun CheckUrlScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Paste URL",
-                                color = theme.primary,
+                                color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -393,14 +393,14 @@ fun CheckUrlScreen(
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 CircularProgressIndicator(
-                                    color = theme.primary,
+                                    color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                                     modifier = Modifier.size(20.dp),
                                     strokeWidth = 2.5.dp
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = "Analyzing URL with FactScan AI engine...",
-                                    color = theme.primary,
+                                    color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -411,7 +411,7 @@ fun CheckUrlScreen(
                                     .fillMaxWidth()
                                     .height(6.dp)
                                     .clip(CircleShape)
-                                    .background(theme.primary)
+                                    .background(com.simats.factscanai.ui.theme.AppTheme.colors.primary)
                             )
                         }
                     } else {
@@ -428,7 +428,7 @@ fun CheckUrlScreen(
                                 .height(54.dp),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = theme.primary
+                                containerColor = com.simats.factscanai.ui.theme.AppTheme.colors.primary
                             )
                         ) {
                             Row(
@@ -459,7 +459,7 @@ fun CheckUrlScreen(
                         Column(modifier = Modifier.padding(20.dp)) {
                             Text(
                                 text = "WHAT WE CHECK",
-                                color = theme.primary,
+                                color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp
@@ -517,7 +517,7 @@ fun CheckUrlScreen(
 private fun ClipboardIcon() {
     Canvas(modifier = Modifier.size(14.dp)) {
         drawRoundRect(
-            color = theme.primary,
+            color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
             topLeft = Offset(2.dp.toPx(), 2.dp.toPx()),
             size = Size(size.width - 4.dp.toPx(), size.height - 4.dp.toPx()),
             cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
