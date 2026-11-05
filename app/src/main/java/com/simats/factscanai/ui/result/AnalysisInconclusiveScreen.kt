@@ -53,10 +53,12 @@ fun AnalysisInconclusiveScreen(
     val timestamp = analysisItem?.timestamp?.ifBlank { null } ?: "Just now"
     val confidence = analysisItem?.confidence ?: 52
 
+    val theme = com.simats.factscanai.ui.theme.AppTheme.colors
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(theme.background)
     ) {
         Column(
             modifier = Modifier
@@ -141,7 +143,7 @@ fun AnalysisInconclusiveScreen(
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
                         text = "ARTICLE ANALYZED",
-                        color = Color(0xFF2563EB),
+                        color = theme.primary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
@@ -297,7 +299,7 @@ fun AnalysisInconclusiveScreen(
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF2563EB),
+                    containerColor = theme.primary,
                     contentColor = Color.White
                 )
             ) {
@@ -369,7 +371,7 @@ fun AnalysisInconclusiveScreen(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = "Official city website",
-                                    color = Color(0xFF2563EB),
+                                    color = theme.primary,
                                     fontSize = 11.sp
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -420,7 +422,7 @@ fun AnalysisInconclusiveScreen(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = "Official transit website",
-                                    color = Color(0xFF2563EB),
+                                    color = theme.primary,
                                     fontSize = 11.sp
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -545,12 +547,12 @@ private fun RefreshIcon() {
 private fun GlobeIcon() {
     Canvas(modifier = Modifier.size(20.dp)) {
         drawCircle(
-            color = Color(0xFF2563EB),
+            color = theme.primary,
             radius = size.width / 2f - 1.dp.toPx(),
             style = Stroke(width = 1.8.dp.toPx())
         )
         drawLine(
-            color = Color(0xFF2563EB),
+            color = theme.primary,
             start = Offset(2.dp.toPx(), size.height / 2f),
             end = Offset(size.width - 2.dp.toPx(), size.height / 2f),
             strokeWidth = 1.5.dp.toPx()
@@ -571,7 +573,7 @@ private fun ExternalLinkIcon() {
         }
         drawPath(
             path = path,
-            color = Color(0xFF2563EB),
+            color = theme.primary,
             style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
         )
     }
