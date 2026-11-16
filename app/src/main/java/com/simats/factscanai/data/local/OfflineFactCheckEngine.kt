@@ -34,18 +34,20 @@ object OfflineFactCheckEngine {
         "cure cancer", "cures cancer", "cure for cancer", "kill cancer cells", "lemon tea cure",
         "baking soda cure", "garlic cure heart", "papaya leaf", "chlorine dioxide", "drinking bleach",
         "ivermectin cure", "microchip in vaccine", "5g cause covid", "p-500 paracetamol",
-        "cure diabetes overnight", "onion in socks", "alkaline diet cancer"
+        "cure diabetes overnight", "onion in socks", "alkaline diet cancer",
+        "drinking hot water kills virus", "plastic bottle causes cancer"
     )
 
     private val astronomyHoaxes = listOf(
         "earth will go dark", "earth go dark", "six days of darkness", "3 days of darkness",
         "nasa confirms blackout", "sun rise from west", "moon turn green", "planet nibiru",
-        "gravity will turn off", "alien mothership"
+        "gravity will turn off", "alien mothership", "mars as big as moon"
     )
 
     private val scamHoaxes = listOf(
         "free 50,000", "free 50000", "free laptop", "gps chip in 2000", "forward to 20 people",
-        "share before deleted", "atm pin backwards", "*#21# secretly listening", "free recharge"
+        "share before deleted", "atm pin backwards", "*#21# secretly listening", "free recharge",
+        "sim card deactivated tonight", "bank account frozen click here", "free electric scooter"
     )
 
     private val accreditedInstitutions = listOf(
@@ -55,6 +57,8 @@ object OfflineFactCheckEngine {
         "isro" to "ISRO",
         "cdc" to "CDC",
         "fda" to "FDA",
+        "nih" to "NIH",
+        "icmr" to "ICMR",
         "rbi" to "Reserve Bank of India",
         "reserve bank" to "Reserve Bank of India",
         "pib" to "PIB Fact Check",
@@ -63,8 +67,10 @@ object OfflineFactCheckEngine {
         "associated press" to "Associated Press",
         "ap news" to "Associated Press",
         "bbc" to "BBC News",
+        "bloomberg" to "Bloomberg",
         "nature" to "Nature Journal",
-        "lancet" to "The Lancet"
+        "lancet" to "The Lancet",
+        "snopes" to "Snopes Fact Check"
     )
 
     fun initialize(context: Context) {
@@ -215,6 +221,17 @@ object OfflineFactCheckEngine {
 
         val headline = if (clean.length > 75) clean.take(72) + "..." else clean
 
+        val forensic = com.simats.factscanai.data.model.ForensicMetricsDto(
+            sensationalism = if (isReal) 8 else (if (matchedHoaxCategory != null) 85 else 62),
+            urgency = if (isReal) 5 else (if (isScamHoax) 90 else 55),
+            credibility = if (isReal) (if (matchedInstitution != null) 96 else 88) else 15,
+            evidenceDensity = if (isReal) 65 else 14,
+            fearLevel = if (isReal) 4 else (if (isMedicalHoax) 75 else 48),
+            biasLevel = if (isReal) 6 else 68
+        )
+
+        val corroborated = if (matchedInstitution != null) listOf(matchedInstitution.second) else emptyList<String>()
+
         return FactCheckResultDto(
             id = System.currentTimeMillis().toInt(),
             headline = headline,
@@ -227,7 +244,9 @@ object OfflineFactCheckEngine {
             summary = summary,
             keyFindings = findings,
             warningSignals = signals,
-            verifiedSources = verifiedSources
+            verifiedSources = verifiedSources,
+            forensicMetrics = forensic,
+            corroboratedSources = corroborated
         )
     }
 }
