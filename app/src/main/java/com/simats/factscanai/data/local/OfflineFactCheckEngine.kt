@@ -50,6 +50,17 @@ object OfflineFactCheckEngine {
         "sim card deactivated tonight", "bank account frozen click here", "free electric scooter"
     )
 
+    private val techAndAiHoaxes = listOf(
+        "ai robot escaped", "ai robot killed", "sentient robot", "5g mind control",
+        "camera secretly recording bedroom", "phone explode on call", "rfid in lightbulbs",
+        "5g radiation cardiac"
+    )
+
+    private val geopoliticalHoaxes = listOf(
+        "secret un world government", "un dissolving armies", "evm flipped by satellite",
+        "all student loans cancelled tonight", "debts unconstitutional", "single world government"
+    )
+
     private val accreditedInstitutions = listOf(
         "who" to "World Health Organization",
         "world health organization" to "World Health Organization",
@@ -122,10 +133,14 @@ object OfflineFactCheckEngine {
         val isMedicalHoax = medicalHoaxes.any { textLower.contains(it) }
         val isAstronomyHoax = astronomyHoaxes.any { textLower.contains(it) }
         val isScamHoax = scamHoaxes.any { textLower.contains(it) }
+        val isTechHoax = techAndAiHoaxes.any { textLower.contains(it) }
+        val isGeoHoax = geopoliticalHoaxes.any { textLower.contains(it) }
         val matchedHoaxCategory = when {
             isMedicalHoax -> "Medical Misinformation"
             isAstronomyHoax -> "Astronomical Planetary Hoax"
             isScamHoax -> "Financial / Viral Forward Scam"
+            isTechHoax -> "Technology & AI Hoax"
+            isGeoHoax -> "Geopolitical Conspiracy"
             else -> null
         }
 
