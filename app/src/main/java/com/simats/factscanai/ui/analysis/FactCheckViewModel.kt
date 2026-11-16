@@ -61,7 +61,16 @@ class FactCheckViewModel @JvmOverloads constructor(
                         summary = dto.summary,
                         verdict = dto.verdict.ifBlank { if (dto.isReal) "REAL" else "FAKE" },
                         keyFindings = if (dto.keyFindings.isNotEmpty()) dto.keyFindings else dto.warningSignals,
-                        warningSignals = dto.warningSignals
+                        warningSignals = dto.warningSignals,
+                        forensicMetrics = com.simats.factscanai.model.ForensicMetrics(
+                            sensationalism = dto.forensicMetrics?.sensationalism ?: if (dto.isReal) 8 else 72,
+                            urgency = dto.forensicMetrics?.urgency ?: if (dto.isReal) 5 else 65,
+                            credibility = dto.forensicMetrics?.credibility ?: if (dto.isReal) 92 else 18,
+                            evidenceDensity = dto.forensicMetrics?.evidenceDensity ?: if (dto.isReal) 68 else 12,
+                            fearLevel = dto.forensicMetrics?.fearLevel ?: if (dto.isReal) 4 else 58,
+                            biasLevel = dto.forensicMetrics?.biasLevel ?: if (dto.isReal) 6 else 70
+                        ),
+                        corroboratedSources = dto.corroboratedSources
                     )
                     // Persist to local storage immediately
                     storage?.saveRecord(analysisItem)

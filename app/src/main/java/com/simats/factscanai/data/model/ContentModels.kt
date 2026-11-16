@@ -123,6 +123,15 @@ data class FactCheckResponse(
     @SerializedName("message") val message: String? = null
 )
 
+data class ForensicMetricsDto(
+    @SerializedName("sensationalism") val sensationalism: Int = 0,
+    @SerializedName("urgency") val urgency: Int = 0,
+    @SerializedName("credibility") val credibility: Int = 0,
+    @SerializedName("evidenceDensity") val evidenceDensity: Int = 0,
+    @SerializedName("fearLevel") val fearLevel: Int = 0,
+    @SerializedName("biasLevel") val biasLevel: Int = 0
+)
+
 data class FactCheckResultDto(
     @SerializedName("id") val id: Int = 0,
     @SerializedName("headline") val headline: String = "",
@@ -139,6 +148,9 @@ data class FactCheckResultDto(
     @SerializedName("verifiedSources") val verifiedSources: List<String> = emptyList(),
     @JsonAdapter(FlexibleStringListDeserializer::class)
     @SerializedName("redFlags") val redFlags: List<String> = emptyList(),
+    @SerializedName("forensicMetrics") val forensicMetrics: ForensicMetricsDto? = null,
+    @JsonAdapter(FlexibleStringListDeserializer::class)
+    @SerializedName("corroboratedSources") val corroboratedSources: List<String> = emptyList(),
     @SerializedName("timestamp") val timestamp: String = "",
     @SerializedName("inputType") val inputType: String? = null,
     @SerializedName("engine") val engine: String? = null,
