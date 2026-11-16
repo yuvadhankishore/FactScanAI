@@ -47,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.components.DomainTopicBadge
 import com.simats.factscanai.ui.components.GlassmorphicCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
 import com.simats.factscanai.ui.components.ShareableBadgeHelper
@@ -171,6 +172,10 @@ fun NewsAnalysisResultScreen(
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
+
+                    DomainTopicBadge(headlineText = headline)
+
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
                         text = headline,
