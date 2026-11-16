@@ -46,6 +46,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.components.LinguisticScoreMeter
+import com.simats.factscanai.ui.components.SourceCredibilityBadge
 import com.simats.factscanai.ui.components.SparkleIcon
 import com.simats.factscanai.ui.components.SplitScreenFakeNewsAnimation
 
@@ -357,7 +359,29 @@ fun DetailedAnalysisScreen(
                 }
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Forensic Linguistic Score Breakdown
+            LinguisticScoreMeter(
+                metrics = analysisItem?.forensicMetrics ?: com.simats.factscanai.model.ForensicMetrics(
+                    sensationalism = if (isReal) 8 else 72,
+                    urgency = if (isReal) 5 else 65,
+                    credibility = if (isReal) 92 else 18,
+                    evidenceDensity = if (isReal) 68 else 12,
+                    fearLevel = if (isReal) 4 else 58,
+                    biasLevel = if (isReal) 6 else 70
+                )
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Institutional Source Credibility Badge
+            SourceCredibilityBadge(
+                sources = analysisItem?.corroboratedSources ?: emptyList(),
+                isReal = isReal
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Metric Card 5: Detected Topic Keywords
             Card(
