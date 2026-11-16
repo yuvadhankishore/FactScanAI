@@ -70,6 +70,18 @@ object OfflineFactCheckEngine {
         "bloomberg" to "Bloomberg",
         "nature" to "Nature Journal",
         "lancet" to "The Lancet",
+        "nejm" to "The New England Journal of Medicine",
+        "bmj" to "The BMJ (British Medical Journal)",
+        "jama" to "JAMA",
+        "pnas" to "PNAS",
+        "ieee" to "IEEE",
+        "cisa" to "CISA (Cybersecurity Agency)",
+        "nist" to "NIST",
+        "wmo" to "WMO (World Meteorological Org)",
+        "ipcc" to "IPCC (Climate Science)",
+        "full fact" to "Full Fact Verification",
+        "factcheck.org" to "FactCheck.org",
+        "lead stories" to "Lead Stories Fact Check",
         "snopes" to "Snopes Fact Check"
     )
 
