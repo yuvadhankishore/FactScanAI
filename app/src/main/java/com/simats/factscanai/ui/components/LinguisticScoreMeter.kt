@@ -44,7 +44,7 @@ fun LinguisticScoreMeter(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = theme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, theme.border)
+        border = androidx.compose.foundation.BorderStroke(1.dp, theme.cardBorder)
     ) {
         Column(
             modifier = Modifier
