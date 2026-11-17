@@ -47,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.components.CrossSourceArticleCard
 import com.simats.factscanai.ui.components.DomainTopicBadge
 import com.simats.factscanai.ui.components.GlassmorphicCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
@@ -327,6 +328,23 @@ fun NewsAnalysisResultScreen(
             analysisItem?.multiSourceConsensus?.let { consensus ->
                 MultiSourceConsensusMeter(consensus = consensus)
                 Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            // Cross-Source Articles Section
+            if (!analysisItem?.crossSourceArticles.isNullOrEmpty()) {
+                Text(
+                    text = "Global News Coverage & Fact-Checks",
+                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = theme.textPrimary
+                    )
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                analysisItem?.crossSourceArticles?.forEach { article ->
+                    CrossSourceArticleCard(article = article)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                Spacer(modifier = Modifier.height(10.dp))
             }
 
             // Why this looks reliable / Warning signals detected card
