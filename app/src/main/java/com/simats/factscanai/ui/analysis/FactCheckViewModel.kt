@@ -33,6 +33,16 @@ class FactCheckViewModel @JvmOverloads constructor(
         this.storage = verificationStorage
     }
 
+    fun analyzeMultimodal(
+        input: String,
+        formatType: String = "TEXT_CLAIM",
+        base64Media: String? = null,
+        mimeType: String? = null,
+        onSuccess: (AnalysisItem) -> Unit = {}
+    ) {
+        analyze(input, formatType, onSuccess)
+    }
+
     fun analyze(
         input: String,
         type: String, // "URL", "TEXT_CLAIM", "DOCUMENT_UPLOAD"
@@ -119,7 +129,10 @@ class FactCheckViewModel @JvmOverloads constructor(
                                 auditStatus = it.auditStatus,
                                 explanation = it.explanation
                             )
-                        }
+                        },
+                        formatType = dto.formatType ?: type,
+                        geminiReasoningEngine = dto.geminiReasoningEngine ?: dto.engine ?: "gemini_2_0_flash",
+                        aiReasoningSteps = dto.aiReasoningSteps
                     )
                     // Persist to local storage immediately
                     storage?.saveRecord(analysisItem)
