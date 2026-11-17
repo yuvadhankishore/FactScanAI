@@ -50,6 +50,7 @@ import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.components.DomainTopicBadge
 import com.simats.factscanai.ui.components.GlassmorphicCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
+import com.simats.factscanai.ui.components.MultiSourceConsensusMeter
 import com.simats.factscanai.ui.components.ShareableBadgeHelper
 import com.simats.factscanai.ui.components.SourceCredibilityBadge
 import com.simats.factscanai.ui.components.SparkleIcon
@@ -321,6 +322,12 @@ fun NewsAnalysisResultScreen(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
+
+            // Global Multi-Source Consensus Meter
+            analysisItem?.multiSourceConsensus?.let { consensus ->
+                MultiSourceConsensusMeter(consensus = consensus)
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             // Why this looks reliable / Warning signals detected card
             Card(
