@@ -159,7 +159,20 @@ data class FactCheckResultDto(
     @SerializedName("timestamp") val timestamp: String = "",
     @SerializedName("inputType") val inputType: String? = null,
     @SerializedName("engine") val engine: String? = null,
+    @SerializedName("formatType") val formatType: String? = null,
+    @SerializedName("geminiReasoningEngine") val geminiReasoningEngine: String? = null,
+    @SerializedName("aiReasoningSteps") val aiReasoningSteps: List<String> = emptyList(),
     @SerializedName("isSaved") val isSaved: Boolean = false
+)
+
+data class MultimodalFactCheckRequest(
+    @SerializedName("input") val input: String,
+    @SerializedName("type") val type: String = "TEXT_CLAIM",
+    @SerializedName("format") val format: String = "TEXT_CLAIM",
+    @SerializedName("image_data") val imageData: String? = null,
+    @SerializedName("media_base64") val mediaBase64: String? = null,
+    @SerializedName("mime_type") val mimeType: String? = null,
+    @SerializedName("apiKey") val apiKey: String? = null
 )
 
 data class CrossSourceArticleDto(

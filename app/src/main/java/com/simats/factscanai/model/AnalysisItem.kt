@@ -71,5 +71,8 @@ data class AnalysisItem(
     val multiSourceConsensus: MultiSourceConsensus? = null,
     val atomicClaims: List<AtomicClaim> = emptyList(),
     val publisherRating: PublisherRating? = null,
-    val entityFactAudit: EntityFactAudit? = null
+    val entityFactAudit: EntityFactAudit? = null,
+    val formatType: String = "TEXT_CLAIM",
+    val geminiReasoningEngine: String = "gemini_2_0_flash",
+    val aiReasoningSteps: List<String> = emptyList()
 )
