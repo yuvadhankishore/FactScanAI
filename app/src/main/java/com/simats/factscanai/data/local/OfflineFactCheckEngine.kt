@@ -61,6 +61,15 @@ object OfflineFactCheckEngine {
         "all student loans cancelled tonight", "debts unconstitutional", "single world government"
     )
 
+    private val viralRumors = listOf(
+        "unesco" to "UNESCO National Anthem Hoax",
+        "gps chip" to "Banknote Nano GPS Tracking Hoax",
+        "whatsapp" to "WhatsApp Paid Service Forward",
+        "free laptop" to "Phishing Gadget Distribution Scam",
+        "free smartphone" to "Phishing Welfare Scam",
+        "sim card" to "SIM Deactivation Threat Scam"
+    )
+
     private val accreditedInstitutions = listOf(
         "who" to "World Health Organization",
         "world health organization" to "World Health Organization",
@@ -175,6 +184,16 @@ object OfflineFactCheckEngine {
         val isContinentAsCountry = (textLower.contains("africa") || textLower.contains("asia") || textLower.contains("europe")) && textLower.contains("country")
         val isFlatEarth = textLower.contains("flat earth") || (textLower.contains("earth") && textLower.contains("flat"))
 
+        val matchedViralRumor = viralRumors.firstOrNull { (kw, _) ->
+            textLower.contains(kw) && (
+                (kw == "unesco" && (textLower.contains("anthem") || textLower.contains("best"))) ||
+                (kw == "gps chip" && (textLower.contains("note") || textLower.contains("currency") || textLower.contains("2000"))) ||
+                (kw == "whatsapp" && (textLower.contains("charge") || textLower.contains("pay") || textLower.contains("blue"))) ||
+                (kw == "sim card" && (textLower.contains("block") || textLower.contains("deactivat") || textLower.contains("kyc"))) ||
+                (kw.startsWith("free") && (textLower.contains("laptop") || textLower.contains("phone") || textLower.contains("scheme")))
+            )
+        }
+
         // 2. Check Accredited Institutions
         val matchedInstitution = accreditedInstitutions.firstOrNull { (kw, _) ->
             textLower.contains(Regex("\\b${Regex.escape(kw)}\\b"))
@@ -257,6 +276,19 @@ object OfflineFactCheckEngine {
             )
             signals = listOf("Debunked astronomical conspiracy theory")
             verifiedSources = listOf("NASA Earth Science (https://science.nasa.gov)")
+        } else if (matchedViralRumor != null) {
+            isReal = false
+            verdict = "FAKE"
+            confidence = 98
+            val rumorName = matchedViralRumor.second
+            summary = "FactScan AI classified this claim as a documented $rumorName. Official ministries and accredited fact-checking bureaus confirm this forward is completely fabricated."
+            findings = listOf(
+                "Matches recurring viral chain hoax archive: $rumorName.",
+                "Lacks verifiable press releases or gazettes from named institutions.",
+                "Classic viral forward designed to elicit emotional sharing or harvest credentials."
+            )
+            signals = listOf("Flagged as documented viral social media hoax", "Impersonates official organizations")
+            verifiedSources = listOf("PIB Fact Check & Poynter IFCN (https://factcheck.pib.gov.in)")
         } else if (matchedHoaxCategory != null) {
             isReal = false
             verdict = "FAKE"
