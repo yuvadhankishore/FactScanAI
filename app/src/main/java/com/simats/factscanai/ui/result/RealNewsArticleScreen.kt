@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.components.CrossSourceArticleCard
+import com.simats.factscanai.ui.components.EntityFactVerificationCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
 import com.simats.factscanai.ui.components.PublisherTrustBadge
 import com.simats.factscanai.ui.components.SourceCredibilityBadge
@@ -324,6 +325,12 @@ fun RealNewsArticleScreen(
                     biasLevel = if (isReal) 6 else 70
                 )
             )
+
+            // Entity Fact Verification Audit
+            analysisItem?.entityFactAudit?.let { audit ->
+                Spacer(modifier = Modifier.height(14.dp))
+                EntityFactVerificationCard(audit = audit)
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
