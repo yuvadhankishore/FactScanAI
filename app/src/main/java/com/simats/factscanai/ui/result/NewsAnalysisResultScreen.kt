@@ -32,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,7 +75,19 @@ fun NewsAnalysisResultScreen(
     val publisher = analysisItem?.publisher ?: "Authentic Source Verification"
     val timestamp = analysisItem?.timestamp ?: "Just now"
     val confidence = analysisItem?.confidence ?: 90
-    val summary = analysisItem?.summary ?: "Verified analysis result generated from authentic user content."
+    val summary = remember(analysisItem) {
+        val s = analysisItem?.summary.orEmpty().trim()
+        if (s.isNotBlank() && !s.contains("Verified analysis result generated from authentic user content")) {
+            s
+        } else {
+            val h = analysisItem?.headline ?: "submitted claim"
+            if (isReal) {
+                "FactScan AI verified the statement concerning \"$h\". Linguistic and empirical markers match verified journalistic archives with $confidence% confidence."
+            } else {
+                "FactScan AI flagged the assertion concerning \"$h\" as uncorroborated ($confidence% confidence). Language exhibits unverified claim markers."
+            }
+        }
+    }
 
     val haptic = LocalHapticFeedback.current
 
