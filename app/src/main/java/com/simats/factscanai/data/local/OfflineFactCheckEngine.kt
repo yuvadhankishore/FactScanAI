@@ -155,6 +155,16 @@ object OfflineFactCheckEngine {
         }
     }
 
+    fun evaluateMultimodal(input: String, formatType: String = "TEXT_CLAIM"): FactCheckResultDto {
+        val cleanInput = when (formatType.uppercase()) {
+            "IMAGE", "IMAGE_OCR" -> input.replace(Regex("(?m)^[|\\-—_~]+\\s*"), "").trim()
+            "DOCUMENT", "DOCUMENT_UPLOAD" -> input.lines().filter { it.trim().length > 15 }.joinToString(" ")
+            "AUDIO", "AUDIO_TRANSCRIPT" -> input.removePrefix("Transcribed Voice Claim:").trim()
+            else -> input.trim()
+        }
+        return evaluateOffline(cleanInput, formatType)
+    }
+
     fun evaluateOffline(text: String, type: String = "TEXT_CLAIM"): FactCheckResultDto {
         val clean = text.replace(Regex("\\s+"), " ").trim()
         val textLower = clean.lowercase()
