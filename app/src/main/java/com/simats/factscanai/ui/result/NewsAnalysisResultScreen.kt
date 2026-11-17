@@ -51,6 +51,7 @@ import com.simats.factscanai.ui.components.ContradictionAlertBanner
 import com.simats.factscanai.ui.components.CrossSourceArticleCard
 import com.simats.factscanai.ui.components.DomainTopicBadge
 import com.simats.factscanai.ui.components.EntityFactVerificationCard
+import com.simats.factscanai.ui.components.GeminiReasoningAuditCard
 import com.simats.factscanai.ui.components.GeographicEntityBadge
 import com.simats.factscanai.ui.components.GlassmorphicCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
@@ -367,6 +368,11 @@ fun NewsAnalysisResultScreen(
 
             analysisItem?.entityFactAudit?.let { audit ->
                 EntityFactVerificationCard(audit = audit)
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            analysisItem?.let {
+                GeminiReasoningAuditCard(analysisItem = it)
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
