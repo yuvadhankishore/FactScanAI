@@ -23,6 +23,21 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun GeographicEntityBadge(
+    text: String = "",
+    audit: com.simats.factscanai.model.EntityFactAudit? = null,
+    modifier: Modifier = Modifier
+) {
+    val fallback = if (text.contains("india", ignoreCase = true) || text.contains("country", ignoreCase = true) || text.contains("nation", ignoreCase = true)) {
+        "Sovereign Country"
+    } else {
+        "Canonical World Entity"
+    }
+    val type = audit?.canonicalType?.ifBlank { null } ?: fallback
+    GeographicEntityBadge(entityType = type, modifier = modifier)
+}
+
+@Composable
+fun GeographicEntityBadge(
     entityType: String,
     modifier: Modifier = Modifier
 ) {
@@ -63,3 +78,4 @@ fun GeographicEntityBadge(
         }
     }
 }
+

@@ -30,6 +30,21 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun ContradictionAlertBanner(
+    audit: com.simats.factscanai.model.EntityFactAudit,
+    modifier: Modifier = Modifier
+) {
+    val titleText = audit.auditStatus.ifBlank { "Factual Contradiction Detected" }
+    val explanationText = audit.explanation?.ifBlank { null }
+        ?: "This statement contradicts established geopolitical facts and international registries."
+    ContradictionAlertBanner(
+        title = titleText,
+        explanation = explanationText,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun ContradictionAlertBanner(
     title: String,
     explanation: String,
     modifier: Modifier = Modifier
@@ -81,3 +96,4 @@ fun ContradictionAlertBanner(
         }
     }
 }
+
