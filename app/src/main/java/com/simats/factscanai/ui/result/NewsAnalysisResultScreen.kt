@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.components.CrossSourceArticleCard
 import com.simats.factscanai.ui.components.DomainTopicBadge
+import com.simats.factscanai.ui.components.EntityFactVerificationCard
 import com.simats.factscanai.ui.components.GlassmorphicCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
 import com.simats.factscanai.ui.components.MultiSourceConsensusMeter
@@ -354,6 +355,11 @@ fun NewsAnalysisResultScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            analysisItem?.entityFactAudit?.let { audit ->
+                EntityFactVerificationCard(audit = audit)
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
             // Why this looks reliable / Warning signals detected card
