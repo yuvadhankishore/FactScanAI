@@ -1794,6 +1794,16 @@ private fun FactCheckAnalyzerSheet(
 ) {
     val uiState by factCheckViewModel.uiState.collectAsState()
     var inputText by remember(initialInputText) { mutableStateOf(initialInputText) }
+    val speechLauncher = rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { actRes ->
+        if (actRes.resultCode == android.app.Activity.RESULT_OK) {
+            val matches = actRes.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+            if (!matches.isNullOrEmpty()) {
+                inputText = matches[0]
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -1860,15 +1870,38 @@ private fun FactCheckAnalyzerSheet(
             fontSize = 13.sp
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // Quick Control: Clear Text
-        if (inputText.isNotBlank()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+        // Quick Controls: Voice Input & Clear Text
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xFF1E293B))
+                    .border(1.dp, Color(0xFF334155), RoundedCornerShape(8.dp))
+                    .clickable {
+                        try {
+                            val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak a news claim to verify with Gemini...")
+                            }
+                            speechLauncher.launch(intent)
+                        } catch (e: Exception) {}
+                    }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("🎙️", fontSize = 12.sp)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Speak Claim", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            if (inputText.isNotBlank()) {
                 Text(
                     text = "Clear text ✕",
                     color = Color(0xFF94A3B8),
@@ -1882,7 +1915,7 @@ private fun FactCheckAnalyzerSheet(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         OutlinedTextField(
             value = inputText,
