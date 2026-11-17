@@ -1899,7 +1899,43 @@ private fun FactCheckAnalyzerSheet(
             )
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Quick Geopolitical & Empirical Fact Chips
+        Text(
+            text = "TRY COMMON CLAIMS:",
+            color = Color(0xFF64748B),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.5.sp
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("India a state", "Lemon cures cancer in 48 hours", "Earth is flat", "Greenland is a continent").forEach { sampleClaim ->
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF1E293B))
+                        .border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
+                        .clickable { inputText = sampleClaim }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = sampleClaim,
+                        color = Color(0xFF38BDF8),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
 
         // Error banner if analysis fails
         if (uiState.errorMessage != null) {
@@ -2030,6 +2066,7 @@ private fun FactScanAiChatView(
 
     val suggestionChips = remember {
         listOf(
+            "Is India an independent country or a state?",
             "Explain how to spot fake news",
             "Does lemon water cure cancer in 48 hours?",
             "Did NASA confirm 6 days of total darkness?",
