@@ -151,10 +151,49 @@ data class FactCheckResultDto(
     @SerializedName("forensicMetrics") val forensicMetrics: ForensicMetricsDto? = null,
     @JsonAdapter(FlexibleStringListDeserializer::class)
     @SerializedName("corroboratedSources") val corroboratedSources: List<String> = emptyList(),
+    @SerializedName("crossSourceArticles") val crossSourceArticles: List<CrossSourceArticleDto> = emptyList(),
+    @SerializedName("multiSourceConsensus") val multiSourceConsensus: MultiSourceConsensusDto? = null,
+    @SerializedName("atomicClaims") val atomicClaims: List<AtomicClaimDto> = emptyList(),
+    @SerializedName("publisherRating") val publisherRating: PublisherRatingDto? = null,
     @SerializedName("timestamp") val timestamp: String = "",
     @SerializedName("inputType") val inputType: String? = null,
     @SerializedName("engine") val engine: String? = null,
     @SerializedName("isSaved") val isSaved: Boolean = false
+)
+
+data class CrossSourceArticleDto(
+    @SerializedName("publisher") val publisher: String = "",
+    @SerializedName("domain") val domain: String = "",
+    @SerializedName("title") val title: String = "",
+    @SerializedName("url") val url: String = "",
+    @SerializedName("snippet") val snippet: String = "",
+    @SerializedName("stance") val stance: String = "CORROBORATES", // CORROBORATES, REFUTES, NEUTRAL_COVERAGE
+    @SerializedName("similarity") val similarity: Float = 0.8f,
+    @SerializedName("tier") val tier: String? = null,
+    @SerializedName("credibility") val credibility: Float? = null
+)
+
+data class MultiSourceConsensusDto(
+    @SerializedName("consensusScore") val consensusScore: Float = 0f,
+    @SerializedName("corroboratingCount") val corroboratingCount: Int = 0,
+    @SerializedName("refutingCount") val refutingCount: Int = 0,
+    @SerializedName("neutralCount") val neutralCount: Int = 0,
+    @SerializedName("consensusVerdict") val consensusVerdict: String = "HIGH_GLOBAL_CONSENSUS",
+    @SerializedName("summary") val summary: String = ""
+)
+
+data class AtomicClaimDto(
+    @SerializedName("claimText") val claimText: String = "",
+    @SerializedName("isSensational") val isSensational: Boolean = false,
+    @SerializedName("complexity") val complexity: String = "Atomic",
+    @SerializedName("status") val status: String = "VERIFIED"
+)
+
+data class PublisherRatingDto(
+    @SerializedName("domain") val domain: String = "",
+    @SerializedName("tier") val tier: String = "WIRE_SERVICE",
+    @SerializedName("factuality") val factuality: String = "High",
+    @SerializedName("credibilityScore") val credibilityScore: Float = 95f
 )
 
 data class FeedbackRequest(
@@ -186,7 +225,12 @@ data class TrendingClaimDto(
     @SerializedName("category") val category: String? = null,
     @JsonAdapter(FlexibleStringListDeserializer::class)
     @SerializedName("keyFindings") val keyFindings: List<String> = emptyList(),
-    @SerializedName("timestamp") val timestamp: String = ""
+    @SerializedName("timestamp") val timestamp: String = "",
+    @SerializedName("corroboratingCount") val corroboratingCount: Int? = null,
+    @SerializedName("refutingCount") val refutingCount: Int? = null,
+    @SerializedName("consensusScore") val consensusScore: Float? = null,
+    @SerializedName("consensusVerdict") val consensusVerdict: String? = null,
+    @SerializedName("multiSourceSummary") val multiSourceSummary: String? = null
 )
 
 data class PersonalAnalysisResponse(
