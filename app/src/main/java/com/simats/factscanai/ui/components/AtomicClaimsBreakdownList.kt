@@ -150,7 +150,7 @@ private fun AtomicClaimRow(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(theme.surfaceVariant.copy(alpha = 0.5f))
+                        .background(theme.cardBorder.copy(alpha = 0.5f))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(

@@ -149,7 +149,7 @@ private fun FilterPill(
     onClick: () -> Unit
 ) {
     val theme = AppTheme.colors
-    val bg = if (isSelected) accentColor else theme.surfaceVariant.copy(alpha = 0.5f)
+    val bg = if (isSelected) accentColor else theme.cardBorder.copy(alpha = 0.5f)
     val fg = if (isSelected) Color.White else theme.textSecondary
 
     Box(

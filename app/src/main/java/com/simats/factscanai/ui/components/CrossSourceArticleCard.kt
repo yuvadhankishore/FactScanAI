@@ -44,19 +44,19 @@ fun CrossSourceArticleCard(
     val theme = AppTheme.colors
 
     val (badgeBg, badgeFg, icon, stanceText) = when (article.stance.uppercase()) {
-        "CORROBORATES" -> Quadruple(
+        "CORROBORATES" -> ArticleStanceDisplay(
             Color(0xFF10B981).copy(alpha = 0.15f),
             Color(0xFF10B981),
             Icons.Default.CheckCircle,
             "CORROBORATES"
         )
-        "REFUTES" -> Quadruple(
+        "REFUTES" -> ArticleStanceDisplay(
             Color(0xFFEF4444).copy(alpha = 0.15f),
             Color(0xFFEF4444),
             Icons.Default.Close,
             "REFUTES CLAIM"
         )
-        else -> Quadruple(
+        else -> ArticleStanceDisplay(
             Color(0xFF6B7280).copy(alpha = 0.15f),
             Color(0xFF9CA3AF),
             Icons.Default.Info,
@@ -172,4 +172,9 @@ fun CrossSourceArticleCard(
     }
 }
 
-private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+private data class ArticleStanceDisplay(
+    val bg: Color,
+    val fg: Color,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val text: String
+)
