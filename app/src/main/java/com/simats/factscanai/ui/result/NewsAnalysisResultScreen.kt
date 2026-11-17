@@ -52,6 +52,7 @@ import com.simats.factscanai.ui.components.DomainTopicBadge
 import com.simats.factscanai.ui.components.GlassmorphicCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
 import com.simats.factscanai.ui.components.MultiSourceConsensusMeter
+import com.simats.factscanai.ui.components.PublisherTrustBadge
 import com.simats.factscanai.ui.components.ShareableBadgeHelper
 import com.simats.factscanai.ui.components.SourceCredibilityBadge
 import com.simats.factscanai.ui.components.SparkleIcon
@@ -175,7 +176,15 @@ fun NewsAnalysisResultScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    DomainTopicBadge(headlineText = headline)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        DomainTopicBadge(headlineText = headline)
+                        analysisItem?.publisherRating?.let { pubRating ->
+                            PublisherTrustBadge(rating = pubRating)
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
