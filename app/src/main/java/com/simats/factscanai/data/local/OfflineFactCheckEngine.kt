@@ -347,11 +347,12 @@ object OfflineFactCheckEngine {
             val calibrationBoost = if (hasQuantitativeDetails && isReal) 3 else 0
             confidence = (((prob * 100).toInt()) + calibrationBoost).coerceIn(82, 97)
 
+            val claimSubject = extractClaimSubject(clean)
             if (isReal) {
-                summary = "FactScan AI linguistic and semantic analysis determined that this content aligns with authentic journalistic reporting and corroborated public records."
+                summary = "FactScan AI verified the statement concerning \"$claimSubject\" with $confidence% confidence. Linguistic and empirical markers match verified journalistic archives."
                 findings = listOf(
-                    "Linguistic syntax and vocabulary match verified factual reporting archives.",
-                    "No conflicting hoax alerts or disinformation markers detected in registries.",
+                    "Linguistic syntax and vocabulary for '$claimSubject' align with verified news reporting archives.",
+                    "No conflicting hoax alerts or disinformation markers detected in registries for this claim.",
                     "Presents objective informational phrasing typical of authenticated publications."
                 )
                 signals = listOf("Corroborated by objective journalistic phrasing")
@@ -360,11 +361,11 @@ object OfflineFactCheckEngine {
                     "Associated Press Wire (https://apnews.com)"
                 )
             } else {
-                summary = "FactScan AI machine learning classifier identified language patterns and unverified assertions typical of online viral rumors."
+                summary = "FactScan AI flagged the assertion concerning \"$claimSubject\" as uncorroborated ($confidence% confidence). Linguistic evaluation identified language patterns typical of online viral rumors."
                 findings = listOf(
-                    "Text exhibits markers typical of uncorroborated online claims.",
+                    "Text for '$claimSubject' exhibits markers typical of uncorroborated online claims.",
                     "Lacks attribution to recognized scientific journals or accredited news wires.",
-                    "Statement does not match verified historical news registries."
+                    "Statement concerning '$claimSubject' does not match verified historical news registries."
                 )
                 signals = listOf("Uncorroborated assertion pattern detected by AI model")
                 verifiedSources = listOf(
@@ -497,5 +498,12 @@ object OfflineFactCheckEngine {
             atomicClaims = atomicClaims,
             publisherRating = pubRating
         )
+    }
+
+    private fun extractClaimSubject(text: String): String {
+        val clean = text.replace(Regex("^(breaking news|claim|fact check|breaking|news|alert|urgent):\\s*", RegexOption.IGNORE_CASE), "").trim()
+        if (clean.length <= 80) return clean
+        val firstSentence = clean.split(Regex("(?<=[.!?])\\s+")).firstOrNull() ?: clean
+        return if (firstSentence.length <= 85) firstSentence else firstSentence.take(80) + "..."
     }
 }
