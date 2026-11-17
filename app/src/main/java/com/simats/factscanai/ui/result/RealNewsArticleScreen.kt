@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.components.CrossSourceArticleCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
+import com.simats.factscanai.ui.components.PublisherTrustBadge
 import com.simats.factscanai.ui.components.SourceCredibilityBadge
 import com.simats.factscanai.ui.components.SparkleIcon
 
@@ -151,12 +152,18 @@ fun RealNewsArticleScreen(
                         Spacer(modifier = Modifier.width(10.dp))
 
                         Column {
-                            Text(
-                                text = publisher,
-                                color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = publisher,
+                                    color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                analysisItem?.publisherRating?.let { pubRating ->
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    PublisherTrustBadge(rating = pubRating)
+                                }
+                            }
                             Spacer(modifier = Modifier.height(1.dp))
                             Text(
                                 text = timestamp,
