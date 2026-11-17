@@ -45,7 +45,7 @@ class ContentRepositoryImpl(
         val customKey = RetrofitClient.getCustomGeminiApiKey()
         val customOpenAiKey = RetrofitClient.getCustomOpenAiApiKey()
         val networkResult = safeApiCall { api.analyzeClaim(FactCheckApiRequest(input = input, type = type, apiKey = customKey, openaiApiKey = customOpenAiKey)) }
-        if (networkResult.isSuccess) {
+        if (networkResult.isSuccess && networkResult.getOrNull()?.result != null) {
             networkResult
         } else {
             // Graceful offline neural heuristic fallback
