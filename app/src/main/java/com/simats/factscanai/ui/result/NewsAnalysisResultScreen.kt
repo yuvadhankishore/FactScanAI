@@ -47,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.components.ContradictionAlertBanner
 import com.simats.factscanai.ui.components.CrossSourceArticleCard
 import com.simats.factscanai.ui.components.DomainTopicBadge
 import com.simats.factscanai.ui.components.EntityFactVerificationCard
@@ -157,6 +158,11 @@ fun NewsAnalysisResultScreen(
             }
 
             Spacer(modifier = Modifier.height(20.dp))
+
+            if (analysisItem?.entityFactAudit?.isContradiction == true) {
+                ContradictionAlertBanner(audit = analysisItem.entityFactAudit)
+                Spacer(modifier = Modifier.height(14.dp))
+            }
 
             // Article Analyzed Card
             Card(
