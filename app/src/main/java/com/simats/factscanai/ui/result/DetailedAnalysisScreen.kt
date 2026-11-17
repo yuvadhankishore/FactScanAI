@@ -49,6 +49,7 @@ import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.components.AtomicClaimsBreakdownList
 import com.simats.factscanai.ui.components.DomainTopicBadge
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
+import com.simats.factscanai.ui.components.MultiSourceConsensusMeter
 import com.simats.factscanai.ui.components.SourceCredibilityBadge
 import com.simats.factscanai.ui.components.SparkleIcon
 import com.simats.factscanai.ui.components.SplitScreenFakeNewsAnimation
@@ -392,6 +393,12 @@ fun DetailedAnalysisScreen(
             // Atomic Claims Decomposition Breakdown
             if (!analysisItem?.atomicClaims.isNullOrEmpty()) {
                 AtomicClaimsBreakdownList(claims = analysisItem!!.atomicClaims)
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
+            // Global Source Consensus Meter
+            analysisItem?.multiSourceConsensus?.let { consensus ->
+                MultiSourceConsensusMeter(consensus = consensus)
                 Spacer(modifier = Modifier.height(14.dp))
             }
 
