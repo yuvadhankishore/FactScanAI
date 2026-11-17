@@ -70,7 +70,46 @@ class FactCheckViewModel @JvmOverloads constructor(
                             fearLevel = dto.forensicMetrics?.fearLevel ?: if (dto.isReal) 4 else 58,
                             biasLevel = dto.forensicMetrics?.biasLevel ?: if (dto.isReal) 6 else 70
                         ),
-                        corroboratedSources = dto.corroboratedSources
+                        corroboratedSources = dto.corroboratedSources,
+                        crossSourceArticles = dto.crossSourceArticles.map {
+                            com.simats.factscanai.model.CrossSourceArticle(
+                                publisher = it.publisher,
+                                domain = it.domain,
+                                title = it.title,
+                                url = it.url,
+                                snippet = it.snippet,
+                                stance = it.stance,
+                                similarity = it.similarity,
+                                tier = it.tier ?: "HIGH_FACTUALITY",
+                                credibility = it.credibility ?: 90f
+                            )
+                        },
+                        multiSourceConsensus = dto.multiSourceConsensus?.let {
+                            com.simats.factscanai.model.MultiSourceConsensus(
+                                consensusScore = it.consensusScore,
+                                corroboratingCount = it.corroboratingCount,
+                                refutingCount = it.refutingCount,
+                                neutralCount = it.neutralCount,
+                                consensusVerdict = it.consensusVerdict,
+                                summary = it.summary
+                            )
+                        },
+                        atomicClaims = dto.atomicClaims.map {
+                            com.simats.factscanai.model.AtomicClaim(
+                                claimText = it.claimText,
+                                isSensational = it.isSensational,
+                                complexity = it.complexity,
+                                status = it.status
+                            )
+                        },
+                        publisherRating = dto.publisherRating?.let {
+                            com.simats.factscanai.model.PublisherRating(
+                                domain = it.domain,
+                                tier = it.tier,
+                                factuality = it.factuality,
+                                credibilityScore = it.credibilityScore
+                            )
+                        }
                     )
                     // Persist to local storage immediately
                     storage?.saveRecord(analysisItem)
