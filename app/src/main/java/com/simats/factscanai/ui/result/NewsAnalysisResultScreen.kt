@@ -51,6 +51,7 @@ import com.simats.factscanai.ui.components.ContradictionAlertBanner
 import com.simats.factscanai.ui.components.CrossSourceArticleCard
 import com.simats.factscanai.ui.components.DomainTopicBadge
 import com.simats.factscanai.ui.components.EntityFactVerificationCard
+import com.simats.factscanai.ui.components.GeographicEntityBadge
 import com.simats.factscanai.ui.components.GlassmorphicCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
 import com.simats.factscanai.ui.components.MultiSourceConsensusMeter
@@ -191,6 +192,7 @@ fun NewsAnalysisResultScreen(
                         analysisItem?.publisherRating?.let { pubRating ->
                             PublisherTrustBadge(rating = pubRating)
                         }
+                        GeographicEntityBadge(text = headline, audit = analysisItem?.entityFactAudit)
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
