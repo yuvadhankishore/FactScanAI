@@ -231,6 +231,8 @@ fun CheckUrlScreen(
                     initialGreeting = "Hello! 🌐 I am your **URL Analysis Assistant** powered by Gemini 2.0 & deep learning models.\n\nEnter or paste any article URL above, and I will read the live webpage, verify its claims, detect clickbait or hoaxes, and answer any questions you have!",
                     suggestionChips = listOf(
                         "Verify this URL",
+                        "Check geopolitical facts & boundaries",
+                        "Cross-reference live wire records",
                         "Summarize the article",
                         "Is this website reliable?",
                         "List suspicious claims",

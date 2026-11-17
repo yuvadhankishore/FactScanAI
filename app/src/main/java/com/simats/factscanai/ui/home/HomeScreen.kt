@@ -1954,7 +1954,7 @@ private fun FactCheckAnalyzerSheet(
                     }
                     val type = if (textToAnalyze.startsWith("http://", ignoreCase = true) || textToAnalyze.startsWith("https://", ignoreCase = true)) "URL" else "TEXT_CLAIM"
                     factCheckViewModel.analyze(textToAnalyze, type) { item ->
-                        onScanComplete(AnalysisItem(id = item.id, publisher = item.publisher, headline = item.headline, isReal = item.isReal, confidence = item.confidence, timestamp = item.timestamp, isSaved = item.isSaved, summary = item.summary, verdict = item.verdict, keyFindings = item.keyFindings, warningSignals = item.warningSignals))
+                        onScanComplete(item)
                     }
                 },
                 modifier = Modifier

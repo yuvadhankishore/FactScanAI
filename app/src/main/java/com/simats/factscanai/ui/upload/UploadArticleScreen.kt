@@ -360,6 +360,8 @@ fun UploadArticleScreen(
                     initialGreeting = "Hello! 📄 I am your **Text & Document Analysis Assistant** powered by Gemini 2.0 & deep learning models.\n\nUpload a file, take a camera photo with OCR, or paste text above, and I will analyze its factual claims, detect misleading hoaxes, and answer your questions!",
                     suggestionChips = listOf(
                         "Fact-check this document",
+                        "Verify geopolitical & country claims",
+                        "Cross-reference Wikipedia & registries",
                         "Summarize key points",
                         "Find misleading claims",
                         "Explain in simple words",
