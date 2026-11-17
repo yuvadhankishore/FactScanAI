@@ -2556,18 +2556,36 @@ private fun AnalysisDetailSheet(
                 fontWeight = FontWeight.Bold
             )
 
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(if (item.isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = if (item.isReal) "VERIFIED REAL" else "FLAGGED FAKE",
-                    color = if (item.isReal) Color(0xFF166534) else Color(0xFF991B1B),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (item.formatType.isNotBlank() && item.formatType != "TEXT_CLAIM") {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color(0xFFE0F2FE))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = item.formatType.replace("_", " "),
+                            color = Color(0xFF0369A1),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (item.isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = if (item.isReal) "VERIFIED REAL" else "FLAGGED FAKE",
+                        color = if (item.isReal) Color(0xFF166534) else Color(0xFF991B1B),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
 
@@ -2592,6 +2610,18 @@ private fun AnalysisDetailSheet(
                 Text(text = "${item.confidence}% Match Confidence", color = Color(0xFF2563EB), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(text = item.summary, color = Color(0xFF64748B), fontSize = 13.sp, lineHeight = 18.sp)
+
+                if (item.keyFindings.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(text = "Key Findings:", color = Color(0xFF334155), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    item.keyFindings.take(3).forEach { finding ->
+                        Row(modifier = Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
+                            Text(text = "• ", color = Color(0xFF2563EB), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(text = finding, color = Color(0xFF475569), fontSize = 12.sp, lineHeight = 16.sp)
+                        }
+                    }
+                }
             }
         }
 
