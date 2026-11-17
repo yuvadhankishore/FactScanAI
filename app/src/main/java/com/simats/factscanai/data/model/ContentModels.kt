@@ -155,6 +155,7 @@ data class FactCheckResultDto(
     @SerializedName("multiSourceConsensus") val multiSourceConsensus: MultiSourceConsensusDto? = null,
     @SerializedName("atomicClaims") val atomicClaims: List<AtomicClaimDto> = emptyList(),
     @SerializedName("publisherRating") val publisherRating: PublisherRatingDto? = null,
+    @SerializedName("entityAudit") val entityAudit: EntityFactAuditDto? = null,
     @SerializedName("timestamp") val timestamp: String = "",
     @SerializedName("inputType") val inputType: String? = null,
     @SerializedName("engine") val engine: String? = null,
@@ -194,6 +195,15 @@ data class PublisherRatingDto(
     @SerializedName("tier") val tier: String = "WIRE_SERVICE",
     @SerializedName("factuality") val factuality: String = "High",
     @SerializedName("credibilityScore") val credibilityScore: Float = 95f
+)
+
+data class EntityFactAuditDto(
+    @SerializedName("isContradiction") val isContradiction: Boolean = false,
+    @SerializedName("entity") val entity: String? = null,
+    @SerializedName("canonicalType") val canonicalType: String? = null,
+    @SerializedName("claimedAs") val claimedAs: String? = null,
+    @SerializedName("auditStatus") val auditStatus: String = "CONSISTENT_WITH_FACTS",
+    @SerializedName("explanation") val explanation: String? = null
 )
 
 data class FeedbackRequest(
