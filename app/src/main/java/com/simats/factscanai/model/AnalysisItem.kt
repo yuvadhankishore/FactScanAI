@@ -44,6 +44,15 @@ data class PublisherRating(
     val credibilityScore: Float = 95f
 )
 
+data class EntityFactAudit(
+    val isContradiction: Boolean = false,
+    val entity: String? = null,
+    val canonicalType: String? = null,
+    val claimedAs: String? = null,
+    val auditStatus: String = "CONSISTENT_WITH_FACTS",
+    val explanation: String? = null
+)
+
 data class AnalysisItem(
     val id: String,
     val publisher: String,
@@ -61,5 +70,6 @@ data class AnalysisItem(
     val crossSourceArticles: List<CrossSourceArticle> = emptyList(),
     val multiSourceConsensus: MultiSourceConsensus? = null,
     val atomicClaims: List<AtomicClaim> = emptyList(),
-    val publisherRating: PublisherRating? = null
+    val publisherRating: PublisherRating? = null,
+    val entityFactAudit: EntityFactAudit? = null
 )
