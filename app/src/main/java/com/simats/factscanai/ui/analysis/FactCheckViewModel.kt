@@ -109,6 +109,16 @@ class FactCheckViewModel @JvmOverloads constructor(
                                 factuality = it.factuality,
                                 credibilityScore = it.credibilityScore
                             )
+                        },
+                        entityFactAudit = dto.entityAudit?.let {
+                            com.simats.factscanai.model.EntityFactAudit(
+                                isContradiction = it.isContradiction,
+                                entity = it.entity,
+                                canonicalType = it.canonicalType,
+                                claimedAs = it.claimedAs,
+                                auditStatus = it.auditStatus,
+                                explanation = it.explanation
+                            )
                         }
                     )
                     // Persist to local storage immediately
