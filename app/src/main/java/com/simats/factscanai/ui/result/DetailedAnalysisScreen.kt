@@ -46,6 +46,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.components.AtomicClaimsBreakdownList
 import com.simats.factscanai.ui.components.DomainTopicBadge
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
 import com.simats.factscanai.ui.components.SourceCredibilityBadge
@@ -387,6 +388,12 @@ fun DetailedAnalysisScreen(
             )
 
             Spacer(modifier = Modifier.height(14.dp))
+
+            // Atomic Claims Decomposition Breakdown
+            if (!analysisItem?.atomicClaims.isNullOrEmpty()) {
+                AtomicClaimsBreakdownList(claims = analysisItem!!.atomicClaims)
+                Spacer(modifier = Modifier.height(14.dp))
+            }
 
             // Metric Card 5: Detected Topic Keywords
             Card(
