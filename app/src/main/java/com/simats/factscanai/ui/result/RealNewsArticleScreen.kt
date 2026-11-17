@@ -38,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.simats.factscanai.model.AnalysisItem
+import com.simats.factscanai.ui.components.CrossSourceArticleCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
 import com.simats.factscanai.ui.components.SourceCredibilityBadge
 import com.simats.factscanai.ui.components.SparkleIcon
@@ -287,6 +288,21 @@ fun RealNewsArticleScreen(
                 sources = analysisItem?.corroboratedSources ?: emptyList(),
                 isReal = isReal
             )
+
+            if (!analysisItem?.crossSourceArticles.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = if (isReal) "Corroborating Wire Reports" else "Fact-Check Debunking Articles",
+                    color = Color(0xFF0F172A),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                analysisItem?.crossSourceArticles?.forEach { article ->
+                    CrossSourceArticleCard(article = article)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
 
             Spacer(modifier = Modifier.height(14.dp))
 
