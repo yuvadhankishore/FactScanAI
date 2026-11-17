@@ -419,8 +419,14 @@ fun CheckUrlScreen(
                     } else {
                         Button(
                             onClick = {
-                                if (urlInput.isNotBlank()) {
-                                    viewModel.analyze(urlInput, "URL") { item ->
+                                val trimmed = urlInput.trim()
+                                val formatted = if (!trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true)) {
+                                    "https://$trimmed"
+                                } else {
+                                    trimmed
+                                }
+                                if (formatted.isNotBlank()) {
+                                    viewModel.analyze(formatted, "URL") { item ->
                                         onAnalysisComplete(item)
                                     }
                                 }

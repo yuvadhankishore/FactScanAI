@@ -617,12 +617,17 @@ fun UrlFactCheckModalSheet(
             Button(
                 onClick = {
                     val trimmed = urlInput.trim()
-                    if (!isValidUrl(trimmed)) {
-                        validationError = "Please enter a valid URL starting with http:// or https://"
+                    val formatted = if (!trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true)) {
+                        "https://$trimmed"
+                    } else {
+                        trimmed
+                    }
+                    if (!isValidUrl(formatted)) {
+                        validationError = "Please enter a valid web article link"
                         return@Button
                     }
                     validationError = null
-                    factCheckViewModel.analyze(trimmed, "URL") { item ->
+                    factCheckViewModel.analyze(formatted, "URL") { item ->
                         onScanComplete(item)
                     }
                 },
