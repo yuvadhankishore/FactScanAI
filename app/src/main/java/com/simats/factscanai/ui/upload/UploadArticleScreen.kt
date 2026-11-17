@@ -87,6 +87,7 @@ fun UploadArticleScreen(
     var selectedFileName by remember { mutableStateOf<String?>(null) }
     var fileSizeInfo by remember { mutableStateOf("") }
     var extractedSnippet by remember { mutableStateOf("") }
+    var isExtractingText by remember { mutableStateOf(false) }
 
     var isAnalyzing by remember { mutableStateOf(false) }
     var screenMode by remember { mutableStateOf("CHAT") } // "CHAT" or "QUICK"
@@ -106,26 +107,35 @@ fun UploadArticleScreen(
                     fileName.endsWith(".png", ignoreCase = true) ||
                     fileName.endsWith(".webp", ignoreCase = true)
 
+            isExtractingText = true
             if (isImage) {
                 fileSizeInfo = "Screenshot/Photo · Scanning with ML Kit OCR..."
                 coroutineScope.launch {
-                    val ocrText = com.simats.factscanai.data.local.OcrHelper.extractTextFromUri(context, it)
-                    extractedSnippet = if (ocrText.isNotBlank()) ocrText else "Image loaded: $selectedFileName"
-                    fileSizeInfo = "Screenshot/Photo · ML Kit OCR completed"
+                    try {
+                        val ocrText = com.simats.factscanai.data.local.OcrHelper.extractTextFromUri(context, it)
+                        extractedSnippet = if (ocrText.isNotBlank()) ocrText else "Extracted text from $selectedFileName"
+                        fileSizeInfo = "Screenshot/Photo · ML Kit OCR completed"
+                    } finally {
+                        isExtractingText = false
+                    }
                 }
             } else {
                 fileSizeInfo = "1 file · Document loaded"
-                try {
-                    context.contentResolver.openInputStream(it)?.use { stream ->
-                        val bytes = stream.readBytes()
-                        val text = String(bytes, Charsets.UTF_8).filter { ch ->
-                            ch.isLetterOrDigit() || ch.isWhitespace() || ch in ".,:;?!'\"-()/@#%&+=<>[]"
+                coroutineScope.launch {
+                    try {
+                        context.contentResolver.openInputStream(it)?.use { stream ->
+                            val bytes = stream.readBytes()
+                            val text = String(bytes, Charsets.UTF_8).filter { ch ->
+                                ch.isLetterOrDigit() || ch.isWhitespace() || ch in ".,:;?!'\"-()/@#%&+=<>[]"
+                            }
+                            val cleaned = text.replace(Regex("\\s+"), " ").trim()
+                            extractedSnippet = if (cleaned.length > 20) cleaned.take(4000) else "Document content: $selectedFileName"
                         }
-                        val cleaned = text.replace(Regex("\\s+"), " ").trim()
-                        extractedSnippet = if (cleaned.length > 20) cleaned.take(3000) else "Uploaded document: $selectedFileName"
+                    } catch (e: Exception) {
+                        extractedSnippet = "Uploaded document: $selectedFileName"
+                    } finally {
+                        isExtractingText = false
                     }
-                } catch (e: Exception) {
-                    extractedSnippet = "Uploaded document: $selectedFileName"
                 }
             }
         }
@@ -138,10 +148,15 @@ fun UploadArticleScreen(
         if (bitmap != null) {
             selectedFileName = "camera_scanned_article.jpg"
             fileSizeInfo = "Captured photo · Extracting text with ML Kit OCR..."
+            isExtractingText = true
             coroutineScope.launch {
-                val ocrText = com.simats.factscanai.data.local.OcrHelper.extractTextFromBitmap(bitmap)
-                extractedSnippet = if (ocrText.isNotBlank()) ocrText else "Captured camera photo. Text could not be clearly resolved."
-                fileSizeInfo = "Captured photo · ML Kit OCR completed"
+                try {
+                    val ocrText = com.simats.factscanai.data.local.OcrHelper.extractTextFromBitmap(bitmap)
+                    extractedSnippet = if (ocrText.isNotBlank()) ocrText else "Captured camera photo. Text could not be clearly resolved."
+                    fileSizeInfo = "Captured photo · ML Kit OCR completed"
+                } finally {
+                    isExtractingText = false
+                }
             }
         }
     }
@@ -710,10 +725,32 @@ fun UploadArticleScreen(
                             .background(com.simats.factscanai.ui.theme.AppTheme.colors.primary)
                     )
                 }
+            } else if (isExtractingText) {
+                // OCR / Text Extraction Progress Indicator
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(28.dp),
+                        color = com.simats.factscanai.ui.theme.AppTheme.colors.primary,
+                        strokeWidth = 3.dp
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Extracting article content with OCR...",
+                        fontSize = 13.sp,
+                        color = Color(0xFF64748B),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             } else {
+                val hasContent = extractedSnippet.isNotBlank() || selectedFileName != null
                 Button(
                     onClick = {
-                        val inputToSend = extractedSnippet.ifBlank { selectedFileName ?: "Uploaded Document" }
+                        val inputToSend = if (extractedSnippet.isNotBlank()) extractedSnippet else "Document: ${selectedFileName ?: "Uploaded Document"}"
                         viewModel.analyze(inputToSend, "DOCUMENT_UPLOAD") { item ->
                             onAnalysisComplete(item)
                         }
@@ -723,10 +760,10 @@ fun UploadArticleScreen(
                         .height(56.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (selectedFileName != null) com.simats.factscanai.ui.theme.AppTheme.colors.primary else Color(0xFFE2E8F0),
-                        contentColor = if (selectedFileName != null) Color.White else Color(0xFF94A3B8)
+                        containerColor = if (hasContent) com.simats.factscanai.ui.theme.AppTheme.colors.primary else Color(0xFFE2E8F0),
+                        contentColor = if (hasContent) Color.White else Color(0xFF94A3B8)
                     ),
-                    enabled = selectedFileName != null
+                    enabled = hasContent && !isExtractingText
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -737,10 +774,10 @@ fun UploadArticleScreen(
                         Spacer(modifier = Modifier.width(10.dp))
 
                         Text(
-                            text = "Analyze",
+                            text = "Analyze Document",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (selectedFileName != null) Color.White else Color(0xFF94A3B8)
+                            color = if (hasContent) Color.White else Color(0xFF94A3B8)
                         )
                     }
                 }
