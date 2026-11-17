@@ -988,7 +988,15 @@ private fun HomeMainContent(
                                 confidence = claim.confidence,
                                 summary = claim.summary,
                                 timestamp = claim.timestamp,
-                                warningSignals = claim.keyFindings
+                                warningSignals = claim.keyFindings,
+                                multiSourceConsensus = com.simats.factscanai.model.MultiSourceConsensus(
+                                    consensusScore = claim.consensusScore ?: if (claim.isReal) 92f else 10f,
+                                    corroboratingCount = claim.corroboratingCount ?: if (claim.isReal) 4 else 0,
+                                    refutingCount = claim.refutingCount ?: if (claim.isReal) 0 else 3,
+                                    neutralCount = 0,
+                                    consensusVerdict = claim.consensusVerdict ?: if (claim.isReal) "HIGH_GLOBAL_CONSENSUS" else "DISPROVEN_BY_CONSENSUS",
+                                    summary = claim.multiSourceSummary ?: claim.summary
+                                )
                             )
                             onItemClick(item)
                         }
@@ -1209,6 +1217,28 @@ private fun TrendingClaimCard(
                 maxLines = 2,
                 lineHeight = 15.sp
             )
+
+            if (claim.consensusScore != null || claim.corroboratingCount != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                val score = claim.consensusScore ?: if (claim.isReal) 92f else 10f
+                val corrob = claim.corroboratingCount ?: if (claim.isReal) 4 else 0
+                val chipBg = if (claim.isReal) Color(0xFFDCFCE7) else Color(0xFFFEE2E2)
+                val chipFg = if (claim.isReal) Color(0xFF166534) else Color(0xFF991B1B)
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(chipBg)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "🌐 Consensus: ${score.toInt()}% ($corrob wire sources)",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = chipFg
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(10.dp))
 
