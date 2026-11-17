@@ -1865,10 +1865,47 @@ private fun FactCheckAnalyzerSheet(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Paste a news article URL, headline, or claim to verify with AI evidence matching.",
+            text = "Analyze news in any format with Gemini 2.0 reasoning and multi-source consensus.",
             color = Color(0xFF94A3B8),
             fontSize = 13.sp
         )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        var selectedFormat by remember { mutableStateOf("TEXT") }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val formats = listOf(
+                "TEXT" to "📝 Text Claim",
+                "URL" to "🔗 Web URL",
+                "DOCUMENT" to "📄 Document",
+                "IMAGE" to "📷 Photo / OCR",
+                "VOICE" to "🎙️ Voice Claim"
+            )
+            formats.forEach { (fmtKey, fmtLabel) ->
+                val isSelected = selectedFormat == fmtKey
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (isSelected) Color(0xFF0284C7) else Color(0xFF1E293B))
+                        .border(1.dp, if (isSelected) Color(0xFF38BDF8) else Color(0xFF334155), RoundedCornerShape(10.dp))
+                        .clickable { selectedFormat = fmtKey }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = fmtLabel,
+                        color = if (isSelected) Color.White else Color(0xFF94A3B8),
+                        fontSize = 11.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(14.dp))
 
@@ -2037,7 +2074,13 @@ private fun FactCheckAnalyzerSheet(
                     if (textToAnalyze.isBlank()) {
                         return@Button
                     }
-                    val type = if (textToAnalyze.startsWith("http://", ignoreCase = true) || textToAnalyze.startsWith("https://", ignoreCase = true)) "URL" else "TEXT_CLAIM"
+                    val type = when (selectedFormat) {
+                        "URL" -> "URL"
+                        "DOCUMENT" -> "DOCUMENT_UPLOAD"
+                        "IMAGE" -> "IMAGE_OCR"
+                        "VOICE" -> "AUDIO_TRANSCRIPT"
+                        else -> if (textToAnalyze.startsWith("http://", ignoreCase = true) || textToAnalyze.startsWith("https://", ignoreCase = true)) "URL" else "TEXT_CLAIM"
+                    }
                     factCheckViewModel.analyze(textToAnalyze, type) { item ->
                         onScanComplete(item)
                     }
