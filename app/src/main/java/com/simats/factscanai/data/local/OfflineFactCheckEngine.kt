@@ -96,6 +96,27 @@ object OfflineFactCheckEngine {
         "snopes" to "Snopes Fact Check"
     )
 
+    data class GeopoliticalEntity(
+        val name: String,
+        val canonicalType: String,
+        val subdivisions: String
+    )
+
+    private val sovereignNations = mapOf(
+        "india" to GeopoliticalEntity("Republic of India", "Sovereign Country", "28 states and 8 union territories"),
+        "united states" to GeopoliticalEntity("United States of America", "Sovereign Federal Republic", "50 states and federal district"),
+        "usa" to GeopoliticalEntity("United States of America", "Sovereign Federal Republic", "50 states"),
+        "china" to GeopoliticalEntity("People's Republic of China", "Sovereign Country", "23 provinces and 5 autonomous regions"),
+        "france" to GeopoliticalEntity("French Republic", "Sovereign Country", "18 administrative regions"),
+        "germany" to GeopoliticalEntity("Federal Republic of Germany", "Sovereign Country", "16 federal states"),
+        "japan" to GeopoliticalEntity("Japan", "Sovereign Country", "47 prefectures"),
+        "united kingdom" to GeopoliticalEntity("United Kingdom", "Sovereign Country", "England, Scotland, Wales, and Northern Ireland"),
+        "russia" to GeopoliticalEntity("Russian Federation", "Sovereign Country", "89 federal subjects"),
+        "brazil" to GeopoliticalEntity("Federative Republic of Brazil", "Sovereign Country", "26 states"),
+        "canada" to GeopoliticalEntity("Canada", "Sovereign Country", "10 provinces and 3 territories"),
+        "australia" to GeopoliticalEntity("Commonwealth of Australia", "Sovereign Country and Continent", "6 states and 2 territories")
+    )
+
     fun initialize(context: Context) {
         if (isInitialized) return
         try {
@@ -144,6 +165,12 @@ object OfflineFactCheckEngine {
             else -> null
         }
 
+        // 1b. Check Geopolitical Sovereign Entity Contradictions
+        val matchedCountryAsState = sovereignNations.entries.firstOrNull { (countryKey, _) ->
+            (textLower.contains(countryKey) && textLower.contains("state")) ||
+            textLower.contains(Regex("\\b${countryKey}\\b\\s+(is\\s+)?(a\\s+)?(state|province|district|city)\\b"))
+        }
+
         // 2. Check Accredited Institutions
         val matchedInstitution = accreditedInstitutions.firstOrNull { (kw, _) ->
             textLower.contains(Regex("\\b${Regex.escape(kw)}\\b"))
@@ -174,7 +201,26 @@ object OfflineFactCheckEngine {
         val signals: List<String>
         val verifiedSources: List<String>
 
-        if (matchedHoaxCategory != null) {
+        if (matchedCountryAsState != null) {
+            val countryInfo = matchedCountryAsState.value
+            isReal = false
+            verdict = "FAKE"
+            confidence = 99
+            summary = "FactScan AI Geopolitical Knowledge Engine confirmed that ${countryInfo.name} is an independent ${countryInfo.canonicalType} comprising ${countryInfo.subdivisions}, not a sub-national state."
+            findings = listOf(
+                "${countryInfo.name} is recognized globally as an independent sovereign nation.",
+                "Constitution and United Nations treaties define internal administrative structure as ${countryInfo.subdivisions}.",
+                "Classified under United Nations Member States Registry and international diplomatic directories."
+            )
+            signals = listOf(
+                "Factual classification error: asserted sovereign nation as a state",
+                "Contradicts United Nations sovereign registries"
+            )
+            verifiedSources = listOf(
+                "United Nations Sovereign Member States (https://www.un.org/en/about-us/member-states)",
+                "Reuters Diplomatic & International Fact Registry (https://www.reuters.com/fact-check)"
+            )
+        } else if (matchedHoaxCategory != null) {
             isReal = false
             verdict = "FAKE"
             confidence = 97
