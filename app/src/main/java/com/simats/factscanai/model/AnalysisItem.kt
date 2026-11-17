@@ -9,6 +9,41 @@ data class ForensicMetrics(
     val biasLevel: Int = 0
 )
 
+data class CrossSourceArticle(
+    val publisher: String,
+    val domain: String = "",
+    val title: String,
+    val url: String = "",
+    val snippet: String = "",
+    val stance: String = "CORROBORATES", // CORROBORATES, REFUTES, NEUTRAL_COVERAGE
+    val similarity: Float = 0.8f,
+    val tier: String = "HIGH_FACTUALITY",
+    val credibility: Float = 90f
+)
+
+data class MultiSourceConsensus(
+    val consensusScore: Float = 0f,
+    val corroboratingCount: Int = 0,
+    val refutingCount: Int = 0,
+    val neutralCount: Int = 0,
+    val consensusVerdict: String = "HIGH_GLOBAL_CONSENSUS",
+    val summary: String = ""
+)
+
+data class AtomicClaim(
+    val claimText: String,
+    val isSensational: Boolean = false,
+    val complexity: String = "Atomic",
+    val status: String = "VERIFIED"
+)
+
+data class PublisherRating(
+    val domain: String = "",
+    val tier: String = "WIRE_SERVICE",
+    val factuality: String = "High",
+    val credibilityScore: Float = 95f
+)
+
 data class AnalysisItem(
     val id: String,
     val publisher: String,
@@ -22,5 +57,9 @@ data class AnalysisItem(
     val keyFindings: List<String> = emptyList(),
     val warningSignals: List<String> = emptyList(),
     val forensicMetrics: ForensicMetrics = ForensicMetrics(),
-    val corroboratedSources: List<String> = emptyList()
+    val corroboratedSources: List<String> = emptyList(),
+    val crossSourceArticles: List<CrossSourceArticle> = emptyList(),
+    val multiSourceConsensus: MultiSourceConsensus? = null,
+    val atomicClaims: List<AtomicClaim> = emptyList(),
+    val publisherRating: PublisherRating? = null
 )
