@@ -213,7 +213,8 @@ object OfflineFactCheckEngine {
             )
         } else {
             // Log-odds decision with dynamic Bayesian smoothing and calibration
-            val scoreSaysReal = (logOdds >= 0.0)
+            val isShortFragment = rawTokens.size <= 4
+            val scoreSaysReal = if (isShortFragment) (logOdds > 0.8) else (logOdds >= 0.0)
             isReal = scoreSaysReal
             verdict = if (isReal) "REAL" else "FAKE"
             val prob = 1.0 / (1.0 + exp(-abs(logOdds).coerceAtMost(10.0)))
