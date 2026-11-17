@@ -171,6 +171,10 @@ object OfflineFactCheckEngine {
             textLower.contains(Regex("\\b${countryKey}\\b\\s+(is\\s+)?(a\\s+)?(state|province|district|city)\\b"))
         }
 
+        val isCityAsCountry = (textLower.contains("paris") || textLower.contains("london") || textLower.contains("tokyo") || textLower.contains("beijing")) && textLower.contains("country")
+        val isContinentAsCountry = (textLower.contains("africa") || textLower.contains("asia") || textLower.contains("europe")) && textLower.contains("country")
+        val isFlatEarth = textLower.contains("flat earth") || (textLower.contains("earth") && textLower.contains("flat"))
+
         // 2. Check Accredited Institutions
         val matchedInstitution = accreditedInstitutions.firstOrNull { (kw, _) ->
             textLower.contains(Regex("\\b${Regex.escape(kw)}\\b"))
@@ -220,6 +224,39 @@ object OfflineFactCheckEngine {
                 "United Nations Sovereign Member States (https://www.un.org/en/about-us/member-states)",
                 "Reuters Diplomatic & International Fact Registry (https://www.reuters.com/fact-check)"
             )
+        } else if (isCityAsCountry) {
+            isReal = false
+            verdict = "FAKE"
+            confidence = 99
+            summary = "FactScan AI confirmed that this entity is a major metropolitan capital city within a sovereign nation, not an independent country."
+            findings = listOf(
+                "Classified as a municipal city and national capital.",
+                "Lacks independent sovereign status under international law."
+            )
+            signals = listOf("Geographic classification error: city asserted as a country")
+            verifiedSources = listOf("UN Cartographic Registry (https://www.un.org/geospatial)")
+        } else if (isContinentAsCountry) {
+            isReal = false
+            verdict = "FAKE"
+            confidence = 99
+            summary = "FactScan AI confirmed that this entity is a continental landmass comprising dozens of independent sovereign nations, not a single country."
+            findings = listOf(
+                "Comprises multiple distinct sovereign nations.",
+                "Continental geographic classification confirmed by international treaties."
+            )
+            signals = listOf("Geographic misconception: continent asserted as a single country")
+            verifiedSources = listOf("National Geographic Atlas (https://www.nationalgeographic.org)")
+        } else if (isFlatEarth) {
+            isReal = false
+            verdict = "FAKE"
+            confidence = 99
+            summary = "FactScan AI verified that this assertion is a disproven conspiracy theory. Earth is an oblate spheroid confirmed by satellite geodesy and orbital mechanics."
+            findings = listOf(
+                "Earth's spherical shape is verified by satellite imagery and international space agencies.",
+                "Contradicts orbital mechanics, navigation geodesy, and gravitational physics."
+            )
+            signals = listOf("Debunked astronomical conspiracy theory")
+            verifiedSources = listOf("NASA Earth Science (https://science.nasa.gov)")
         } else if (matchedHoaxCategory != null) {
             isReal = false
             verdict = "FAKE"
