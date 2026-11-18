@@ -21,7 +21,7 @@ class OfflineFactCheckEngineTest {
                     (result.whyThisResult!!.contains("sovereign", ignoreCase = true) ||
                             result.whyThisResult!!.contains("country", ignoreCase = true))
         )
-        assertTrue("Reasoning steps should not be empty", result.reasoningSteps.isNotEmpty())
+        assertTrue("Reasoning steps should not be empty", !result.reasoningSteps.isNullOrEmpty())
     }
 
     @Test
@@ -104,7 +104,7 @@ class OfflineFactCheckEngineTest {
             val result = OfflineFactCheckEngine.evaluateOffline(claim)
             assertNotNull("whyThisResult must not be null for claim: $claim", result.whyThisResult)
             assertTrue("whyThisResult must not be empty for claim: $claim", result.whyThisResult!!.isNotBlank())
-            assertTrue("reasoningSteps must not be empty for claim: $claim", result.reasoningSteps.isNotEmpty())
+            assertTrue("reasoningSteps must not be empty for claim: $claim", !result.reasoningSteps.isNullOrEmpty())
         }
     }
 }

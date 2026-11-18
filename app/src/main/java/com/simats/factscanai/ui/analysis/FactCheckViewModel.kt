@@ -132,10 +132,10 @@ class FactCheckViewModel @JvmOverloads constructor(
                         },
                         formatType = dto.formatType ?: type,
                         geminiReasoningEngine = dto.geminiReasoningEngine ?: dto.engine ?: "gemini_2_0_flash",
-                        aiReasoningSteps = dto.aiReasoningSteps,
-                        whyThisResult = dto.whyThisResult.ifBlank { if (dto.isReal) "Corroborated by accredited international news wire registries." else "Refuted due to factual contradictions with sovereign or empirical records." },
-                        verdictJustification = dto.verdictJustification.ifBlank { dto.summary },
-                        reasoningSteps = if (dto.reasoningSteps.isNotEmpty()) dto.reasoningSteps else if (dto.aiReasoningSteps.isNotEmpty()) dto.aiReasoningSteps else listOf("Step 1: Analyzed premise thesis", "Step 2: Cross-referenced knowledge base", "Step 3: Established evidence verdict")
+                        aiReasoningSteps = dto.aiReasoningSteps ?: emptyList(),
+                        whyThisResult = (dto.whyThisResult ?: "").ifBlank { if (dto.isReal) "Corroborated by accredited international news wire registries." else "Refuted due to factual contradictions with sovereign or empirical records." },
+                        verdictJustification = (dto.verdictJustification ?: "").ifBlank { dto.summary ?: "" },
+                        reasoningSteps = if (!dto.reasoningSteps.isNullOrEmpty()) dto.reasoningSteps else if (!dto.aiReasoningSteps.isNullOrEmpty()) dto.aiReasoningSteps else listOf("Step 1: Analyzed premise thesis", "Step 2: Cross-referenced knowledge base", "Step 3: Established evidence verdict")
                     )
                     // Persist to local storage immediately
                     storage?.saveRecord(analysisItem)

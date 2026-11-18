@@ -155,16 +155,16 @@ class HistoryViewModel @JvmOverloads constructor(
     private fun HistoryItemDto.toAnalysisItem(): AnalysisItem {
         return AnalysisItem(
             id = id.toString(),
-            publisher = publisher,
-            headline = headline,
+            publisher = publisher ?: "FactScan AI",
+            headline = headline ?: "News Claim",
             isReal = isReal,
             confidence = confidence,
-            timestamp = timestamp,
+            timestamp = timestamp ?: "",
             isSaved = isSaved,
-            summary = summary,
+            summary = summary ?: "",
             whyThisResult = whyThisResult ?: "",
             verdictJustification = verdictJustification ?: "",
-            reasoningSteps = reasoningSteps
+            reasoningSteps = reasoningSteps ?: emptyList()
         )
     }
 }

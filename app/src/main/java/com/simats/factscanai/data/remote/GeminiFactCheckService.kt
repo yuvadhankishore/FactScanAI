@@ -136,13 +136,13 @@ class GeminiFactCheckService {
             confidence = dto.confidence,
             timestamp = dto.timestamp,
             summary = dto.summary,
-            warningSignals = dto.warningSignals,
-            verifiedSources = dto.verifiedSources.map {
+            warningSignals = dto.warningSignals ?: emptyList(),
+            verifiedSources = (dto.verifiedSources ?: emptyList()).map {
                 VerifiedSource(it, "https://reuters.com/fact-check", "Verified digital news record")
             },
-            whyThisResult = dto.whyThisResult,
-            verdictJustification = dto.verdictJustification,
-            reasoningSteps = dto.reasoningSteps
+            whyThisResult = dto.whyThisResult ?: "",
+            verdictJustification = dto.verdictJustification ?: dto.summary,
+            reasoningSteps = dto.reasoningSteps ?: emptyList()
         )
     }
 

@@ -53,23 +53,23 @@ data class HistoryResponse(
 )
 
 data class HistoryItemDto(
-    @SerializedName("id") val id: Int,
-    @SerializedName("headline") val headline: String,
-    @SerializedName("publisher") val publisher: String,
-    @SerializedName("isReal") val isReal: Boolean,
-    @SerializedName("confidence") val confidence: Int,
-    @SerializedName("summary") val summary: String,
-    @SerializedName("timestamp") val timestamp: String,
+    @SerializedName("id") val id: Int = 0,
+    @SerializedName("headline") val headline: String? = "",
+    @SerializedName("publisher") val publisher: String? = "",
+    @SerializedName("isReal") val isReal: Boolean = false,
+    @SerializedName("confidence") val confidence: Int = 0,
+    @SerializedName("summary") val summary: String? = "",
+    @SerializedName("timestamp") val timestamp: String? = "",
     @SerializedName("inputType") val inputType: String? = null,
     @SerializedName("claimInput") val claimInput: String? = null,
     @JsonAdapter(FlexibleStringListDeserializer::class)
-    @SerializedName("warningSignals") val warningSignals: List<String> = emptyList(),
+    @SerializedName("warningSignals") val warningSignals: List<String>? = emptyList(),
     @JsonAdapter(FlexibleStringListDeserializer::class)
-    @SerializedName("verifiedSources") val verifiedSources: List<String> = emptyList(),
+    @SerializedName("verifiedSources") val verifiedSources: List<String>? = emptyList(),
     @SerializedName("whyThisResult") val whyThisResult: String? = null,
     @SerializedName("verdictJustification") val verdictJustification: String? = null,
     @JsonAdapter(FlexibleStringListDeserializer::class)
-    @SerializedName("reasoningSteps") val reasoningSteps: List<String> = emptyList(),
+    @SerializedName("reasoningSteps") val reasoningSteps: List<String>? = emptyList(),
     @SerializedName("isSaved") val isSaved: Boolean = false
 )
 
@@ -82,23 +82,23 @@ data class SavedArticlesResponse(
 
 data class SavedArticleDto(
     @SerializedName("bookmarkId") val bookmarkId: Int? = null,
-    @SerializedName("id") val id: Int,
-    @SerializedName("headline") val headline: String,
-    @SerializedName("publisher") val publisher: String,
-    @SerializedName("isReal") val isReal: Boolean,
-    @SerializedName("confidence") val confidence: Int,
-    @SerializedName("summary") val summary: String,
-    @SerializedName("timestamp") val timestamp: String,
+    @SerializedName("id") val id: Int = 0,
+    @SerializedName("headline") val headline: String? = "",
+    @SerializedName("publisher") val publisher: String? = "",
+    @SerializedName("isReal") val isReal: Boolean = false,
+    @SerializedName("confidence") val confidence: Int = 0,
+    @SerializedName("summary") val summary: String? = "",
+    @SerializedName("timestamp") val timestamp: String? = "",
     @SerializedName("savedAt") val savedAt: String? = null,
     @SerializedName("inputType") val inputType: String? = null,
     @JsonAdapter(FlexibleStringListDeserializer::class)
-    @SerializedName("warningSignals") val warningSignals: List<String> = emptyList(),
+    @SerializedName("warningSignals") val warningSignals: List<String>? = emptyList(),
     @JsonAdapter(FlexibleStringListDeserializer::class)
-    @SerializedName("verifiedSources") val verifiedSources: List<String> = emptyList(),
+    @SerializedName("verifiedSources") val verifiedSources: List<String>? = emptyList(),
     @SerializedName("whyThisResult") val whyThisResult: String? = null,
     @SerializedName("verdictJustification") val verdictJustification: String? = null,
     @JsonAdapter(FlexibleStringListDeserializer::class)
-    @SerializedName("reasoningSteps") val reasoningSteps: List<String> = emptyList(),
+    @SerializedName("reasoningSteps") val reasoningSteps: List<String>? = emptyList(),
     @SerializedName("isSaved") val isSaved: Boolean = true
 )
 
@@ -170,10 +170,10 @@ data class FactCheckResultDto(
     @SerializedName("formatType") val formatType: String? = null,
     @SerializedName("geminiReasoningEngine") val geminiReasoningEngine: String? = null,
     @SerializedName("aiReasoningSteps") val aiReasoningSteps: List<String> = emptyList(),
-    @SerializedName("whyThisResult") val whyThisResult: String = "",
-    @SerializedName("verdictJustification") val verdictJustification: String = "",
+    @SerializedName("whyThisResult") val whyThisResult: String? = "",
+    @SerializedName("verdictJustification") val verdictJustification: String? = "",
     @JsonAdapter(FlexibleStringListDeserializer::class)
-    @SerializedName("reasoningSteps") val reasoningSteps: List<String> = emptyList(),
+    @SerializedName("reasoningSteps") val reasoningSteps: List<String>? = emptyList(),
     @SerializedName("isSaved") val isSaved: Boolean = false
 )
 

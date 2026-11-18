@@ -25,3 +25,4 @@ class BuildVerificationTest {
         assertTrue("AnalysisItem model must declare reasoningSteps", modelClass.declaredFields.any { it.name == "reasoningSteps" })
     }
 }
+

@@ -47,14 +47,15 @@ class ContentRepositoryImpl(
         val networkResult = safeApiCall { api.analyzeClaim(FactCheckApiRequest(input = input, type = type, apiKey = customKey, openaiApiKey = customOpenAiKey)) }
         if (networkResult.isSuccess && networkResult.getOrNull()?.result != null) {
             val res = networkResult.getOrNull()!!.result!!
-            val enrichedDto = if (res.whyThisResult.isBlank()) {
-                val fallbackReason = if (res.isReal) "Corroborated by accredited international news wires and official registries." else "Refuted due to factual contradictions or viral misinformation patterns."
-                res.copy(
-                    whyThisResult = fallbackReason,
-                    verdictJustification = if (res.verdictJustification.isBlank()) res.summary.ifBlank { fallbackReason } else res.verdictJustification,
-                    reasoningSteps = if (res.reasoningSteps.isEmpty()) listOf("Step 1: Premise analysis", "Step 2: Evidence retrieval", "Step 3: Verdict confirmation") else res.reasoningSteps
-                )
-            } else res
+            val rawWhy = res.whyThisResult ?: ""
+            val rawJust = res.verdictJustification ?: ""
+            val rawSteps = res.reasoningSteps ?: emptyList()
+            val fallbackReason = if (res.isReal) "Corroborated by accredited international news wires and official registries." else "Refuted due to factual contradictions or viral misinformation patterns."
+            val enrichedDto = res.copy(
+                whyThisResult = if (rawWhy.isBlank()) fallbackReason else rawWhy,
+                verdictJustification = if (rawJust.isBlank()) res.summary.ifBlank { fallbackReason } else rawJust,
+                reasoningSteps = if (rawSteps.isEmpty()) listOf("Step 1: Premise analysis", "Step 2: Evidence retrieval", "Step 3: Verdict confirmation") else rawSteps
+            )
             Result.success(FactCheckResponse(success = true, result = enrichedDto, message = "Analysis verified successfully"))
         } else {
             // Graceful offline neural heuristic fallback
