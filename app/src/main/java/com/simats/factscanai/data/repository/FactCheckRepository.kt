@@ -19,33 +19,8 @@ class FactCheckRepositoryImpl(
     private val service: GeminiFactCheckService = GeminiFactCheckService()
 ) : FactCheckRepository {
 
-    private val defaultHistory = listOf(
-        FactCheckResult(
-            id = "1",
-            headline = "NASA confirms 2024 was the warmest year on record",
-            publisher = "NASA · science.nasa.gov",
-            isReal = true,
-            confidence = 94,
-            timestamp = "Today - 9:32 AM",
-            summary = "Data confirmed by global climate tracking stations. Multiple independent satellite records verify temperature anomalies.",
-            warningSignals = listOf("Identifiable source", "Independently corroborated"),
-            verifiedSources = emptyList()
-        ),
-        FactCheckResult(
-            id = "2",
-            headline = "NASA confirms Earth will go dark for six days in December",
-            publisher = "Forwarded article - unverified publisher",
-            isReal = false,
-            confidence = 91,
-            timestamp = "Today - 9:18 AM",
-            summary = "Hoax story re-circulated online. NASA has issued no such solar blackouts statement.",
-            warningSignals = listOf("No traceable release", "Sensational language"),
-            verifiedSources = emptyList()
-        )
-    )
-
-    private val _historyFlow = MutableStateFlow(defaultHistory)
-    private val _savedFlow = MutableStateFlow(defaultHistory.filter { it.isReal })
+    private val _historyFlow = MutableStateFlow<List<FactCheckResult>>(emptyList())
+    private val _savedFlow = MutableStateFlow<List<FactCheckResult>>(emptyList())
 
     override fun getHistory(): Flow<List<FactCheckResult>> = _historyFlow.asStateFlow()
 
