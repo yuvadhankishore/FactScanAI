@@ -108,7 +108,7 @@ class GeminiFactCheckService {
 
     private fun performFallbackAnalysis(request: FactCheckRequest): FactCheckResult {
         val dto = com.simats.factscanai.data.local.OfflineFactCheckEngine.evaluateOffline(
-            input = request.input,
+            text = request.input,
             type = request.type.name
         )
         return FactCheckResult(

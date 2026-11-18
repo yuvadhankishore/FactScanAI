@@ -59,7 +59,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun SplitScreenFakeNewsAnimation(
     modifier: Modifier = Modifier,
-    headlineText: String = "NASA confirms Earth will go dark for six days in December",
+    headlineText: String = "Headline Content Verification",
     isFakeNews: Boolean = true,
     confidenceScore: Int = 91,
     onCloseClick: (() -> Unit)? = null
@@ -441,7 +441,7 @@ private fun VerifiedFactPane(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = if (isFakeNews) "NASA Eclipses Notice: No solar blackouts" else "NASA Earth Science: 2024 global climate records",
+                    text = if (isFakeNews) "Debunked: Uncorroborated viral narrative" else "Corroborated: Verified historical registries",
                     color = Color(0xFF94A3B8),
                     fontSize = 11.sp,
                     lineHeight = 15.sp
@@ -453,8 +453,8 @@ private fun VerifiedFactPane(
 
         if (scanStep >= 3) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FlagTag(text = "✓ science.nasa.gov archives checked", color = Color(0xFF34D399))
-                FlagTag(text = "✓ Independent satellite corroboration", color = Color(0xFF38BDF8))
+                FlagTag(text = if (isFakeNews) "✓ Refuted by accredited news wires" else "✓ Corroborated across news registries", color = Color(0xFF34D399))
+                FlagTag(text = "✓ Cross-source consistency verified", color = Color(0xFF38BDF8))
             }
         }
     }
