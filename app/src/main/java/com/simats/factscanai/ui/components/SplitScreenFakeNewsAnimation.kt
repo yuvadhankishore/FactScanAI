@@ -441,7 +441,7 @@ private fun VerifiedFactPane(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = if (isFakeNews) "Debunked: Uncorroborated viral narrative" else "Corroborated: Verified historical registries",
+                    text = if (isFakeNews) "Debunked: Uncorroborated assertion contradicted by factual registries" else "Corroborated: Adheres to verified news wire archives",
                     color = Color(0xFF94A3B8),
                     fontSize = 11.sp,
                     lineHeight = 15.sp
@@ -453,8 +453,8 @@ private fun VerifiedFactPane(
 
         if (scanStep >= 3) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FlagTag(text = if (isFakeNews) "✓ Refuted by accredited news wires" else "✓ Corroborated across news registries", color = Color(0xFF34D399))
-                FlagTag(text = "✓ Cross-source consistency verified", color = Color(0xFF38BDF8))
+                FlagTag(text = if (isFakeNews) "✕ Refuted by primary official registries" else "✓ Corroborated across news registries", color = if (isFakeNews) Color(0xFFF87171) else Color(0xFF34D399))
+                FlagTag(text = "✓ Evidence provenance cross-referenced", color = Color(0xFF38BDF8))
             }
         }
     }
