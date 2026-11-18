@@ -162,6 +162,10 @@ data class FactCheckResultDto(
     @SerializedName("formatType") val formatType: String? = null,
     @SerializedName("geminiReasoningEngine") val geminiReasoningEngine: String? = null,
     @SerializedName("aiReasoningSteps") val aiReasoningSteps: List<String> = emptyList(),
+    @SerializedName("whyThisResult") val whyThisResult: String = "",
+    @SerializedName("verdictJustification") val verdictJustification: String = "",
+    @JsonAdapter(FlexibleStringListDeserializer::class)
+    @SerializedName("reasoningSteps") val reasoningSteps: List<String> = emptyList(),
     @SerializedName("isSaved") val isSaved: Boolean = false
 )
 
