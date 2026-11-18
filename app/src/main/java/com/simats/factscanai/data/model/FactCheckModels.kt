@@ -24,7 +24,10 @@ data class FactCheckResult(
     val summary: String,
     val warningSignals: List<String> = emptyList(),
     val verifiedSources: List<VerifiedSource> = emptyList(),
-    val rawResponse: String? = null
+    val rawResponse: String? = null,
+    val whyThisResult: String = "",
+    val verdictJustification: String = "",
+    val reasoningSteps: List<String> = emptyList()
 ) {
     fun toAnalysisItem(): AnalysisItem {
         return AnalysisItem(
@@ -34,7 +37,10 @@ data class FactCheckResult(
             isReal = isReal,
             confidence = confidence,
             timestamp = timestamp,
-            summary = summary
+            summary = summary,
+            whyThisResult = whyThisResult,
+            verdictJustification = verdictJustification,
+            reasoningSteps = reasoningSteps
         )
     }
 }
