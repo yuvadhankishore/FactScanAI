@@ -38,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import com.simats.factscanai.ui.components.ReasoningChainCard
+import com.simats.factscanai.ui.components.WhyThisResultSection
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -450,6 +452,23 @@ fun NewsAnalysisResultScreen(
                         }
                     }
                 }
+            }
+
+            if (analysisItem != null && (analysisItem.whyThisResult.isNotBlank() || analysisItem.verdictJustification.isNotBlank())) {
+                Spacer(modifier = Modifier.height(16.dp))
+                WhyThisResultSection(
+                    whyThisResult = analysisItem.whyThisResult,
+                    verdictJustification = analysisItem.verdictJustification,
+                    isReal = isReal
+                )
+            }
+
+            if (analysisItem != null && analysisItem.reasoningSteps.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                ReasoningChainCard(
+                    reasoningSteps = analysisItem.reasoningSteps,
+                    engineName = analysisItem.geminiReasoningEngine
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
