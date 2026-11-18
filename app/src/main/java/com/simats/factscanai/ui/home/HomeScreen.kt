@@ -2658,6 +2658,19 @@ private fun AnalysisDetailSheet(
             )
         }
 
+        val detailSteps = when {
+            item.reasoningSteps.isNotEmpty() -> item.reasoningSteps
+            item.aiReasoningSteps.isNotEmpty() -> item.aiReasoningSteps
+            else -> emptyList()
+        }
+        if (detailSteps.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(14.dp))
+            ReasoningChainCard(
+                reasoningSteps = detailSteps,
+                engineName = if (item.geminiReasoningEngine.isNotBlank()) item.geminiReasoningEngine else "FactScan AI Evidentiary Reasoning"
+            )
+        }
+
         Spacer(modifier = Modifier.height(20.dp))
 
         Row(
