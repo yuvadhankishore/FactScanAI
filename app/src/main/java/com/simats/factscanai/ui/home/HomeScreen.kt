@@ -1917,6 +1917,41 @@ private fun FactCheckAnalyzerSheet(
                 Spacer(modifier = Modifier.height(14.dp))
             }
 
+            if (resultItem.keyFindings.isNotEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            text = if (resultItem.isReal) "Corroborated Evidence:" else "Identified Deception Signals:",
+                            color = if (resultItem.isReal) Color(0xFF34D399) else Color(0xFFFCA5A5),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        resultItem.keyFindings.take(3).forEach { finding ->
+                            Row(modifier = Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
+                                Text(
+                                    text = if (resultItem.isReal) "✓ " else "⚠ ",
+                                    color = if (resultItem.isReal) Color(0xFF34D399) else Color(0xFFEF4444),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = finding,
+                                    color = Color(0xFFE2E8F0),
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
