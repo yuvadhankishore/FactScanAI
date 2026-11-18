@@ -11,6 +11,10 @@ import kotlin.math.exp
 
 object OfflineFactCheckEngine {
 
+    private val NON_ALPHANUM_REGEX = Regex("[^a-z0-9\\s]")
+    private val WHITESPACE_REGEX = Regex("\\s+")
+    private val NEGATION_KEYWORD_REGEX = Regex("\\b(not|never|myth|hoax|fake)\\b")
+
     @Volatile
     private var isInitialized = false
     private var realPrior: Double = -0.74
@@ -157,6 +161,24 @@ object OfflineFactCheckEngine {
         "australia" to GeopoliticalEntity("Commonwealth of Australia", "Sovereign Country and Continent", "6 states and 2 territories")
     )
 
+    private val countryAffirmationRegexes by lazy {
+        sovereignNations.mapValues { (countryKey, _) ->
+            Regex("\\b${Regex.escape(countryKey)}\\b\\s+(is\\s+)?(an?\\s+)?((independent|sovereign)\\s+)*(country|nation|republic)\\b")
+        }
+    }
+
+    private val countryContradictionRegexes by lazy {
+        sovereignNations.mapValues { (countryKey, _) ->
+            Regex("\\b${Regex.escape(countryKey)}\\b\\s+(is\\s+)?(a\\s+)?(state|province|district|city)\\b")
+        }
+    }
+
+    private val institutionRegexList by lazy {
+        accreditedInstitutions.map { (kw, name) ->
+            Regex("\\b${Regex.escape(kw)}\\b") to name
+        }
+    }
+
     fun initialize(context: Context) {
         if (isInitialized) return
         try {
@@ -219,13 +241,15 @@ object OfflineFactCheckEngine {
 
         // 1b. Check Geopolitical Sovereign Entity Affirmations and Contradictions
         val isTrueSovereignClaim = sovereignNations.entries.firstOrNull { (countryKey, _) ->
-            textLower.contains(Regex("\\b${Regex.escape(countryKey)}\\b\\s+(is\\s+)?(an?\\s+)?((independent|sovereign)\\s+)*(country|nation|republic)\\b")) &&
-            !textLower.contains(Regex("\\b${Regex.escape(countryKey)}\\b\\s+(is\\s+)?(a\\s+)?(state|province)\\b"))
+            val affirmationRegex = countryAffirmationRegexes[countryKey] ?: return@firstOrNull false
+            val contradictionRegex = countryContradictionRegexes[countryKey] ?: return@firstOrNull false
+            textLower.contains(affirmationRegex) && !textLower.contains(contradictionRegex)
         }
 
         val matchedCountryAsState = if (isTrueSovereignClaim == null) {
             sovereignNations.entries.firstOrNull { (countryKey, _) ->
-                textLower.contains(Regex("\\b${Regex.escape(countryKey)}\\b\\s+(is\\s+)?(a\\s+)?(state|province|district|city)\\b")) ||
+                val contradictionRegex = countryContradictionRegexes[countryKey]
+                (contradictionRegex != null && textLower.contains(contradictionRegex)) ||
                 (textLower.contains(countryKey) && textLower.contains("state") && !textLower.contains("states"))
             }
         } else null
@@ -239,7 +263,7 @@ object OfflineFactCheckEngine {
         }
 
         val matchedScientificFact = verifiedScientificFacts.firstOrNull { (regex, _) ->
-            textLower.contains(regex) && !textLower.contains(Regex("\\b(not|never|myth|hoax|fake)\\b"))
+            textLower.contains(regex) && !textLower.contains(NEGATION_KEYWORD_REGEX)
         }
 
         val matchedViralRumor = viralRumors.firstOrNull { (kw, _) ->
@@ -253,13 +277,13 @@ object OfflineFactCheckEngine {
         }
 
         // 2. Check Accredited Institutions
-        val matchedInstitution = accreditedInstitutions.firstOrNull { (kw, _) ->
-            textLower.contains(Regex("\\b${Regex.escape(kw)}\\b"))
+        val matchedInstitution = institutionRegexList.firstOrNull { (regex, _) ->
+            textLower.contains(regex)
         }
 
         // 3. Compute Naive Bayes Log-Odds
-        val rawTokens = textLower.replace(Regex("[^a-z0-9\\s]"), " ")
-            .split(Regex("\\s+"))
+        val rawTokens = textLower.replace(NON_ALPHANUM_REGEX, " ")
+            .split(WHITESPACE_REGEX)
             .filter { it.length >= 2 && !stopwords.contains(it) }
 
         var logOdds = realPrior - fakePrior
