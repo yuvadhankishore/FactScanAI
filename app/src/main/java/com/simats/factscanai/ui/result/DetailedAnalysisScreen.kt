@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import com.simats.factscanai.ui.components.ShareableBadgeHelper
+import com.simats.factscanai.ui.components.ReasoningChainCard
+import com.simats.factscanai.ui.components.WhyThisResultSection
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.IconButton
@@ -419,6 +421,23 @@ fun DetailedAnalysisScreen(
             // Gemini 2.0 Reasoning Audit Breakdown
             analysisItem?.let {
                 GeminiReasoningAuditCard(analysisItem = it)
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
+            if (analysisItem != null && (analysisItem.whyThisResult.isNotBlank() || analysisItem.verdictJustification.isNotBlank())) {
+                WhyThisResultSection(
+                    whyThisResult = analysisItem.whyThisResult,
+                    verdictJustification = analysisItem.verdictJustification,
+                    isReal = isReal
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
+            if (analysisItem != null && analysisItem.reasoningSteps.isNotEmpty()) {
+                ReasoningChainCard(
+                    reasoningSteps = analysisItem.reasoningSteps,
+                    engineName = analysisItem.geminiReasoningEngine
+                )
                 Spacer(modifier = Modifier.height(14.dp))
             }
 
