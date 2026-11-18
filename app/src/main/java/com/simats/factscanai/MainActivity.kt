@@ -286,7 +286,7 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onProcessingFinished = { item ->
                                             currentAnalysisItem = item
-                                            val nextScreen = if (item.confidence <= 60 || item.headline.contains("transit", ignoreCase = true) || item.headline.contains("proposal", ignoreCase = true)) {
+                                            val nextScreen = if (item.confidence < 50) {
                                                 AppScreen.INCONCLUSIVE_RESULT
                                             } else {
                                                 AppScreen.DETAILED_ANALYSIS
