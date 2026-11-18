@@ -1817,6 +1817,7 @@ private fun FactCheckAnalyzerSheet(
 ) {
     val uiState by factCheckViewModel.uiState.collectAsState()
     var inputText by remember(initialInputText) { mutableStateOf(initialInputText) }
+    var inSheetResult by remember { mutableStateOf<AnalysisItem?>(null) }
     val speechLauncher = rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
     ) { actRes ->
@@ -1826,6 +1827,131 @@ private fun FactCheckAnalyzerSheet(
                 inputText = matches[0]
             }
         }
+    }
+
+    if (inSheetResult != null) {
+        val resultItem = inSheetResult!!
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF0284C7).copy(alpha = 0.25f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AiSparkleIcon(modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Verification Workspace",
+                        color = Color.White,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (resultItem.isReal) Color(0xFF064E3B) else Color(0xFF7F1D1D))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = if (resultItem.isReal) "VERIFIED REAL" else "FLAGGED FAKE",
+                        color = if (resultItem.isReal) Color(0xFF34D399) else Color(0xFFFCA5A5),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = resultItem.headline,
+                color = Color.White,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = "Publisher: ${resultItem.publisher} • Match: ${resultItem.confidence}%",
+                color = Color(0xFF94A3B8),
+                fontSize = 12.sp
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            if (resultItem.whyThisResult.isNotBlank() || resultItem.verdictJustification.isNotBlank()) {
+                WhyThisResultSection(
+                    whyThisResult = resultItem.whyThisResult,
+                    verdictJustification = resultItem.verdictJustification,
+                    isReal = resultItem.isReal
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
+            val sheetSteps = when {
+                resultItem.reasoningSteps.isNotEmpty() -> resultItem.reasoningSteps
+                resultItem.aiReasoningSteps.isNotEmpty() -> resultItem.aiReasoningSteps
+                else -> emptyList()
+            }
+            if (sheetSteps.isNotEmpty()) {
+                ReasoningChainCard(
+                    reasoningSteps = sheetSteps,
+                    engineName = "Gemini Fact Verification Ensemble"
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        inSheetResult = null
+                        inputText = ""
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Color(0xFF38BDF8))
+                ) {
+                    Text("Verify Another", color = Color(0xFF38BDF8), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Button(
+                    onClick = {
+                        onScanComplete(resultItem)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7))
+                ) {
+                    Text("Open Full Report", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+        return
     }
 
     Column(
@@ -2105,7 +2231,7 @@ private fun FactCheckAnalyzerSheet(
                         else -> if (textToAnalyze.startsWith("http://", ignoreCase = true) || textToAnalyze.startsWith("https://", ignoreCase = true)) "URL" else "TEXT_CLAIM"
                     }
                     factCheckViewModel.analyze(textToAnalyze, type) { item ->
-                        onScanComplete(item)
+                        inSheetResult = item
                     }
                 },
                 modifier = Modifier
