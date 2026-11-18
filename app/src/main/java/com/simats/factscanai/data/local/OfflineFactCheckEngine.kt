@@ -377,13 +377,49 @@ object OfflineFactCheckEngine {
 
         val headline = if (clean.length > 75) clean.take(72) + "..." else clean
 
+        val lowerInput = clean.lowercase()
+        val words = clean.split(Regex("\\s+")).filter { it.isNotBlank() }
+        val exclamations = clean.count { it == '!' }
+        val uppercaseWords = words.count { w -> w.length > 2 && w.all { it.isUpperCase() } }
+
+        val urgencyKeywords = listOf("urgent", "immediately", "act now", "warning", "breaking", "share before", "viral", "alert", "shocking", "critical")
+        val urgencyMatches = urgencyKeywords.count { lowerInput.contains(it) }
+        val urgencyScore = ((urgencyMatches * 20 + exclamations * 8 + uppercaseWords * 6)
+            .coerceIn(if (isReal) 2..35 else 25..95))
+
+        val fearKeywords = listOf("deadly", "danger", "catastrophe", "poison", "kill", "threat", "destroy", "lethal", "fatal", "toxic")
+        val fearMatches = fearKeywords.count { lowerInput.contains(it) }
+        val fearScore = ((fearMatches * 22 + (if (isMedicalHoax) 35 else 0))
+            .coerceIn(if (isReal) 1..25 else 20..95))
+
+        val sensationalKeywords = listOf("unbelievable", "miracle", "secret", "exposed", "conspiracy", "leaked", "hoax", "hidden truth", "they don't want you to know", "proof")
+        val sensationalMatches = sensationalKeywords.count { lowerInput.contains(it) }
+        val sensationalScore = ((sensationalMatches * 18 + exclamations * 10 + uppercaseWords * 8 + (if (matchedHoaxCategory != null) 30 else 0))
+            .coerceIn(if (isReal) 3..35 else 30..95))
+
+        val evidenceMatches = Regex("(\\d+%|\\b\\d{4}\\b|according to|published|study|data|research|official|confirmed|verified)").findAll(lowerInput).count()
+        val evidenceScore = ((evidenceMatches * 15 + (if (matchedInstitution != null) 40 else 10))
+            .coerceIn(if (isReal) 40..98 else 5..45))
+
+        val credibilityScore = if (isReal) {
+            (75 + (if (matchedInstitution != null) 20 else 5) + evidenceMatches * 3 - sensationalMatches * 5).coerceIn(70..99)
+        } else {
+            (35 - sensationalMatches * 6 - urgencyMatches * 5).coerceIn(5..40)
+        }
+
+        val biasScore = if (isReal) {
+            (sensationalMatches * 8 + urgencyMatches * 6 + 5).coerceIn(3..30)
+        } else {
+            (45 + sensationalMatches * 10 + urgencyMatches * 8).coerceIn(35..95)
+        }
+
         val forensic = com.simats.factscanai.data.model.ForensicMetricsDto(
-            sensationalism = if (isReal) 8 else (if (matchedHoaxCategory != null) 85 else 62),
-            urgency = if (isReal) 5 else (if (isScamHoax) 90 else 55),
-            credibility = if (isReal) (if (matchedInstitution != null) 96 else 88) else 15,
-            evidenceDensity = if (isReal) 65 else 14,
-            fearLevel = if (isReal) 4 else (if (isMedicalHoax) 75 else 48),
-            biasLevel = if (isReal) 6 else 68
+            sensationalism = sensationalScore,
+            urgency = urgencyScore,
+            credibility = credibilityScore,
+            evidenceDensity = evidenceScore,
+            fearLevel = fearScore,
+            biasLevel = biasScore
         )
 
         val corroborated = if (matchedInstitution != null) listOf(matchedInstitution.second) else emptyList<String>()
