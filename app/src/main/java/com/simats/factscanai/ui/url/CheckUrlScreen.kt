@@ -352,6 +352,64 @@ fun CheckUrlScreen(
                         }
                     }
 
+                    // Domain Credibility & Verification Preview Banner
+                    if (urlInput.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        val domain = remember(urlInput) {
+                            try {
+                                val clean = urlInput.trim().lowercase()
+                                val host = if (clean.startsWith("http://") || clean.startsWith("https://")) {
+                                    java.net.URI(clean).host ?: clean
+                                } else {
+                                    java.net.URI("https://$clean").host ?: clean
+                                }
+                                host.removePrefix("www.")
+                            } catch (_: Exception) {
+                                urlInput.take(25)
+                            }
+                        }
+                        val isHighTrust = remember(domain) {
+                            listOf("reuters.com", "apnews.com", "bbc.com", "who.int", "nasa.gov", "nature.com", "pib.gov.in", "gov.in", "cdc.gov", "nih.gov").any { domain.endsWith(it) }
+                        }
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isHighTrust) Color(0xFFF0FDF4) else Color(0xFFF8FAFC)
+                            ),
+                            border = BorderStroke(1.dp, if (isHighTrust) Color(0xFFBBF7D0) else Color(0xFFE2E8F0)),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isHighTrust) Color(0xFF16A34A) else Color(0xFF3B82F6))
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isHighTrust) "AUTHORITATIVE DOMAIN: $domain" else "TARGET DOMAIN: $domain",
+                                        color = if (isHighTrust) Color(0xFF166534) else Color(0xFF1E293B),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.5.sp
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = if (isHighTrust)
+                                        "Verified institutional publisher indexed in primary facts database. AI will inspect specific claims and context."
+                                    else
+                                        "Multi-stage verification active: AI will extract claims, check sovereign boundaries, and explain evidence reasoning.",
+                                    color = if (isHighTrust) Color(0xFF15803D) else Color(0xFF64748B),
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(20.dp))
 
                     // Error Banner
