@@ -124,7 +124,8 @@ object ShareableBadgeHelper {
                 textSize = 30f
                 isAntiAlias = true
             }
-            val sumWords = item.summary.split(" ")
+            val rationaleText = if (item.whyThisResult.isNotBlank()) item.whyThisResult else item.summary
+            val sumWords = rationaleText.split(" ")
             var sumLine = ""
             for (w in sumWords) {
                 val test = if (sumLine.isEmpty()) w else "$sumLine $w"
@@ -192,18 +193,20 @@ object ShareableBadgeHelper {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, contentUri)
+                val shareExplanation = if (item.whyThisResult.isNotBlank()) item.whyThisResult else item.summary
                 putExtra(
                     Intent.EXTRA_TEXT,
-                    "FactScan AI Verdict: $verdictText [${item.confidence}%]\n\n\"${item.headline}\"\n\n${item.summary}\n\nVerified via FactScan AI"
+                    "FactScan AI Verdict: $verdictText [${item.confidence}%]\n\n\"${item.headline}\"\n\nWhy this result: $shareExplanation\n\nVerified via FactScan AI Multi-Domain Reasoning"
                 )
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(shareIntent, "Share Fact-Check Badge"))
         } catch (e: Exception) {
             // Fallback to text share
+            val shareExplanation = if (item.whyThisResult.isNotBlank()) item.whyThisResult else item.summary
             val textIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, "FactScan AI Verdict: ${item.verdict} [${item.confidence}%]\n${item.headline}\n\n${item.summary}")
+                putExtra(Intent.EXTRA_TEXT, "FactScan AI Verdict: ${item.verdict} [${item.confidence}%]\n${item.headline}\n\nWhy this result: $shareExplanation")
             }
             context.startActivity(Intent.createChooser(textIntent, "Share Fact-Check"))
         }
