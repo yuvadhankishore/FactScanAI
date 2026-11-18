@@ -111,8 +111,8 @@ class SavedViewModel @JvmOverloads constructor(
             timestamp = timestamp,
             isSaved = true,
             summary = summary,
-            whyThisResult = whyThisResult,
-            verdictJustification = verdictJustification,
+            whyThisResult = whyThisResult ?: "",
+            verdictJustification = verdictJustification ?: "",
             reasoningSteps = reasoningSteps
         )
     }
