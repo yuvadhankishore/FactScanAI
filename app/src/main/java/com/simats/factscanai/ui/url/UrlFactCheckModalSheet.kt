@@ -282,6 +282,32 @@ fun UrlFactCheckModalSheet(
                 }
             }
 
+            if (item.whyThisResult.isNotBlank()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = if (item.isReal) Color(0xFF06281E) else Color(0xFF2C1014)),
+                    border = BorderStroke(1.dp, if (item.isReal) Color(0xFF0D5E46) else Color(0xFF6B1D25)),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = if (item.isReal) "✓ Why Authentic" else "✕ Why Debunked",
+                            color = if (item.isReal) Color(0xFF34D399) else Color(0xFFF87171),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = item.whyThisResult,
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        )
+                    }
+                }
+            }
+
             // Key Findings Breakdown
             val findings = if (item.keyFindings.isNotEmpty()) item.keyFindings else item.warningSignals
             if (findings.isNotEmpty()) {
