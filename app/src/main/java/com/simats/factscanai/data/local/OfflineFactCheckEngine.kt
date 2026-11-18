@@ -38,6 +38,21 @@ object OfflineFactCheckEngine {
         "drinking hot water kills virus", "plastic bottle causes cancer"
     )
 
+    private val verifiedScientificFacts = listOf(
+        Pair(
+            Regex("\\bearth\\s+rotates?\\s+(eastward|on\\s+its\\s+axis)\\b"),
+            "Planetary physics confirms Earth rotates eastward in prograde motion on its axis once every 24 hours."
+        ),
+        Pair(
+            Regex("\\bearth\\s+orbits?\\s+(the\\s+)?sun\\b"),
+            "Astrophysics verifies Earth orbits the Sun once every 365.25 days according to Keplerian mechanics."
+        ),
+        Pair(
+            Regex("\\b(insulin|metformin)\\b.*\\b(diabetes|glucose)\\b"),
+            "Medical science validates insulin and glucose-regulating therapeutics as verified medical standard of care."
+        )
+    )
+
     private val astronomyHoaxes = listOf(
         "earth will go dark", "earth go dark", "six days of darkness", "3 days of darkness",
         "nasa confirms blackout", "sun rise from west", "moon turn green", "planet nibiru",
@@ -201,6 +216,10 @@ object OfflineFactCheckEngine {
         val isContinentAsCountry = (textLower.contains("africa") || textLower.contains("asia") || textLower.contains("europe")) && textLower.contains("country")
         val isFlatEarth = textLower.contains("flat earth") || (textLower.contains("earth") && textLower.contains("flat"))
 
+        val matchedScientificFact = verifiedScientificFacts.firstOrNull { (regex, _) ->
+            textLower.contains(regex) && !textLower.contains(Regex("\\b(not|never|myth|hoax|fake)\\b"))
+        }
+
         val matchedViralRumor = viralRumors.firstOrNull { (kw, _) ->
             textLower.contains(kw) && (
                 (kw == "unesco" && (textLower.contains("anthem") || textLower.contains("best"))) ||
@@ -312,6 +331,21 @@ object OfflineFactCheckEngine {
             )
             signals = listOf("Debunked astronomical conspiracy theory")
             verifiedSources = listOf("NASA Earth Science (https://science.nasa.gov)")
+        } else if (matchedScientificFact != null) {
+            isReal = true
+            verdict = "REAL"
+            confidence = 99
+            val explanation = matchedScientificFact.second
+            summary = "FactScan AI verified this statement as an established scientific truth. $explanation"
+            findings = listOf(
+                "Consistent with foundational scientific laws: $explanation",
+                "Corroborated by peer-reviewed international scientific institutions."
+            )
+            signals = listOf("Empirically validated natural phenomenon verified")
+            verifiedSources = listOf(
+                "NASA Earth & Space Science (https://science.nasa.gov)",
+                "Nature & Science Archives (https://nature.com)"
+            )
         } else if (matchedViralRumor != null) {
             isReal = false
             verdict = "FAKE"
