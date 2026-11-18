@@ -88,22 +88,12 @@ fun AiProcessingScreen(
 
         triggerFakeNewsAlertHaptic(haptic)
 
-        // Complete AI Response with real item or dynamic offline analysis
-        val resultItem = analysisItem ?: run {
-            val evaluated = com.simats.factscanai.data.local.OfflineFactCheckEngine.evaluateOffline(
-                "Uploaded news document for fact analysis",
-                "DOCUMENT_UPLOAD"
-            )
-            AnalysisItem(
-                id = evaluated.id.toString(),
-                publisher = evaluated.publisher,
-                headline = evaluated.headline,
-                isReal = evaluated.isReal,
-                confidence = evaluated.confidence,
-                timestamp = evaluated.timestamp,
-                summary = evaluated.summary
-            )
+        // Complete AI Response with real verified item
+        if (analysisItem == null) {
+            onBackClick()
+            return@LaunchedEffect
         }
+        val resultItem = analysisItem
         onProcessingFinished(resultItem)
     }
 
