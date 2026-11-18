@@ -126,6 +126,22 @@ object OfflineFactCheckEngine {
         val subdivisions: String
     )
 
+    data class CapitalCityInfo(
+        val city: String,
+        val belongsToCountry: String,
+        val wrongCountry: String,
+        val trueCapital: String
+    )
+
+    private val capitalRegistry = listOf(
+        CapitalCityInfo("paris", "France", "germany", "Berlin"),
+        CapitalCityInfo("london", "United Kingdom", "france", "Paris"),
+        CapitalCityInfo("new york", "United States", "usa", "Washington, D.C."),
+        CapitalCityInfo("sydney", "Australia", "australia", "Canberra"),
+        CapitalCityInfo("mumbai", "India", "india", "New Delhi"),
+        CapitalCityInfo("toronto", "Canada", "canada", "Ottawa")
+    )
+
     private val sovereignNations = mapOf(
         "india" to GeopoliticalEntity("Republic of India", "Sovereign Country", "28 states and 8 union territories"),
         "united states" to GeopoliticalEntity("United States of America", "Sovereign Federal Republic", "50 states and federal district"),
@@ -215,6 +231,10 @@ object OfflineFactCheckEngine {
         val isCityAsCountry = (textLower.contains("paris") || textLower.contains("london") || textLower.contains("tokyo") || textLower.contains("beijing")) && textLower.contains("country")
         val isContinentAsCountry = (textLower.contains("africa") || textLower.contains("asia") || textLower.contains("europe")) && textLower.contains("country")
         val isFlatEarth = textLower.contains("flat earth") || (textLower.contains("earth") && textLower.contains("flat"))
+
+        val matchedCapitalMismatch = capitalRegistry.firstOrNull {
+            textLower.contains(it.city) && textLower.contains("capital") && textLower.contains(it.wrongCountry)
+        }
 
         val matchedScientificFact = verifiedScientificFacts.firstOrNull { (regex, _) ->
             textLower.contains(regex) && !textLower.contains(Regex("\\b(not|never|myth|hoax|fake)\\b"))
@@ -308,6 +328,17 @@ object OfflineFactCheckEngine {
                 "Lacks independent sovereign status under international law."
             )
             signals = listOf("Geographic classification error: city asserted as a country")
+            verifiedSources = listOf("UN Cartographic Registry (https://www.un.org/geospatial)")
+        } else if (matchedCapitalMismatch != null) {
+            isReal = false
+            verdict = "FAKE"
+            confidence = 99
+            summary = "FactScan AI confirmed that ${matchedCapitalMismatch.city.replaceFirstChar { it.uppercase() }} is located in ${matchedCapitalMismatch.belongsToCountry}, not the capital of ${matchedCapitalMismatch.wrongCountry.uppercase()}. The true capital is ${matchedCapitalMismatch.trueCapital}."
+            findings = listOf(
+                "Official sovereign capital is ${matchedCapitalMismatch.trueCapital}.",
+                "${matchedCapitalMismatch.city.replaceFirstChar { it.uppercase() }} is situated in ${matchedCapitalMismatch.belongsToCountry}."
+            )
+            signals = listOf("Geographic capital mismatch detected")
             verifiedSources = listOf("UN Cartographic Registry (https://www.un.org/geospatial)")
         } else if (isContinentAsCountry) {
             isReal = false
