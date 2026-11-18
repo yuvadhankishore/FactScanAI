@@ -249,7 +249,7 @@ class MainActivity : ComponentActivity() {
                                             navigateTo(AppScreen.UPLOAD_ARTICLE)
                                         },
                                         onNavigateToAnalyze = {
-                                            navigateTo(AppScreen.AI_PROCESSING)
+                                            navigateTo(AppScreen.UPLOAD_ARTICLE)
                                         },
                                         onNavigateToGenuineApps = {
                                             navigateTo(AppScreen.GENUINE_APPS)
