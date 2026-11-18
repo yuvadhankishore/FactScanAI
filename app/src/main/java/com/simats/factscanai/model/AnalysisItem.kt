@@ -74,5 +74,8 @@ data class AnalysisItem(
     val entityFactAudit: EntityFactAudit? = null,
     val formatType: String = "TEXT_CLAIM",
     val geminiReasoningEngine: String = "gemini_2_0_flash",
-    val aiReasoningSteps: List<String> = emptyList()
+    val aiReasoningSteps: List<String> = emptyList(),
+    val whyThisResult: String = "",
+    val verdictJustification: String = "",
+    val reasoningSteps: List<String> = emptyList()
 )
