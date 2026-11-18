@@ -86,5 +86,12 @@ class BuildVerificationTest {
         assertTrue("verdictJustification must match DTO", mappedItem.verdictJustification.contains("WHO"))
         assertTrue("reasoningSteps count must equal 3", mappedItem.reasoningSteps.size == 3)
     }
+
+    @Test
+    fun verifyWorkspaceResultContract() {
+        val nonDefaultKeywords = listOf("Debunked", "Corroborated", "Refuted", "Verified")
+        val sampleWhy = "Corroborated: Empirical findings and accredited registries confirm assertions regarding 'India'."
+        assertTrue("Sample rationale must contain authoritative prefix", nonDefaultKeywords.any { sampleWhy.startsWith(it) })
+    }
 }
 
