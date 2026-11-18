@@ -826,6 +826,7 @@ private fun HomeMainContent(
                 icon = { LinkChainIcon() },
                 iconBgColor = Color(0xFFEFF6FF),
                 label = "Enter URL",
+                badgeText = "Live Check",
                 modifier = Modifier.weight(1f),
                 onClick = onUrlClick
             )
@@ -834,6 +835,7 @@ private fun HomeMainContent(
                 icon = { PasteDocIcon() },
                 iconBgColor = Color(0xFFF0FDF4),
                 label = "Paste Text",
+                badgeText = "AI Fast",
                 modifier = Modifier.weight(1f),
                 onClick = onPasteTextClick
             )
@@ -842,6 +844,7 @@ private fun HomeMainContent(
                 icon = { UploadDocIcon() },
                 iconBgColor = Color(0xFFFAF5FF),
                 label = "Upload Article",
+                badgeText = "Doc / OCR",
                 modifier = Modifier.weight(1f),
                 onClick = onUploadClick
             )
@@ -1272,6 +1275,7 @@ private fun QuickActionCard(
     icon: @Composable () -> Unit,
     iconBgColor: Color,
     label: String,
+    badgeText: String? = null,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -1286,7 +1290,7 @@ private fun QuickActionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 16.dp, horizontal = 8.dp),
+                .padding(vertical = 14.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -1300,7 +1304,7 @@ private fun QuickActionCard(
                 icon()
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
                 text = label,
@@ -1309,6 +1313,23 @@ private fun QuickActionCard(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
+
+            if (!badgeText.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFFF1F5F9))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = badgeText,
+                        color = Color(0xFF475569),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
     }
 }
