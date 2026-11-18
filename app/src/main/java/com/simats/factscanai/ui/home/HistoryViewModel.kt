@@ -161,7 +161,10 @@ class HistoryViewModel @JvmOverloads constructor(
             confidence = confidence,
             timestamp = timestamp,
             isSaved = isSaved,
-            summary = summary
+            summary = summary,
+            whyThisResult = whyThisResult,
+            verdictJustification = verdictJustification,
+            reasoningSteps = reasoningSteps
         )
     }
 }

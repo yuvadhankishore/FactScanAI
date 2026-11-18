@@ -66,6 +66,10 @@ data class HistoryItemDto(
     @SerializedName("warningSignals") val warningSignals: List<String> = emptyList(),
     @JsonAdapter(FlexibleStringListDeserializer::class)
     @SerializedName("verifiedSources") val verifiedSources: List<String> = emptyList(),
+    @SerializedName("whyThisResult") val whyThisResult: String? = null,
+    @SerializedName("verdictJustification") val verdictJustification: String? = null,
+    @JsonAdapter(FlexibleStringListDeserializer::class)
+    @SerializedName("reasoningSteps") val reasoningSteps: List<String> = emptyList(),
     @SerializedName("isSaved") val isSaved: Boolean = false
 )
 
@@ -91,6 +95,10 @@ data class SavedArticleDto(
     @SerializedName("warningSignals") val warningSignals: List<String> = emptyList(),
     @JsonAdapter(FlexibleStringListDeserializer::class)
     @SerializedName("verifiedSources") val verifiedSources: List<String> = emptyList(),
+    @SerializedName("whyThisResult") val whyThisResult: String? = null,
+    @SerializedName("verdictJustification") val verdictJustification: String? = null,
+    @JsonAdapter(FlexibleStringListDeserializer::class)
+    @SerializedName("reasoningSteps") val reasoningSteps: List<String> = emptyList(),
     @SerializedName("isSaved") val isSaved: Boolean = true
 )
 
