@@ -7,6 +7,8 @@ import com.simats.factscanai.model.AnalysisItem
 import com.simats.factscanai.ui.theme.AppThemePalettes
 import com.simats.factscanai.ui.theme.AppThemeColor
 import com.simats.factscanai.ui.components.CredibilityColorHighlightCard
+import com.simats.factscanai.ui.components.WhyThisResultSection
+import com.simats.factscanai.ui.components.ReasoningChainCard
 import com.simats.factscanai.data.local.SessionManager
 import com.simats.factscanai.data.local.NotificationHelper
 import android.os.Build
@@ -2563,6 +2565,7 @@ private fun AnalysisDetailSheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp)
     ) {
         Row(
@@ -2644,6 +2647,15 @@ private fun AnalysisDetailSheet(
                     }
                 }
             }
+        }
+
+        if (item.whyThisResult.isNotBlank() || item.verdictJustification.isNotBlank()) {
+            Spacer(modifier = Modifier.height(14.dp))
+            WhyThisResultSection(
+                whyThisResult = item.whyThisResult,
+                verdictJustification = item.verdictJustification,
+                isReal = item.isReal
+            )
         }
 
         Spacer(modifier = Modifier.height(20.dp))
