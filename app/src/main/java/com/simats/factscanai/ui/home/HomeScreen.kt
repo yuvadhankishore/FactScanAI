@@ -324,7 +324,7 @@ fun HomeScreen(
                                                     AiSparkleIcon(modifier = Modifier.size(13.dp))
                                                     Spacer(modifier = Modifier.width(6.dp))
                                                     Text(
-                                                        text = "AI Chat (Gemini)",
+                                                        text = "AI Chat",
                                                         color = if (aiViewMode == "CHAT") Color(0xFF070A11) else Color(0xFF94A3B8),
                                                         fontSize = 12.sp,
                                                         fontWeight = FontWeight.Bold
@@ -2140,7 +2140,7 @@ private fun FactCheckAnalyzerSheet(
                         try {
                             val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                 putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak a news claim to verify with Gemini...")
+                                putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak a news claim to verify with FactScan...")
                             }
                             speechLauncher.launch(intent)
                         } catch (e: Exception) {}
@@ -2356,7 +2356,7 @@ private fun FactScanAiChatView(
             listOf(
                 com.simats.factscanai.data.model.ChatMessage(
                     sender = com.simats.factscanai.data.model.ChatSender.AI,
-                    text = "Hello! 👋 I'm **FactScan AI**, your intelligent conversational assistant powered by Gemini 2.0 & deep learning models.\n\nYou can chat with me naturally, ask questions, or ask me to verify any breaking news, viral WhatsApp rumors, or claims.\n\nHow can I help you today?"
+                    text = "Hello! 👋 I'm **FactScan AI**, your intelligent conversational assistant powered by deep neural verification models.\n\nYou can chat with me naturally, ask questions, or ask me to verify any breaking news, viral rumors, or claims.\n\nHow can I help you today?"
                 )
             )
         )
@@ -2468,7 +2468,7 @@ private fun FactScanAiChatView(
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = "Online • Gemini 2.0 & Python ML",
+                            text = "Online • FactScan Neural ML",
                             color = Color(0xFF10B981),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
