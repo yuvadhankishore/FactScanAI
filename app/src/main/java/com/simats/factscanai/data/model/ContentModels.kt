@@ -120,9 +120,7 @@ data class DeleteResponse(
 
 data class FactCheckApiRequest(
     @SerializedName("input") val input: String,
-    @SerializedName("type") val type: String = "TEXT_CLAIM", // "URL", "TEXT_CLAIM", "DOCUMENT_UPLOAD"
-    @SerializedName("apiKey") val apiKey: String? = null,
-    @SerializedName("openai_api_key") val openaiApiKey: String? = null
+    @SerializedName("type") val type: String = "TEXT_CLAIM" // "URL", "TEXT_CLAIM", "DOCUMENT_UPLOAD"
 )
 
 data class FactCheckResponse(
@@ -168,14 +166,16 @@ data class FactCheckResultDto(
     @SerializedName("inputType") val inputType: String? = null,
     @SerializedName("engine") val engine: String? = null,
     @SerializedName("formatType") val formatType: String? = null,
-    @SerializedName("geminiReasoningEngine") val geminiReasoningEngine: String? = null,
+    @SerializedName("reasoningEngine", alternate = ["geminiReasoningEngine"]) val reasoningEngine: String? = null,
     @SerializedName("aiReasoningSteps") val aiReasoningSteps: List<String> = emptyList(),
     @SerializedName("whyThisResult") val whyThisResult: String? = "",
     @SerializedName("verdictJustification") val verdictJustification: String? = "",
     @JsonAdapter(FlexibleStringListDeserializer::class)
     @SerializedName("reasoningSteps") val reasoningSteps: List<String>? = emptyList(),
     @SerializedName("isSaved") val isSaved: Boolean = false
-)
+) {
+    val geminiReasoningEngine: String? get() = reasoningEngine
+}
 
 data class MultimodalFactCheckRequest(
     @SerializedName("input") val input: String,
@@ -183,8 +183,7 @@ data class MultimodalFactCheckRequest(
     @SerializedName("format") val format: String = "TEXT_CLAIM",
     @SerializedName("image_data") val imageData: String? = null,
     @SerializedName("media_base64") val mediaBase64: String? = null,
-    @SerializedName("mime_type") val mimeType: String? = null,
-    @SerializedName("apiKey") val apiKey: String? = null
+    @SerializedName("mime_type") val mimeType: String? = null
 )
 
 data class CrossSourceArticleDto(
@@ -312,7 +311,7 @@ data class ActivityDayDto(
     @SerializedName("heightFraction") val heightFraction: Float = 0.1f
 )
 
-// --- Conversational AI (ChatGPT & Gemini) Models ---
+// --- Conversational AI Fact-Checking Models ---
 
 enum class ChatSender {
     USER,
