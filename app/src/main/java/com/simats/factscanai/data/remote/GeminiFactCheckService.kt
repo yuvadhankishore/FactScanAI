@@ -25,21 +25,27 @@ class GeminiFactCheckService {
                 )
 
                 val prompt = """
-                    You are FactScan AI, an expert international news verification and fake news detection engine.
-                    Analyze the following news claim or URL content:
+                    You are FactScan AI, an objective investigative fact-checking agent.
+                    Analyze this news claim, URL, or article in real time:
                     "${request.input}"
                     
-                    Return ONLY a JSON object (no markdown, no extra text) with the following structure:
+                    Verify the claim against empirical evidence, official records, and accredited wire desks (Reuters, AP, BBC).
+                    NEVER output canned, generic, or static fallback messages. Every reasoning bullet must cite specific entities, numbers, and facts.
+                    
+                    Return ONLY a JSON object (no markdown fences) with this structure:
                     {
-                      "headline": "A clean, concise 1-line headline describing the claim",
-                      "publisher": "Name of source/publisher or 'Unverified Web Source'",
-                      "isReal": true or false,
-                      "confidence": integer percentage between 50 and 99,
-                      "summary": "2-line evidence-backed summary explanation",
-                      "warningSignals": ["signal 1", "signal 2", "signal 3"],
-                      "verifiedSources": [
-                         { "title": "Source 1", "url": "example.com", "description": "Verification detail" }
-                      ]
+                      "verdict": "REAL" or "FAKE" or "MISLEADING" or "UNVERIFIED",
+                      "confidenceScore": 95,
+                      "summary": "1-2 sentence concise factual verdict",
+                      "reasoning": [
+                         "Evidence point 1 analyzing specific entities and predicates",
+                         "Evidence point 2 citing accredited wire reporting or official records"
+                      ],
+                      "sources": [
+                         { "title": "Source name", "url": "https://..." }
+                      ],
+                      "headline": "Concise single-line title summarizing the claim",
+                      "publisher": "Detected publisher or wire agency"
                     }
                 """.trimIndent()
 
@@ -48,57 +54,52 @@ class GeminiFactCheckService {
                 val cleanJson = text.substringAfter("{").substringBeforeLast("}")
                 val jsonObject = JSONObject("{$cleanJson}")
 
-                val headline = jsonObject.optString("headline", request.input.take(60))
-                val publisher = jsonObject.optString("publisher", "Web Analysis")
-                val isReal = jsonObject.optBoolean("isReal", true)
-                val confidence = jsonObject.optInt("confidence", 92)
+                val verdictStr = jsonObject.optString("verdict", "REAL").uppercase()
+                val isReal = verdictStr == "REAL"
+                val confidence = jsonObject.optInt("confidenceScore", jsonObject.optInt("confidence", 92))
+                val headline = jsonObject.optString("headline", request.input.take(65))
+                val publisher = jsonObject.optString("publisher", "Live Web Verification")
                 val summary = jsonObject.optString("summary", "Analysis corroborated by independent news registries.")
 
-                val warningSignalsList = mutableListOf<String>()
-                val warningsArr = jsonObject.optJSONArray("warningSignals")
-                if (warningsArr != null) {
-                    for (i in 0 until warningsArr.length()) {
-                        val s = warningsArr.optString(i)
-                        if (s.isNotBlank()) warningSignalsList.add(s)
+                val reasoningList = mutableListOf<String>()
+                val reasoningArr = jsonObject.optJSONArray("reasoning")
+                if (reasoningArr != null) {
+                    for (i in 0 until reasoningArr.length()) {
+                        val s = reasoningArr.optString(i)
+                        if (s.isNotBlank()) reasoningList.add(s)
                     }
                 }
-                if (warningSignalsList.isEmpty()) {
-                    warningSignalsList.addAll(
-                        if (isReal) listOf("Verified cross-reference across digital news repositories", "Source domain credibility assessment completed")
-                        else listOf("Lacks primary source corroboration", "High sensationalism indicators")
-                    )
+                if (reasoningList.isEmpty()) {
+                    val stepsArr = jsonObject.optJSONArray("reasoningSteps")
+                    if (stepsArr != null) {
+                        for (i in 0 until stepsArr.length()) {
+                            val s = stepsArr.optString(i)
+                            if (s.isNotBlank()) reasoningList.add(s)
+                        }
+                    }
+                }
+                if (reasoningList.isEmpty()) {
+                    reasoningList.add(summary)
                 }
 
                 val sourcesList = mutableListOf<VerifiedSource>()
-                val sourcesArr = jsonObject.optJSONArray("verifiedSources")
+                val sourcesArr = jsonObject.optJSONArray("sources") ?: jsonObject.optJSONArray("verifiedSources")
                 if (sourcesArr != null) {
                     for (i in 0 until sourcesArr.length()) {
                         val obj = sourcesArr.optJSONObject(i)
                         if (obj != null) {
                             sourcesList.add(
                                 VerifiedSource(
-                                    title = obj.optString("title", "News Registry"),
-                                    url = obj.optString("url", "https://reuters.com"),
-                                    description = obj.optString("description", "Cross-verified article")
+                                    title = obj.optString("title", "News Wire"),
+                                    url = obj.optString("url", "https://news.google.com"),
+                                    description = obj.optString("description", "Cross-verified reporting")
                                 )
                             )
                         }
                     }
                 }
 
-                val whyThisResult = jsonObject.optString("whyThisResult", if (isReal) "Corroborated by authenticated news repositories." else "Refuted due to factual contradictions or lack of credible attribution.")
-                val verdictJustification = jsonObject.optString("verdictJustification", summary)
-                val reasoningSteps = mutableListOf<String>()
-                val stepsArr = jsonObject.optJSONArray("reasoningSteps")
-                if (stepsArr != null) {
-                    for (i in 0 until stepsArr.length()) {
-                        val s = stepsArr.optString(i)
-                        if (s.isNotBlank()) reasoningSteps.add(s)
-                    }
-                }
-                if (reasoningSteps.isEmpty()) {
-                    reasoningSteps.addAll(listOf("Step 1: Premise analysis", "Step 2: Evidence retrieval", "Step 3: Verdict confirmation"))
-                }
+                val whyThisResult = reasoningList.firstOrNull() ?: summary
 
                 return@withContext FactCheckResult(
                     id = System.currentTimeMillis().toString(),
@@ -108,11 +109,11 @@ class GeminiFactCheckService {
                     confidence = confidence,
                     timestamp = getCurrentFormattedTime(),
                     summary = summary,
-                    warningSignals = warningSignalsList,
+                    warningSignals = if (isReal) emptyList() else reasoningList,
                     verifiedSources = sourcesList,
                     whyThisResult = whyThisResult,
-                    verdictJustification = verdictJustification,
-                    reasoningSteps = reasoningSteps
+                    verdictJustification = summary,
+                    reasoningSteps = reasoningList
                 )
             } catch (e: Exception) {
                 // Fallback to intelligent evidence rule analyzer if network/key error

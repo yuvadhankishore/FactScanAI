@@ -50,11 +50,11 @@ class ContentRepositoryImpl(
             val rawWhy = res.whyThisResult ?: ""
             val rawJust = res.verdictJustification ?: ""
             val rawSteps = res.reasoningSteps ?: emptyList()
-            val fallbackReason = if (res.isReal) "Corroborated by accredited international news wires and official registries." else "Refuted due to factual contradictions or viral misinformation patterns."
+            val dynamicReason = res.summary.ifBlank { "Evidence analysis completed for: ${res.headline}" }
             val enrichedDto = res.copy(
-                whyThisResult = if (rawWhy.isBlank()) fallbackReason else rawWhy,
-                verdictJustification = if (rawJust.isBlank()) res.summary.ifBlank { fallbackReason } else rawJust,
-                reasoningSteps = if (rawSteps.isEmpty()) listOf("Step 1: Premise analysis", "Step 2: Evidence retrieval", "Step 3: Verdict confirmation") else rawSteps
+                whyThisResult = if (rawWhy.isBlank()) dynamicReason else rawWhy,
+                verdictJustification = if (rawJust.isBlank()) dynamicReason else rawJust,
+                reasoningSteps = if (rawSteps.isEmpty()) listOf(dynamicReason) else rawSteps
             )
             Result.success(FactCheckResponse(success = true, result = enrichedDto, message = "Analysis verified successfully"))
         } else {

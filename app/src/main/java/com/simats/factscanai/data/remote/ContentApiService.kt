@@ -18,7 +18,7 @@ import retrofit2.http.Query
 
 interface ContentApiService {
 
-    @POST("api/factcheck.php")
+    @POST("api/analyze.php")
     suspend fun analyzeClaim(
         @Body request: FactCheckApiRequest
     ): Response<FactCheckResponse>
