@@ -58,9 +58,8 @@ class ContentRepositoryImpl(
             )
             Result.success(FactCheckResponse(success = true, result = enrichedDto, message = "Analysis verified successfully"))
         } else {
-            // Graceful offline neural heuristic fallback
-            val offlineDto = com.simats.factscanai.data.local.OfflineFactCheckEngine.evaluateOffline(input, type)
-            Result.success(FactCheckResponse(success = true, result = offlineDto, message = "Analyzed using offline neural engine"))
+            val ex = networkResult.exceptionOrNull() ?: Exception("Server error: Unable to get response from backend")
+            Result.failure(ex)
         }
     }
 

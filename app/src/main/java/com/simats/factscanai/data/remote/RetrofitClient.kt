@@ -7,8 +7,9 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
-    // Active ngrok tunnel pointing directly to your local XAMPP Apache
-    private const val BASE_URL = "https://luncheon-paternity-zigzagged.ngrok-free.dev/factscanai_backend/"
+    // Primary URL: local loopback (works seamlessly via USB adb reverse and emulator)
+    // with automatic resilient failover to LAN Wi-Fi (172.23.49.178) and ngrok tunnel
+    private const val BASE_URL = "http://127.0.0.1/factscanai_backend/"
 
     @Volatile
     private var currentUserId: Int? = null
@@ -41,7 +42,8 @@ object RetrofitClient {
 
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor { chain ->
-            val requestBuilder = chain.request().newBuilder()
+            val originalRequest = chain.request()
+            val requestBuilder = originalRequest.newBuilder()
                 .addHeader("ngrok-skip-browser-warning", "true")
             currentUserId?.let { id ->
                 if (id > 0) {
@@ -58,12 +60,49 @@ object RetrofitClient {
                     requestBuilder.addHeader("X-OpenAI-Api-Key", key)
                 }
             }
-            chain.proceed(requestBuilder.build())
+
+            val request = requestBuilder.build()
+            val originalUrl = request.url
+
+            val candidateHosts = listOf(
+                originalUrl.host,
+                "127.0.0.1",
+                "10.0.2.2",
+                "172.23.49.178",
+                "luncheon-paternity-zigzagged.ngrok-free.dev"
+            ).distinct()
+
+            var lastException: java.io.IOException? = null
+
+            for (targetHost in candidateHosts) {
+                try {
+                    val isHttps = targetHost.contains("ngrok")
+                    val newUrl = originalUrl.newBuilder()
+                        .scheme(if (isHttps) "https" else "http")
+                        .host(targetHost)
+                        .port(if (isHttps) 443 else 80)
+                        .build()
+                    val candidateRequest = request.newBuilder().url(newUrl).build()
+                    val response = chain.proceed(candidateRequest)
+                    if (response.isSuccessful || response.code < 500) {
+                        return@addInterceptor response
+                    }
+                    response.close()
+                } catch (e: java.io.IOException) {
+                    lastException = e
+                }
+            }
+
+            if (lastException != null) {
+                throw lastException
+            } else {
+                chain.proceed(request)
+            }
         }
         .addInterceptor(loggingInterceptor)
-        .connectTimeout(35, TimeUnit.SECONDS)
-        .readTimeout(35, TimeUnit.SECONDS)
-        .writeTimeout(35, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .writeTimeout(25, TimeUnit.SECONDS)
         .build()
 
     private val retrofit: Retrofit by lazy {

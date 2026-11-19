@@ -533,14 +533,25 @@ private fun HomeMainContent(
     onItemClick: (AnalysisItem) -> Unit
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
-    // Camera launcher to open the camera application for document scanning
+    // Camera launcher to open the camera application for document scanning with live ML Kit OCR
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bitmap ->
         if (bitmap != null) {
-            // Photo captured successfully from camera application!
-            onAnalyzeClick()
+            coroutineScope.launch {
+                try {
+                    val ocrText = com.simats.factscanai.data.local.OcrHelper.extractTextFromBitmap(bitmap)
+                    if (ocrText.isNotBlank()) {
+                        onPasteTextWithContent(ocrText)
+                    } else {
+                        onAnalyzeClick()
+                    }
+                } catch (e: Exception) {
+                    onAnalyzeClick()
+                }
+            }
         }
     }
 
