@@ -62,7 +62,7 @@ class FactCheckViewModel @JvmOverloads constructor(
                 if (dto != null) {
                     val analysisItem = AnalysisItem(
                         id = dto.id.toString(),
-                        publisher = dto.publisher.ifBlank { if (type == "URL") "Verified URL Source" else "AI FactCheck Engine" },
+                        publisher = dto.publisher.ifBlank { if (type == "URL") "Verified URL Source" else "FactScan AI Engine" },
                         headline = dto.headline.ifBlank { trimmed.take(65) },
                         isReal = dto.isReal,
                         confidence = dto.confidence,
@@ -131,7 +131,7 @@ class FactCheckViewModel @JvmOverloads constructor(
                             )
                         },
                         formatType = dto.formatType ?: type,
-                        geminiReasoningEngine = dto.geminiReasoningEngine ?: dto.engine ?: "gemini_2_0_flash",
+                        geminiReasoningEngine = dto.reasoningEngine ?: dto.engine ?: "factscan_neural_engine",
                         aiReasoningSteps = dto.aiReasoningSteps ?: emptyList(),
                         whyThisResult = (dto.whyThisResult ?: "").ifBlank { if (dto.isReal) "Corroborated by accredited international news wire registries." else "Refuted due to factual contradictions with sovereign or empirical records." },
                         verdictJustification = (dto.verdictJustification ?: "").ifBlank { dto.summary ?: "" },
