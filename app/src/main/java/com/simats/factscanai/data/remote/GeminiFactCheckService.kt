@@ -22,13 +22,14 @@ class FactScanRemoteService {
                 )
             )
 
-            val dto = response.result
-            if (response.success && dto != null) {
+            val body = response.body()
+            val dto = body?.result
+            if (response.isSuccessful && dto != null) {
                 val isReal = dto.isReal
                 val headline = dto.headline.ifBlank { request.input.take(65) }
                 val publisher = dto.publisher.ifBlank { "FactScan Verification Engine" }
                 val summary = dto.summary.ifBlank { "Analysis corroborated by independent news registries." }
-                val reasoningList = if (dto.reasoningSteps?.isNotEmpty() == true) {
+                val reasoningList: List<String> = if (!dto.reasoningSteps.isNullOrEmpty()) {
                     dto.reasoningSteps
                 } else if (dto.keyFindings.isNotEmpty()) {
                     dto.keyFindings
@@ -40,7 +41,7 @@ class FactScanRemoteService {
                     VerifiedSource(title = it, url = "https://reuters.com", description = "Verified digital news record")
                 }
 
-                val whyThisResult = dto.whyThisResult?.ifBlank { summary } ?: summary
+                val whyThisResult = (dto.whyThisResult ?: "").ifBlank { summary }
 
                 return@withContext FactCheckResult(
                     id = dto.id.toString(),
@@ -50,10 +51,10 @@ class FactScanRemoteService {
                     confidence = dto.confidence,
                     timestamp = dto.timestamp.ifBlank { getCurrentFormattedTime() },
                     summary = summary,
-                    warningSignals = if (isReal) emptyList() else reasoningList,
+                    warningSignals = if (isReal) emptyList<String>() else reasoningList,
                     verifiedSources = sourcesList,
                     whyThisResult = whyThisResult,
-                    verdictJustification = dto.verdictJustification ?: summary,
+                    verdictJustification = (dto.verdictJustification ?: "").ifBlank { summary },
                     reasoningSteps = reasoningList
                 )
             } else {
