@@ -1944,7 +1944,7 @@ private fun FactCheckAnalyzerSheet(
             if (sheetSteps.isNotEmpty()) {
                 ReasoningChainCard(
                     reasoningSteps = sheetSteps,
-                    engineName = "Gemini Fact Verification Ensemble"
+                    engineName = "FactScan Verification Ensemble"
                 )
                 Spacer(modifier = Modifier.height(14.dp))
             }
@@ -2044,7 +2044,7 @@ private fun FactCheckAnalyzerSheet(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = "Gemini Fact Analyzer",
+                        text = "FactScan AI Analyzer",
                         color = Color.White,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
@@ -2057,7 +2057,7 @@ private fun FactCheckAnalyzerSheet(
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = "✦ Powered by Gemini 2.0 AI",
+                            text = "✦ Powered by FactScan Engine",
                             color = Color.White,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
@@ -2081,7 +2081,7 @@ private fun FactCheckAnalyzerSheet(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Analyze news in any format with Gemini 2.0 reasoning and multi-source consensus.",
+            text = "Analyze news in any format with deep neural reasoning and multi-source consensus.",
             color = Color(0xFF94A3B8),
             fontSize = 13.sp
         )
