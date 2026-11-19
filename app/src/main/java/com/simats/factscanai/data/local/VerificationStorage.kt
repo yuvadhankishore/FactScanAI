@@ -51,7 +51,7 @@ class VerificationStorage(context: Context) {
                         publisherRating = item.publisherRating,
                         entityFactAudit = item.entityFactAudit,
                         formatType = item.formatType ?: "TEXT_CLAIM",
-                        geminiReasoningEngine = item.geminiReasoningEngine ?: "gemini_2_0_flash",
+                        geminiReasoningEngine = item.geminiReasoningEngine ?: "factscan_neural_engine",
                         aiReasoningSteps = item.aiReasoningSteps ?: emptyList(),
                         whyThisResult = item.whyThisResult ?: (if (item.isReal) "Corroborated by accredited international news wires and official registries." else "Refuted due to factual contradictions with empirical science or verified hoax archives."),
                         verdictJustification = item.verdictJustification ?: item.summary ?: "",
