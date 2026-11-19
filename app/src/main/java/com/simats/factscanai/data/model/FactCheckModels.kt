@@ -10,8 +10,7 @@ enum class FactCheckInputType {
 
 data class FactCheckRequest(
     val input: String,
-    val type: FactCheckInputType,
-    val apiKey: String? = null
+    val type: FactCheckInputType
 )
 
 data class FactCheckResult(
