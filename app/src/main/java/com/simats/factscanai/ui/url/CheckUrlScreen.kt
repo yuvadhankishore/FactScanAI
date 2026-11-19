@@ -141,7 +141,7 @@ fun CheckUrlScreen(
                 }
             }
 
-            // Mode Switcher: [💬 Chat with URL (Gemini)] | [⚡ Quick Verify]
+            // Mode Switcher: [💬 Chat with URL] | [⚡ Quick Verify]
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -163,7 +163,7 @@ fun CheckUrlScreen(
                                 .padding(horizontal = 14.dp, vertical = 7.dp)
                         ) {
                             Text(
-                                text = "💬 Chat with URL (Gemini)",
+                                text = "💬 Chat with URL",
                                 color = if (screenMode == "CHAT") Color.White else Color(0xFF475569),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
@@ -228,7 +228,7 @@ fun CheckUrlScreen(
                 ContextualAiChatView(
                     contextType = "URL",
                     targetUrl = urlInput,
-                    initialGreeting = "Hello! 🌐 I am your **URL Analysis Assistant** powered by Gemini 2.0 & deep learning models.\n\nEnter or paste any article URL above, and I will read the live webpage, verify its claims, detect clickbait or hoaxes, and answer any questions you have!",
+                    initialGreeting = "Hello! 🌐 I am your **FactScan URL Assistant** powered by deep verification models.\n\nEnter or paste any article URL above, and I will read the live webpage, verify its claims, detect clickbait or hoaxes, and answer any questions you have!",
                     suggestionChips = listOf(
                         "Verify this URL",
                         "Check geopolitical facts & boundaries",
