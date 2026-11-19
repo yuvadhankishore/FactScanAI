@@ -11,7 +11,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class GeminiFactCheckService {
+class FactScanRemoteService {
 
     suspend fun analyzeClaim(request: FactCheckRequest): FactCheckResult = withContext(Dispatchers.IO) {
         try {
@@ -92,3 +92,5 @@ class GeminiFactCheckService {
         return sdf.format(Date())
     }
 }
+
+typealias GeminiFactCheckService = FactScanRemoteService

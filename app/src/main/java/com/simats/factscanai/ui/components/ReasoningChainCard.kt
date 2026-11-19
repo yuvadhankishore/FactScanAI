@@ -44,7 +44,7 @@ import com.simats.factscanai.ui.theme.AppTheme
 fun ReasoningChainCard(
     reasoningSteps: List<String>,
     modifier: Modifier = Modifier,
-    engineName: String = "Gemini Cognitive Reasoning Agent"
+    engineName: String = "FactScan Cognitive Reasoning Engine"
 ) {
     if (reasoningSteps.isEmpty()) return
 

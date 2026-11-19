@@ -418,7 +418,7 @@ fun DetailedAnalysisScreen(
                 Spacer(modifier = Modifier.height(14.dp))
             }
 
-            // Gemini 2.0 Reasoning Audit Breakdown
+            // FactScan Neural Reasoning Audit Breakdown
             analysisItem?.let {
                 GeminiReasoningAuditCard(analysisItem = it)
                 Spacer(modifier = Modifier.height(14.dp))

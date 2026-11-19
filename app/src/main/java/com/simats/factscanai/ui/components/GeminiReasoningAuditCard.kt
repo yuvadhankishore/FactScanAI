@@ -38,7 +38,7 @@ fun GeminiReasoningAuditCard(
     modifier: Modifier = Modifier
 ) {
     val isReal = analysisItem.isReal
-    val engineName = analysisItem.geminiReasoningEngine.ifBlank { "gemini_2_0_flash" }
+    val engineName = analysisItem.geminiReasoningEngine.ifBlank { "factscan_neural_engine" }
     val format = analysisItem.formatType.ifBlank { "TEXT_CLAIM" }
 
     val formatDisplayName = when (format.uppercase()) {
@@ -75,7 +75,7 @@ fun GeminiReasoningAuditCard(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "GEMINI 2.0 AI AUDIT",
+                        text = "FACTSCAN NEURAL AUDIT",
                         color = Color(0xFF0F172A),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -113,8 +113,8 @@ fun GeminiReasoningAuditCard(
 
             Text(
                 text = analysisItem.summary.ifBlank {
-                    if (isReal) "Gemini verified this content against authenticated institutional releases and accredited wires."
-                    else "Gemini identified empirical contradictions, viral disinformation patterns, or unverified claims."
+                    if (isReal) "FactScan verified this content against authenticated institutional releases and accredited wires."
+                    else "FactScan identified empirical contradictions, viral disinformation patterns, or unverified claims."
                 },
                 color = Color(0xFF334155),
                 fontSize = 13.sp,
@@ -171,5 +171,13 @@ fun GeminiReasoningAuditCard(
             }
         }
     }
+}
+
+@Composable
+fun FactScanReasoningAuditCard(
+    analysisItem: AnalysisItem,
+    modifier: Modifier = Modifier
+) {
+    GeminiReasoningAuditCard(analysisItem, modifier)
 }
 
