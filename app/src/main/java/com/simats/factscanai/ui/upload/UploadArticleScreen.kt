@@ -239,7 +239,7 @@ fun UploadArticleScreen(
                 }
             }
 
-            // Mode Switcher: [💬 Chat with Text (Gemini)] | [⚡ Quick Analysis]
+            // Mode Switcher: [💬 Chat with Text] | [⚡ Quick Analysis]
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -261,7 +261,7 @@ fun UploadArticleScreen(
                                 .padding(horizontal = 14.dp, vertical = 7.dp)
                         ) {
                             Text(
-                                text = "💬 Chat with Text (Gemini)",
+                                text = "💬 Chat with Text",
                                 color = if (screenMode == "CHAT") Color.White else Color(0xFF475569),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
@@ -372,7 +372,7 @@ fun UploadArticleScreen(
                 ContextualAiChatView(
                     contextType = "DOCUMENT",
                     targetText = extractedSnippet,
-                    initialGreeting = "Hello! 📄 I am your **Text & Document Analysis Assistant** powered by Gemini 2.0 & deep learning models.\n\nUpload a file, take a camera photo with OCR, or paste text above, and I will analyze its factual claims, detect misleading hoaxes, and answer your questions!",
+                    initialGreeting = "Hello! 📄 I am your **FactScan Document & Text Assistant** powered by deep verification models.\n\nUpload a file, take a camera photo with OCR, or paste text above, and I will analyze its factual claims, detect misleading hoaxes, and answer your questions!",
                     suggestionChips = listOf(
                         "Fact-check this document",
                         "Verify geopolitical & country claims",
