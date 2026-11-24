@@ -166,11 +166,22 @@ fun RealNewsArticleScreen(
                                 }
                             }
                             Spacer(modifier = Modifier.height(1.dp))
-                            Text(
-                                text = timestamp,
-                                color = Color(0xFF64748B),
-                                fontSize = 11.sp
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = timestamp,
+                                    color = Color(0xFF64748B),
+                                    fontSize = 11.sp
+                                )
+                                Text(
+                                    text = "• Live Grounded 2026",
+                                    color = Color(0xFF2563EB),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
 
