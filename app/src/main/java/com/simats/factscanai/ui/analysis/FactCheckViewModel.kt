@@ -144,7 +144,10 @@ class FactCheckViewModel @JvmOverloads constructor(
                         aiReasoningSteps = dto.aiReasoningSteps ?: emptyList(),
                         whyThisResult = (dto.whyThisResult ?: "").ifBlank { if (dto.isReal) "Corroborated by accredited international news wire registries." else "Refuted due to factual contradictions with sovereign or empirical records." },
                         verdictJustification = (dto.verdictJustification ?: "").ifBlank { dto.summary ?: "" },
-                        reasoningSteps = if (!dto.reasoningSteps.isNullOrEmpty()) dto.reasoningSteps else if (!dto.aiReasoningSteps.isNullOrEmpty()) dto.aiReasoningSteps else listOf("Step 1: Analyzed premise thesis", "Step 2: Cross-referenced knowledge base", "Step 3: Established evidence verdict")
+                        reasoningSteps = if (!dto.reasoningSteps.isNullOrEmpty()) dto.reasoningSteps else if (!dto.aiReasoningSteps.isNullOrEmpty()) dto.aiReasoningSteps else listOf("Step 1: Analyzed premise thesis", "Step 2: Cross-referenced knowledge base", "Step 3: Established evidence verdict"),
+                        isLiveWire = dto.isLiveWire,
+                        freshness = dto.freshness ?: "REAL_TIME_2026",
+                        temporalAnchor = dto.temporalAnchor ?: ""
                     )
                     // Persist to local storage immediately and trigger verification notification
                     storage?.let { s ->
