@@ -67,7 +67,10 @@ class VerificationStorage(val context: Context) {
                         aiReasoningSteps = item.aiReasoningSteps ?: emptyList(),
                         whyThisResult = item.whyThisResult ?: (if (item.isReal) "Corroborated by accredited international news wires and official registries." else "Refuted due to factual contradictions with empirical science or verified hoax archives."),
                         verdictJustification = item.verdictJustification ?: item.summary ?: "",
-                        reasoningSteps = item.reasoningSteps ?: emptyList()
+                        reasoningSteps = item.reasoningSteps ?: emptyList(),
+                        isLiveWire = item.isLiveWire,
+                        freshness = item.freshness ?: "REAL_TIME_2026",
+                        temporalAnchor = item.temporalAnchor ?: ""
                     )
                 } catch (_: Exception) {
                     null
