@@ -2910,16 +2910,18 @@ private fun HistoryTabContent(
     val uiState by historyViewModel.uiState.collectAsState()
     var showClearConfirmDialog by remember { mutableStateOf(false) }
 
-    val filteredItems = uiState.items.filter { item ->
-        val matchesSearch = item.headline.contains(uiState.searchQuery, ignoreCase = true) ||
-                item.publisher.contains(uiState.searchQuery, ignoreCase = true)
-        val matchesFilter = when (uiState.selectedFilter) {
-            "Real" -> item.isReal && item.confidence >= 80
-            "Fake" -> !item.isReal && item.confidence >= 80
-            "Uncertain" -> item.confidence < 80
-            else -> true
+    val filteredItems = remember(uiState.items, uiState.searchQuery, uiState.selectedFilter) {
+        uiState.items.filter { item ->
+            val matchesSearch = item.headline.contains(uiState.searchQuery, ignoreCase = true) ||
+                    item.publisher.contains(uiState.searchQuery, ignoreCase = true)
+            val matchesFilter = when (uiState.selectedFilter) {
+                "Real" -> item.isReal && item.confidence >= 80
+                "Fake" -> !item.isReal && item.confidence >= 80
+                "Uncertain" -> item.confidence < 80
+                else -> true
+            }
+            matchesSearch && matchesFilter
         }
-        matchesSearch && matchesFilter
     }
 
     if (showClearConfirmDialog) {
@@ -3671,16 +3673,18 @@ private fun SavedTabContent(
 ) {
     val uiState by savedViewModel.uiState.collectAsState()
 
-    val filteredSaved = uiState.items.filter { item ->
-        val matchesSearch = item.headline.contains(uiState.searchQuery, ignoreCase = true) ||
-                item.publisher.contains(uiState.searchQuery, ignoreCase = true)
-        val matchesFilter = when (uiState.selectedFilter) {
-            "Real" -> item.isReal && item.confidence >= 80
-            "Fake" -> !item.isReal && item.confidence >= 80
-            "Uncertain" -> item.confidence < 80
-            else -> true
+    val filteredSaved = remember(uiState.items, uiState.searchQuery, uiState.selectedFilter) {
+        uiState.items.filter { item ->
+            val matchesSearch = item.headline.contains(uiState.searchQuery, ignoreCase = true) ||
+                    item.publisher.contains(uiState.searchQuery, ignoreCase = true)
+            val matchesFilter = when (uiState.selectedFilter) {
+                "Real" -> item.isReal && item.confidence >= 80
+                "Fake" -> !item.isReal && item.confidence >= 80
+                "Uncertain" -> item.confidence < 80
+                else -> true
+            }
+            matchesSearch && matchesFilter
         }
-        matchesSearch && matchesFilter
     }
 
     Column(
