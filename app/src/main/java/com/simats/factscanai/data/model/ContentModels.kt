@@ -172,6 +172,9 @@ data class FactCheckResultDto(
     @SerializedName("verdictJustification") val verdictJustification: String? = "",
     @JsonAdapter(FlexibleStringListDeserializer::class)
     @SerializedName("reasoningSteps") val reasoningSteps: List<String>? = emptyList(),
+    @SerializedName("isLiveWire") val isLiveWire: Boolean = true,
+    @SerializedName("freshness") val freshness: String? = "REAL_TIME_2026",
+    @SerializedName("temporalAnchor") val temporalAnchor: String? = "",
     @SerializedName("isSaved") val isSaved: Boolean = false
 ) {
     val geminiReasoningEngine: String? get() = reasoningEngine

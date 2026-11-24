@@ -77,5 +77,8 @@ data class AnalysisItem(
     val aiReasoningSteps: List<String> = emptyList(),
     val whyThisResult: String = "",
     val verdictJustification: String = "",
-    val reasoningSteps: List<String> = emptyList()
+    val reasoningSteps: List<String> = emptyList(),
+    val isLiveWire: Boolean = true,
+    val freshness: String = "REAL_TIME_2026",
+    val temporalAnchor: String = ""
 )
