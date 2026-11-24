@@ -8,12 +8,15 @@ import com.simats.factscanai.model.AnalysisItem
 
 /**
  * Manages local persistent storage of authentic user verification records.
- * Ensures zero dummy data and complete clean-slate persistence across app restarts.
+ * Optimized with high-speed in-memory caching for 60fps smooth UI rendering.
  */
 class VerificationStorage(context: Context) {
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
     private val gson = Gson()
+
+    @Volatile
+    private var memoryCache: List<AnalysisItem>? = null
 
     companion object {
         private const val PREF_NAME = "factscan_verifications_db"
@@ -22,14 +25,23 @@ class VerificationStorage(context: Context) {
 
     /**
      * Get all authentic verification records stored locally.
-     * Guaranteed to return an empty list on fresh installs.
+     * Uses memory cache if available for instant non-blocking access.
      */
+    @Synchronized
     fun getAllRecords(): List<AnalysisItem> {
-        val json = prefs.getString(KEY_RECORDS, null) ?: return emptyList()
+        memoryCache?.let { return it }
+
+        val json = prefs.getString(KEY_RECORDS, null)
+        if (json.isNullOrBlank()) {
+            val empty = emptyList<AnalysisItem>()
+            memoryCache = empty
+            return empty
+        }
+
         return try {
             val type = object : TypeToken<List<AnalysisItem>>() {}.type
-            val rawList: List<AnalysisItem> = gson.fromJson(json, type) ?: return emptyList()
-            rawList.mapNotNull { item ->
+            val rawList: List<AnalysisItem> = gson.fromJson(json, type) ?: emptyList()
+            val mapped = rawList.mapNotNull { item ->
                 try {
                     AnalysisItem(
                         id = item.id ?: System.currentTimeMillis().toString(),
@@ -61,8 +73,12 @@ class VerificationStorage(context: Context) {
                     null
                 }
             }
+            memoryCache = mapped
+            mapped
         } catch (e: Exception) {
-            emptyList()
+            val fallback = emptyList<AnalysisItem>()
+            memoryCache = fallback
+            fallback
         }
     }
 
@@ -73,9 +89,9 @@ class VerificationStorage(context: Context) {
     @Synchronized
     fun saveRecord(item: AnalysisItem) {
         val existing = getAllRecords().toMutableList()
-        // Deduplicate if identical ID already exists
         existing.removeAll { it.id == item.id }
         existing.add(0, item)
+        memoryCache = existing
         val json = gson.toJson(existing)
         prefs.edit().putString(KEY_RECORDS, json).apply()
     }
@@ -91,6 +107,7 @@ class VerificationStorage(context: Context) {
             val current = existing[index]
             val updated = current.copy(isSaved = !current.isSaved)
             existing[index] = updated
+            memoryCache = existing
             prefs.edit().putString(KEY_RECORDS, gson.toJson(existing)).apply()
             return updated.isSaved
         }
@@ -104,6 +121,7 @@ class VerificationStorage(context: Context) {
     fun deleteRecord(id: String) {
         val existing = getAllRecords().toMutableList()
         existing.removeAll { it.id == id }
+        memoryCache = existing
         prefs.edit().putString(KEY_RECORDS, gson.toJson(existing)).apply()
     }
 
@@ -112,7 +130,7 @@ class VerificationStorage(context: Context) {
      */
     @Synchronized
     fun clearAll() {
+        memoryCache = emptyList()
         prefs.edit().remove(KEY_RECORDS).apply()
     }
 }
-
