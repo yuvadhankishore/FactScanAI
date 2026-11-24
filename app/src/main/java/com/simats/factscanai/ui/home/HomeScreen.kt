@@ -749,7 +749,7 @@ private fun HomeMainContent(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "CLARITY TOOLKIT",
+                                    text = "CLARITY TOOLKIT • LIVE 2026",
                                     color = Color(0xFF94A3B8),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
