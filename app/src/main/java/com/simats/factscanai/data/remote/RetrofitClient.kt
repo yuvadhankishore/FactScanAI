@@ -7,12 +7,14 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
-    // Primary URL: local loopback (works seamlessly via USB adb reverse and emulator)
-    // with automatic resilient failover to LAN Wi-Fi (172.23.49.178) and ngrok tunnel
+    // Primary URL: local loopback with ultra-fast intelligent host memory cache
     private const val BASE_URL = "http://127.0.0.1/factscanai_backend/"
 
     @Volatile
     private var currentUserId: Int? = null
+
+    @Volatile
+    private var lastWorkingHost: String? = null
 
     fun setUserId(id: Int?) {
         currentUserId = id
@@ -36,13 +38,15 @@ object RetrofitClient {
             val request = requestBuilder.build()
             val originalUrl = request.url
 
-            val candidateHosts = listOf(
-                originalUrl.host,
-                "127.0.0.1",
-                "10.0.2.2",
-                "172.23.49.178",
-                "luncheon-paternity-zigzagged.ngrok-free.dev"
-            ).distinct()
+            // Prioritize last working host first to eliminate multi-second failover delays
+            val candidateHosts = buildList {
+                lastWorkingHost?.let { add(it) }
+                add(originalUrl.host)
+                add("127.0.0.1")
+                add("172.23.49.178")
+                add("10.0.2.2")
+                add("luncheon-paternity-zigzagged.ngrok-free.dev")
+            }.distinct()
 
             var lastException: java.io.IOException? = null
 
@@ -57,6 +61,7 @@ object RetrofitClient {
                     val candidateRequest = request.newBuilder().url(newUrl).build()
                     val response = chain.proceed(candidateRequest)
                     if (response.isSuccessful || response.code < 500) {
+                        lastWorkingHost = targetHost // Cache active working host for instant future requests
                         return@addInterceptor response
                     }
                     response.close()
@@ -72,9 +77,9 @@ object RetrofitClient {
             }
         }
         .addInterceptor(loggingInterceptor)
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
-        .writeTimeout(25, TimeUnit.SECONDS)
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
         .build()
 
     private val retrofit: Retrofit by lazy {
