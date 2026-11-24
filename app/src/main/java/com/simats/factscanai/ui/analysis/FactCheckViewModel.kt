@@ -43,6 +43,8 @@ class FactCheckViewModel @JvmOverloads constructor(
         analyze(input, formatType, onSuccess)
     }
 
+    private var activeJob: kotlinx.coroutines.Job? = null
+
     fun analyze(
         input: String,
         type: String, // "URL", "TEXT_CLAIM", "DOCUMENT_UPLOAD"
@@ -54,7 +56,13 @@ class FactCheckViewModel @JvmOverloads constructor(
             return
         }
 
-        viewModelScope.launch {
+        // Prevent duplicate rapid taps while analysis is in progress
+        if (_uiState.value.isAnalyzing) {
+            return
+        }
+
+        activeJob?.cancel()
+        activeJob = viewModelScope.launch {
             _uiState.update { it.copy(isAnalyzing = true, errorMessage = null) }
             val result = repository.analyzeClaim(input = trimmed, type = type)
             result.onSuccess { response ->
