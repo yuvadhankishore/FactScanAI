@@ -69,13 +69,13 @@ fun UrlFactCheckModalSheet(
     LaunchedEffect(uiState.isAnalyzing) {
         if (uiState.isAnalyzing) {
             loadingPhase = "Fetching article..."
-            delay(1500)
+            delay(600)
             if (uiState.isAnalyzing) {
-                loadingPhase = "Parsing content & stripping boilerplate..."
+                loadingPhase = "Parsing content & analyzing claims..."
             }
-            delay(1800)
+            delay(700)
             if (uiState.isAnalyzing) {
-                loadingPhase = "Analyzing claims with AI..."
+                loadingPhase = "Corroborating evidence with FactScan Engine..."
             }
         }
     }
