@@ -837,7 +837,7 @@ private fun HomeMainContent(
                 icon = { LinkChainIcon() },
                 iconBgColor = Color(0xFFEFF6FF),
                 label = "Enter URL",
-                badgeText = "Live Check",
+                badgeText = "Live 2026",
                 modifier = Modifier.weight(1f),
                 onClick = onUrlClick
             )
@@ -846,7 +846,7 @@ private fun HomeMainContent(
                 icon = { PasteDocIcon() },
                 iconBgColor = Color(0xFFF0FDF4),
                 label = "Paste Text",
-                badgeText = "AI Fast",
+                badgeText = "Live Wire",
                 modifier = Modifier.weight(1f),
                 onClick = onPasteTextClick
             )
