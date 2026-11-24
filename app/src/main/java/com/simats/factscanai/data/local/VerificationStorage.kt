@@ -10,7 +10,7 @@ import com.simats.factscanai.model.AnalysisItem
  * Manages local persistent storage of authentic user verification records.
  * Optimized with high-speed in-memory caching for 60fps smooth UI rendering.
  */
-class VerificationStorage(context: Context) {
+class VerificationStorage(val context: Context) {
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
     private val gson = Gson()

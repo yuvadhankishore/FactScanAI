@@ -2,6 +2,7 @@ package com.simats.factscanai.ui.analysis
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.simats.factscanai.data.local.NotificationHelper
 import com.simats.factscanai.data.local.VerificationStorage
 import com.simats.factscanai.data.model.FactCheckResultDto
 import com.simats.factscanai.data.repository.ContentRepository
@@ -145,8 +146,19 @@ class FactCheckViewModel @JvmOverloads constructor(
                         verdictJustification = (dto.verdictJustification ?: "").ifBlank { dto.summary ?: "" },
                         reasoningSteps = if (!dto.reasoningSteps.isNullOrEmpty()) dto.reasoningSteps else if (!dto.aiReasoningSteps.isNullOrEmpty()) dto.aiReasoningSteps else listOf("Step 1: Analyzed premise thesis", "Step 2: Cross-referenced knowledge base", "Step 3: Established evidence verdict")
                     )
-                    // Persist to local storage immediately
-                    storage?.saveRecord(analysisItem)
+                    // Persist to local storage immediately and trigger verification notification
+                    storage?.let { s ->
+                        s.saveRecord(analysisItem)
+                        try {
+                            NotificationHelper.sendVerificationNotification(
+                                context = s.context,
+                                headline = analysisItem.headline,
+                                verdict = analysisItem.verdict,
+                                confidence = analysisItem.confidence,
+                                isReal = analysisItem.isReal
+                            )
+                        } catch (_: Exception) {}
+                    }
 
                     _uiState.update {
                         it.copy(

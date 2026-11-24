@@ -71,4 +71,9 @@ interface ContentApiService {
     suspend fun sendChatMessage(
         @Body request: com.simats.factscanai.data.model.ChatApiRequest
     ): Response<com.simats.factscanai.data.model.ChatApiResponse>
+
+    @POST("api/save_fcm_token.php")
+    suspend fun registerDeviceToken(
+        @Body request: Map<String, String>
+    ): Response<Map<String, Any>>
 }
