@@ -65,9 +65,12 @@ class ShareVerifyActivity : ComponentActivity() {
                             onShareDebunkCard = { item ->
                                 DebunkCardGenerator.generateAndShareDebunkCard(this@ShareVerifyActivity, item)
                             },
-                            onOpenFullApp = { _ ->
+                            onOpenFullApp = { item ->
                                 val launchIntent = Intent(this@ShareVerifyActivity, MainActivity::class.java).apply {
                                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                    if (item != null) {
+                                        putExtra("extra_verified_item_id", item.id)
+                                    }
                                 }
                                 startActivity(launchIntent)
                                 finish()
