@@ -87,4 +87,26 @@ interface ContentApiService {
     suspend fun markNotificationRead(
         @Body request: Map<String, Int>
     ): Response<Map<String, Any>>
+
+    @GET("api/domain_watchlist.php")
+    suspend fun getDomainWatchlist(): Response<com.simats.factscanai.data.model.DomainWatchlistResponse>
+
+    @POST("api/domain_watchlist.php")
+    suspend fun mutateDomainWatchlist(
+        @Body request: com.simats.factscanai.data.model.DomainRuleRequest
+    ): Response<com.simats.factscanai.data.model.DomainRuleMutationResponse>
+
+    @GET("api/radar_preferences.php")
+    suspend fun getRadarPreferences(): Response<com.simats.factscanai.data.model.RadarPreferencesResponse>
+
+    @POST("api/radar_preferences.php")
+    suspend fun saveRadarPreferences(
+        @Body request: com.simats.factscanai.data.model.SaveRadarPreferencesRequest
+    ): Response<com.simats.factscanai.data.model.RadarPreferencesResponse>
+
+    @GET("api/engine_health.php")
+    suspend fun getEngineHealth(): Response<com.simats.factscanai.data.model.EngineHealthResponse>
+
+    @POST("api/clear_cache.php")
+    suspend fun clearBackendCache(): Response<com.simats.factscanai.data.model.ClearCacheResponse>
 }
