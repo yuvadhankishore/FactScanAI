@@ -629,6 +629,36 @@ fun DetailedAnalysisScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            // One-Tap WhatsApp / Social Debunk Reply Card Button
+            OutlinedButton(
+                onClick = {
+                    val itemToShare = analysisItem ?: AnalysisItem(
+                        id = System.currentTimeMillis().toString(),
+                        headline = headline,
+                        publisher = publisher,
+                        isReal = isReal,
+                        confidence = confidence,
+                        summary = summary,
+                        timestamp = timestamp
+                    )
+                    com.simats.factscanai.ui.components.DebunkCardGenerator.generateAndShareDebunkCard(context, itemToShare)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color(0xFFCBD5E1))
+            ) {
+                Text(
+                    text = "Share Debunk Reply Card",
+                    color = Color(0xFF0F172A),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
             // Branded Share Badge Card Button
             OutlinedButton(
                 onClick = {
