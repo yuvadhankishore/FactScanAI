@@ -174,6 +174,15 @@ fun DetailedAnalysisScreen(
                 Spacer(modifier = Modifier.height(14.dp))
             }
 
+            if (analysisItem != null && (analysisItem.viralSpreadCount >= 2 || analysisItem.clusterWarning.isNotBlank())) {
+                com.simats.factscanai.ui.components.ViralSpreadAlertBanner(
+                    viralSpreadCount = analysisItem.viralSpreadCount,
+                    isViralHoax = analysisItem.isViralHoax,
+                    clusterWarning = analysisItem.clusterWarning
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
             // Article Header Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
