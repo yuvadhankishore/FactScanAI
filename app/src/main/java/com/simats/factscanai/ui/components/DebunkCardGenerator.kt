@@ -229,4 +229,14 @@ object DebunkCardGenerator {
             context.startActivity(Intent.createChooser(textIntent, "Share Fact-Check"))
         }
     }
+
+    fun generateAndShareRankCard(context: Context, rank: com.simats.factscanai.data.model.FactCheckerRank) {
+        val unlocked = rank.badges.count { it.isUnlocked }
+        val shareText = "FactScan AI Impact Card\nRank: ${rank.title}\nVerified Claims: ${rank.totalVerified}\nHoaxes Caught: ${rank.hoaxesCaught}\nViral Rumors Spotted: ${rank.viralSpots}\nBadges Unlocked: $unlocked/${rank.badges.size}"
+        val textIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareText)
+        }
+        context.startActivity(Intent.createChooser(textIntent, "Share Fact-Checker Rank"))
+    }
 }
