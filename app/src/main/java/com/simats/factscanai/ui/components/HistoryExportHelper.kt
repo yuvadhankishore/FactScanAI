@@ -52,4 +52,29 @@ object HistoryExportHelper {
             Result.failure(e)
         }
     }
+
+    suspend fun exportToJsonAndShare(context: Context, records: List<AnalysisItem>): Result<Int> = withContext(Dispatchers.IO) {
+        try {
+            val exportDir = File(context.cacheDir, "exports")
+            exportDir.mkdirs()
+            val file = File(exportDir, "factscan_history_${System.currentTimeMillis()}.json")
+            val json = com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(records)
+            file.writeText(json, Charsets.UTF_8)
+
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "FactScan AI Backup (${records.size} records)")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(shareIntent, "Export Verification History (JSON)").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+            Result.success(records.size)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }
