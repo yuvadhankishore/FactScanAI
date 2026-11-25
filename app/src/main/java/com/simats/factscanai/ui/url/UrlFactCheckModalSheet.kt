@@ -191,6 +191,15 @@ fun UrlFactCheckModalSheet(
             }
 
             // Prominent Verdict Badge Banner
+            if (item.viralSpreadCount >= 2 || item.clusterWarning.isNotBlank()) {
+                com.simats.factscanai.ui.components.ViralSpreadAlertBanner(
+                    viralSpreadCount = item.viralSpreadCount,
+                    isViralHoax = item.isViralHoax,
+                    clusterWarning = item.clusterWarning
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = badgeBg),
