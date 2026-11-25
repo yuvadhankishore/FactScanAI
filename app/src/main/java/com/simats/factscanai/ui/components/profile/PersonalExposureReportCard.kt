@@ -1,5 +1,7 @@
 package com.simats.factscanai.ui.components.profile
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,6 +64,14 @@ fun PersonalExposureReportCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             // Real vs Fake Ratio Bar
+            val targetReal = if (report.totalChecked == 0) 0.5f else (report.realPct / 100f).coerceIn(0.05f, 0.95f)
+            val realWeight = animateFloatAsState(
+                targetValue = targetReal,
+                animationSpec = tween(durationMillis = 550),
+                label = "exposureRealRatio"
+            ).value
+            val fakeWeight = (1f - realWeight).coerceIn(0.05f, 0.95f)
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -69,8 +79,6 @@ fun PersonalExposureReportCard(
                     .clip(RoundedCornerShape(6.dp))
                     .background(Color(0xFFF1F5F9))
             ) {
-                val realWeight = if (report.totalChecked == 0) 0.5f else (report.realPct / 100f).coerceIn(0.05f, 0.95f)
-                val fakeWeight = 1f - realWeight
                 Box(
                     modifier = Modifier
                         .weight(realWeight)
