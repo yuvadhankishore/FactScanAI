@@ -25,16 +25,27 @@ class HoaxRadarViewModel(
     private val _uiState = MutableStateFlow(HoaxRadarUiState())
     val uiState: StateFlow<HoaxRadarUiState> = _uiState.asStateFlow()
 
-    fun loadAlerts(category: String = _uiState.value.selectedCategory, forceRefresh: Boolean = false) {
+    fun loadAlerts(
+        category: String = _uiState.value.selectedCategory,
+        forceRefresh: Boolean = false,
+        preferredTopics: Set<String>? = null
+    ) {
         _uiState.update { it.copy(isLoading = true, selectedCategory = category, errorMessage = null) }
         viewModelScope.launch {
             repository.fetchRadarAlerts(category, forceRefresh)
                 .onSuccess { list ->
+                    val filtered = if (category == "All" && !preferredTopics.isNullOrEmpty()) {
+                        list.filter { alert ->
+                            preferredTopics.any { it.equals(alert.category, ignoreCase = true) } || alert.category.equals("General", ignoreCase = true)
+                        }.ifEmpty { list }
+                    } else {
+                        list
+                    }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            alerts = list,
-                            unreadCount = if (category == "All") list.size else it.unreadCount,
+                            alerts = filtered,
+                            unreadCount = if (category == "All") filtered.size else it.unreadCount,
                             errorMessage = null
                         )
                     }
@@ -54,3 +65,4 @@ class HoaxRadarViewModel(
         _uiState.update { it.copy(unreadCount = 0) }
     }
 }
+
