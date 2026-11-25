@@ -80,5 +80,8 @@ data class AnalysisItem(
     val reasoningSteps: List<String> = emptyList(),
     val isLiveWire: Boolean = true,
     val freshness: String = "REAL_TIME_2026",
-    val temporalAnchor: String = ""
+    val temporalAnchor: String = "",
+    val viralSpreadCount: Int = 1,
+    val isViralHoax: Boolean = false,
+    val clusterWarning: String = ""
 )
