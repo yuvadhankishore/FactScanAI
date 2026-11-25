@@ -76,4 +76,15 @@ interface ContentApiService {
     suspend fun registerDeviceToken(
         @Body request: Map<String, String>
     ): Response<Map<String, Any>>
+
+    @GET("api/hoax_radar.php")
+    suspend fun getHoaxRadar(
+        @Query("category") category: String = "All",
+        @Query("limit") limit: Int = 20
+    ): Response<com.simats.factscanai.data.model.HoaxRadarResponse>
+
+    @POST("api/notifications.php")
+    suspend fun markNotificationRead(
+        @Body request: Map<String, Int>
+    ): Response<Map<String, Any>>
 }
