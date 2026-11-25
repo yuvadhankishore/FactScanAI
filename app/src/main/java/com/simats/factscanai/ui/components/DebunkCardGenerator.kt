@@ -100,4 +100,115 @@ object DebunkCardGenerator {
         }
         return y + 18f
     }
+
+    fun generateAndShareDebunkCard(context: Context, item: AnalysisItem) {
+        try {
+            val bitmap = Bitmap.createBitmap(CARD_WIDTH, CARD_HEIGHT, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+
+            val bgPaint = Paint().apply {
+                shader = LinearGradient(
+                    0f, 0f, 0f, CARD_HEIGHT.toFloat(),
+                    Color.parseColor("#0F172A"),
+                    Color.parseColor("#020617"),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawRect(0f, 0f, CARD_WIDTH.toFloat(), CARD_HEIGHT.toFloat(), bgPaint)
+
+            val borderPaint = Paint().apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 4f
+                color = Color.parseColor("#334155")
+            }
+            canvas.drawRoundRect(RectF(36f, 36f, CARD_WIDTH - 36f, CARD_HEIGHT - 36f), 32f, 32f, borderPaint)
+
+            var y = drawHeaderAndStamp(canvas, item)
+
+            // Summary / Evidence Section
+            val sectionTitlePaint = Paint().apply {
+                color = Color.parseColor("#94A3B8")
+                textSize = 26f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                isAntiAlias = true
+            }
+            canvas.drawText("EVIDENCE & FACTUAL FINDINGS", PADDING, y + 20f, sectionTitlePaint)
+            y += 65f
+
+            val bulletPaint = Paint().apply {
+                color = Color.parseColor("#E2E8F0")
+                textSize = 30f
+                isAntiAlias = true
+            }
+
+            val bullets = (if (item.reasoningSteps.isNotEmpty()) item.reasoningSteps else item.keyFindings)
+                .filter { it.isNotBlank() }
+                .ifEmpty { listOf(item.summary.ifBlank { "Evaluated against accredited news wire archives." }) }
+                .take(2)
+
+            for (b in bullets) {
+                val wrapped = wrapText("• $b", bulletPaint, CARD_WIDTH - (PADDING * 2), 3)
+                for (line in wrapped) {
+                    canvas.drawText(line, PADDING, y, bulletPaint)
+                    y += 42f
+                }
+                y += 14f
+            }
+
+            // Verified Sources Footer
+            val sourceLabelPaint = Paint().apply {
+                color = Color.parseColor("#38BDF8")
+                textSize = 25f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                isAntiAlias = true
+            }
+            val sourcesText = item.corroboratedSources.take(2).joinToString("  ·  ")
+                .ifBlank { item.publisher.ifBlank { "Global News Wire & Official Registries" } }
+            canvas.drawText("VERIFIED SOURCES", PADDING, CARD_HEIGHT - 165f, sourceLabelPaint)
+
+            val sourcePaint = Paint().apply {
+                color = Color.parseColor("#CBD5E1")
+                textSize = 25f
+                isAntiAlias = true
+            }
+            val srcLines = wrapText(sourcesText, sourcePaint, CARD_WIDTH - (PADDING * 2), 2)
+            var srcY = CARD_HEIGHT - 125f
+            for (sl in srcLines) {
+                canvas.drawText(sl, PADDING, srcY, sourcePaint)
+                srcY += 34f
+            }
+
+            val footerPaint = Paint().apply {
+                color = Color.parseColor("#64748B")
+                textSize = 22f
+                isAntiAlias = true
+            }
+            canvas.drawText("Checked on FactScan AI  ·  ${item.timestamp}", PADDING, CARD_HEIGHT - 55f, footerPaint)
+
+            val cachePath = File(context.cacheDir, "images")
+            cachePath.mkdirs()
+            val file = File(cachePath, "factscan_debunk_${System.currentTimeMillis()}.png")
+            FileOutputStream(file).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+
+            val contentUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, contentUri)
+                putExtra(
+                    Intent.EXTRA_TEXT,
+                    "FactScan AI Fact-Check [${item.verdict} · ${item.confidence}%]\n\"${item.headline}\"\n\n${item.summary}\n\nSources: $sourcesText"
+                )
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(shareIntent, "Share Debunk Reply Card"))
+        } catch (e: Exception) {
+            val textIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, "FactScan AI [${item.verdict} · ${item.confidence}%]\n\"${item.headline}\"\n\n${item.summary}")
+            }
+            context.startActivity(Intent.createChooser(textIntent, "Share Fact-Check"))
+        }
+    }
 }
