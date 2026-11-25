@@ -33,3 +33,4 @@ data class LocalExposureReport(
     val categoryBreakdown: List<CategoryExposureItem>,
     val literacyTip: String
 )
+

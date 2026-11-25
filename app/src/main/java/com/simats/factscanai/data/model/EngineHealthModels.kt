@@ -28,3 +28,4 @@ data class ClearCacheResponse(
     @SerializedName("freedKb") val freedKb: Double = 0.0,
     @SerializedName("message") val message: String = ""
 )
+

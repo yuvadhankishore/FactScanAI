@@ -25,3 +25,4 @@ enum class UserDomainTrust {
     USER_FLAGGED,
     NEUTRAL
 }
+

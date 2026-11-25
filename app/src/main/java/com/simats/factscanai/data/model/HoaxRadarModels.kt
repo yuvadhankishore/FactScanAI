@@ -22,3 +22,4 @@ data class HoaxRadarResponse(
     @SerializedName("alerts") val alerts: List<HoaxRadarAlertDto> = emptyList(),
     @SerializedName("timestamp") val timestamp: String = ""
 )
+

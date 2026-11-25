@@ -52,3 +52,4 @@ object RankAndBadgeCalculator {
 
     private data class Quad(val a: String, val b: String, val c: Int, val d: Int)
 }
+
