@@ -2,6 +2,7 @@ package com.simats.factscanai.ui.components.profile
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ fun EngineHealthAndCacheCard(
     localCacheKb: Double,
     isClearing: Boolean,
     onClearCache: () -> Unit,
+    onRefreshHealth: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -59,7 +61,13 @@ fun EngineHealthAndCacheCard(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onRefreshHealth() }
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(8.dp)
