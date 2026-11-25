@@ -191,7 +191,7 @@ fun UrlFactCheckModalSheet(
             }
 
             // Prominent Verdict Badge Banner
-            val localCtx = LocalContext.current
+            val localCtx = androidx.compose.ui.platform.LocalContext.current
             val sessionMgr = remember { com.simats.factscanai.data.local.SessionManager(localCtx) }
             val domainTrust = remember(urlInput, item.publisher) {
                 val target = if (urlInput.isNotBlank()) urlInput else item.publisher
