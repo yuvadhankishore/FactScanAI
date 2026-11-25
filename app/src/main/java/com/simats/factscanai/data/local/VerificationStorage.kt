@@ -70,7 +70,10 @@ class VerificationStorage(val context: Context) {
                         reasoningSteps = item.reasoningSteps ?: emptyList(),
                         isLiveWire = item.isLiveWire,
                         freshness = item.freshness ?: "REAL_TIME_2026",
-                        temporalAnchor = item.temporalAnchor ?: ""
+                        temporalAnchor = item.temporalAnchor ?: "",
+                        viralSpreadCount = if (item.viralSpreadCount > 0) item.viralSpreadCount else 1,
+                        isViralHoax = item.isViralHoax,
+                        clusterWarning = item.clusterWarning ?: ""
                     )
                 } catch (_: Exception) {
                     null
