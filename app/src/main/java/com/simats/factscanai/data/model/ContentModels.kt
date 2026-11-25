@@ -175,6 +175,9 @@ data class FactCheckResultDto(
     @SerializedName("isLiveWire") val isLiveWire: Boolean = true,
     @SerializedName("freshness") val freshness: String? = "REAL_TIME_2026",
     @SerializedName("temporalAnchor") val temporalAnchor: String? = "",
+    @SerializedName("viralSpreadCount") val viralSpreadCount: Int = 1,
+    @SerializedName("isViralHoax") val isViralHoax: Boolean = false,
+    @SerializedName("clusterWarning") val clusterWarning: String? = "",
     @SerializedName("isSaved") val isSaved: Boolean = false
 ) {
     val geminiReasoningEngine: String? get() = reasoningEngine
