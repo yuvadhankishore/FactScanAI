@@ -4333,7 +4333,8 @@ private fun ProfileTabContent(
         com.simats.factscanai.ui.components.profile.ExportHistoryCard(
             recordCount = enhancementsState.localRecordCount,
             isExporting = enhancementsState.isExporting,
-            onExportCsv = { enhancementsVm.exportHistory(context, verificationStorage) }
+            onExportCsv = { enhancementsVm.exportHistory(context, verificationStorage) },
+            onExportJson = { enhancementsVm.exportHistoryJson(context, verificationStorage) }
         )
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -4344,7 +4345,8 @@ private fun ProfileTabContent(
             localRecordCount = enhancementsState.localRecordCount,
             localCacheKb = enhancementsState.localCacheKb,
             isClearing = enhancementsState.isClearingCache,
-            onClearCache = { enhancementsVm.clearCaches(verificationStorage) }
+            onClearCache = { enhancementsVm.clearCaches(verificationStorage) },
+            onRefreshHealth = { enhancementsVm.refreshAll(sessionManager, verificationStorage) }
         )
 
         if (showDomainWatchlistSheet) {
