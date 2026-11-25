@@ -241,6 +241,11 @@ fun NewsAnalysisResultScreen(
                         analysisItem?.publisherRating?.let { pubRating ->
                             PublisherTrustBadge(rating = pubRating)
                         }
+                        val localContext = LocalContext.current
+                        val domainTrust = remember(publisher) {
+                            com.simats.factscanai.data.local.SessionManager(localContext).checkDomainTrust(publisher)
+                        }
+                        com.simats.factscanai.ui.components.profile.UserDomainTrustBadge(trust = domainTrust)
                         GeographicEntityBadge(text = headline, audit = analysisItem?.entityFactAudit)
                     }
 
