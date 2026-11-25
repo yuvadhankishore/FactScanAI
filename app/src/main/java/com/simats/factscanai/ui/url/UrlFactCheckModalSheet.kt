@@ -191,6 +191,16 @@ fun UrlFactCheckModalSheet(
             }
 
             // Prominent Verdict Badge Banner
+            val sessionMgr = remember { com.simats.factscanai.data.local.SessionManager(context) }
+            val domainTrust = remember(urlInput, item.publisher) {
+                val target = if (urlInput.isNotBlank()) urlInput else item.publisher
+                sessionMgr.checkDomainTrust(target)
+            }
+            if (domainTrust != com.simats.factscanai.data.model.UserDomainTrust.NEUTRAL) {
+                com.simats.factscanai.ui.components.profile.UserDomainTrustBadge(trust = domainTrust)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
             if (item.viralSpreadCount >= 2 || item.clusterWarning.isNotBlank()) {
                 com.simats.factscanai.ui.components.ViralSpreadAlertBanner(
                     viralSpreadCount = item.viralSpreadCount,
