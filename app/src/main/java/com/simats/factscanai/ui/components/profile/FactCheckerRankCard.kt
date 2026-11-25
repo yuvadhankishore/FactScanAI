@@ -1,5 +1,7 @@
 package com.simats.factscanai.ui.components.profile
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,8 +87,14 @@ fun FactCheckerRankCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            val animatedProgress = animateFloatAsState(
+                targetValue = rank.progress,
+                animationSpec = tween(durationMillis = 550),
+                label = "rankProgress"
+            ).value
+
             LinearProgressIndicator(
-                progress = { rank.progress },
+                progress = { animatedProgress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(7.dp)
