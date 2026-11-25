@@ -73,4 +73,14 @@ class ProfileEnhancementsUnitTest {
         assertEquals(0, report.totalChecked)
         assertEquals(0, report.realPct)
     }
+
+    @Test
+    fun `viral spots counter tracks multi-spread claims`() {
+        val items = listOf(
+            sampleItem("1", "Viral claim A", false, viral = 5),
+            sampleItem("2", "Viral claim B", true, viral = 2)
+        )
+        val rank = RankAndBadgeCalculator.calculate(items)
+        assertEquals(2, rank.viralSpots)
+    }
 }
