@@ -53,4 +53,24 @@ class ProfileEnhancementsUnitTest {
         assertEquals(2, report.fakeCount)
         assertTrue(report.categoryBreakdown.any { it.category == "Health" && it.count >= 1 })
     }
+
+    @Test
+    fun `rank calculator handles empty, 20, and 50 tier boundaries`() {
+        assertEquals("Fact Novice", RankAndBadgeCalculator.calculate(emptyList()).title)
+
+        val twenty = (1..20).map { sampleItem(it.toString(), "Claim $it", true) }
+        assertEquals("Senior Fact-Checker", RankAndBadgeCalculator.calculate(twenty).title)
+
+        val fifty = (1..50).map { sampleItem(it.toString(), "Claim $it", false) }
+        val maxRank = RankAndBadgeCalculator.calculate(fifty)
+        assertEquals("Misinformation Guardian", maxRank.title)
+        assertEquals(1f, maxRank.progress)
+    }
+
+    @Test
+    fun `exposure calculator handles empty list gracefully`() {
+        val report = LocalExposureCalculator.compute(emptyList())
+        assertEquals(0, report.totalChecked)
+        assertEquals(0, report.realPct)
+    }
 }
