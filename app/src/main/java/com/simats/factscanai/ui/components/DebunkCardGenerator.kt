@@ -44,4 +44,60 @@ object DebunkCardGenerator {
         }
         return lines
     }
+
+    private fun drawHeaderAndStamp(canvas: Canvas, item: AnalysisItem): Float {
+        val isReal = item.isReal
+        val verdictUpper = item.verdict.uppercase()
+        val stampLabel = when {
+            verdictUpper == "MISLEADING" -> "MISLEADING"
+            isReal -> "VERIFIED REAL"
+            else -> "DEBUNKED · FAKE"
+        }
+        val stampColor = when {
+            verdictUpper == "MISLEADING" -> Color.parseColor("#D97706")
+            isReal -> Color.parseColor("#16A34A")
+            else -> Color.parseColor("#DC2626")
+        }
+
+        // Brand bar
+        val brandPaint = Paint().apply {
+            color = Color.parseColor("#38BDF8")
+            textSize = 30f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            isAntiAlias = true
+        }
+        canvas.drawText("FACTSCAN AI  ·  DEBUNK REPLY CARD", PADDING, 115f, brandPaint)
+
+        // Stamp Pill
+        val pillPaint = Paint().apply {
+            color = stampColor
+            style = Paint.Style.FILL
+            isAntiAlias = true
+        }
+        val pillRect = RectF(PADDING, 155f, PADDING + 520f, 232f)
+        canvas.drawRoundRect(pillRect, 20f, 20f, pillPaint)
+
+        val stampTextPaint = Paint().apply {
+            color = Color.WHITE
+            textSize = 32f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            isAntiAlias = true
+        }
+        canvas.drawText("$stampLabel  ·  ${item.confidence}%", PADDING + 28f, 205f, stampTextPaint)
+
+        // Claim Headline
+        val headlinePaint = Paint().apply {
+            color = Color.WHITE
+            textSize = 44f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            isAntiAlias = true
+        }
+        var y = 305f
+        val headlineLines = wrapText("\"${item.headline}\"", headlinePaint, CARD_WIDTH - (PADDING * 2), 3)
+        for (line in headlineLines) {
+            canvas.drawText(line, PADDING, y, headlinePaint)
+            y += 56f
+        }
+        return y + 18f
+    }
 }
