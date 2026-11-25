@@ -682,24 +682,55 @@ private fun HomeMainContent(
                 )
             }
 
-            // User Profile Avatar Badge
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(Color(0xFF2563EB), Color(0xFF1D4ED8))
-                        )
-                    )
-                    .border(2.dp, Color.White, CircleShape),
-                contentAlignment = Alignment.Center
+            // Notification Bell (Live Hoax Radar) + User Profile Avatar Badge
+            var showHoaxRadarSheet by remember { mutableStateOf(false) }
+            val radarViewModel: com.simats.factscanai.ui.radar.HoaxRadarViewModel = viewModel()
+            val radarState by radarViewModel.uiState.collectAsState()
+
+            LaunchedEffect(Unit) {
+                if (radarState.alerts.isEmpty()) {
+                    radarViewModel.loadAlerts("All")
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = "AM",
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
+                com.simats.factscanai.ui.components.NotificationBellButton(
+                    unreadCount = radarState.unreadCount,
+                    onClick = { showHoaxRadarSheet = true }
+                )
+
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(Color(0xFF2563EB), Color(0xFF1D4ED8))
+                            )
+                        )
+                        .border(2.dp, Color.White, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "AM",
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            if (showHoaxRadarSheet) {
+                com.simats.factscanai.ui.radar.HoaxRadarModalSheet(
+                    onDismiss = { showHoaxRadarSheet = false },
+                    onVerifyClaim = { claim ->
+                        showHoaxRadarSheet = false
+                        onPasteTextWithContent(claim)
+                    },
+                    radarViewModel = radarViewModel
                 )
             }
         }
