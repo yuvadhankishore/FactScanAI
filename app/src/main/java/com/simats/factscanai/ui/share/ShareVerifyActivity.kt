@@ -1,9 +1,14 @@
 package com.simats.factscanai.ui.share
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -86,6 +91,33 @@ class ShareVerifyActivity : ComponentActivity() {
         if (mime.startsWith("text/")) {
             val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: ""
             viewModel.verifySharedContent(sharedText, storage)
+        } else if (mime.startsWith("image/")) {
+            @Suppress("DEPRECATION")
+            val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) ?: return
+            viewModel.setExtracting(true, "Scanning shared screenshot with ML Kit OCR...")
+            lifecycleScope.launch {
+                val extracted = withContext(Dispatchers.IO) {
+                    com.simats.factscanai.data.local.OcrHelper.extractTextFromUri(applicationContext, uri)
+                }
+                viewModel.verifySharedContent(extracted, storage)
+            }
+        } else if (mime == "application/pdf") {
+            @Suppress("DEPRECATION")
+            val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) ?: return
+            viewModel.setExtracting(true, "Reading shared PDF document...")
+            lifecycleScope.launch {
+                val extracted = withContext(Dispatchers.IO) {
+                    try {
+                        contentResolver.openInputStream(uri)?.use { stream ->
+                            val raw = String(stream.readBytes(), Charsets.UTF_8)
+                            raw.filter { ch -> ch.isLetterOrDigit() || ch.isWhitespace() || ch in ".,;:?!-()'\"/" }.take(6000)
+                        } ?: ""
+                    } catch (_: Exception) {
+                        ""
+                    }
+                }
+                viewModel.verifySharedContent(extracted, storage)
+            }
         }
     }
 }
