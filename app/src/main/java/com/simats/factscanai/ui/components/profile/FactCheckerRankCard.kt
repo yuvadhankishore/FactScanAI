@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,10 +71,17 @@ fun FactCheckerRankCard(
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
+                val ctx = androidx.compose.ui.platform.LocalContext.current
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
                         .background(accentColor.copy(alpha = 0.1f))
+                        .clickable {
+                            com.simats.factscanai.ui.components.DebunkCardGenerator.generateAndShareRankCard(
+                                context = ctx,
+                                rank = rank
+                            )
+                        }
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
