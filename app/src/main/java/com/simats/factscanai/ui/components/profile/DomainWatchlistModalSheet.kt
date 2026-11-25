@@ -131,7 +131,35 @@ fun DomainWatchlistModalSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Quick-add preset trusted publishers
+            val presets = listOf("reuters.com", "bbc.com", "who.int", "apnews.com")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                presets.forEach { preset ->
+                    if (!trustedDomains.contains(preset)) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFFF1F5F9))
+                                .clickable { onAddDomain(preset, "TRUSTED") }
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "+ $preset",
+                                color = Color(0xFF475569),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             Text("TRUSTED PUBLISHERS (${trustedDomains.size})", color = Color(0xFF15803D), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(6.dp))
