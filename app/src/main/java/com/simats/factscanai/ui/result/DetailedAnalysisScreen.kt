@@ -231,6 +231,10 @@ fun DetailedAnalysisScreen(
                             }
                         }
                         DomainTopicBadge(headlineText = headline)
+                        val domainTrust = remember(publisher) {
+                            com.simats.factscanai.data.local.SessionManager(context).checkDomainTrust(publisher)
+                        }
+                        com.simats.factscanai.ui.components.profile.UserDomainTrustBadge(trust = domainTrust)
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
