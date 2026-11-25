@@ -174,6 +174,15 @@ fun ShareVerifyOverlayCard(
                         )
                     }
 
+                    val localCtx = androidx.compose.ui.platform.LocalContext.current
+                    val domainTrust = androidx.compose.runtime.remember(item.publisher) {
+                        com.simats.factscanai.data.local.SessionManager(localCtx).checkDomainTrust(item.publisher)
+                    }
+                    if (domainTrust != com.simats.factscanai.data.model.UserDomainTrust.NEUTRAL) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        com.simats.factscanai.ui.components.profile.UserDomainTrustBadge(trust = domainTrust)
+                    }
+
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
