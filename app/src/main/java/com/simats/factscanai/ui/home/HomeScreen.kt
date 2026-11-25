@@ -4164,6 +4164,20 @@ private fun ProfileTabContent(
 
     val accountSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
+    val enhancementsVm: ProfileEnhancementsViewModel = viewModel()
+    val enhancementsState by enhancementsVm.uiState.collectAsState()
+    var showDomainWatchlistSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        enhancementsVm.refreshAll(sessionManager, verificationStorage)
+    }
+    LaunchedEffect(enhancementsState.statusBanner) {
+        enhancementsState.statusBanner?.let { msg ->
+            statusMessage = msg
+            enhancementsVm.clearStatusBanner()
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -4249,6 +4263,99 @@ private fun ProfileTabContent(
             color = Color(0xFF64748B),
             fontSize = 13.sp
         )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        enhancementsState.rank?.let { rankData ->
+            com.simats.factscanai.ui.components.profile.FactCheckerRankCard(
+                rank = rankData,
+                accentColor = activeAccentColor
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+        }
+
+        enhancementsState.exposure?.let { exposureData ->
+            com.simats.factscanai.ui.components.profile.PersonalExposureReportCard(
+                report = exposureData
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+        }
+
+        // Trusted & Flagged Domains Watchlist Card
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showDomainWatchlistSheet = true },
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Trusted & Flagged Domains",
+                        color = Color(0xFF0F172A),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "${enhancementsState.trustedDomains.size} trusted · ${enhancementsState.flaggedDomains.size} flagged",
+                        color = Color(0xFF64748B),
+                        fontSize = 11.sp
+                    )
+                }
+                Text(
+                    text = "Manage →",
+                    color = activeAccentColor,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        com.simats.factscanai.ui.components.profile.GranularAlertPreferencesCard(
+            selectedTopics = enhancementsState.radarTopics,
+            onToggleTopic = { topic -> enhancementsVm.toggleRadarTopic(topic, sessionManager) }
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        com.simats.factscanai.ui.components.profile.ExportHistoryCard(
+            recordCount = enhancementsState.localRecordCount,
+            isExporting = enhancementsState.isExporting,
+            onExportCsv = { enhancementsVm.exportHistory(context, verificationStorage) }
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        com.simats.factscanai.ui.components.profile.EngineHealthAndCacheCard(
+            isOnline = enhancementsState.isEngineOnline,
+            health = enhancementsState.engineHealth,
+            localRecordCount = enhancementsState.localRecordCount,
+            localCacheKb = enhancementsState.localCacheKb,
+            isClearing = enhancementsState.isClearingCache,
+            onClearCache = { enhancementsVm.clearCaches(verificationStorage) }
+        )
+
+        if (showDomainWatchlistSheet) {
+            com.simats.factscanai.ui.components.profile.DomainWatchlistModalSheet(
+                trustedDomains = enhancementsState.trustedDomains,
+                flaggedDomains = enhancementsState.flaggedDomains,
+                onAddDomain = { dom, type -> enhancementsVm.addDomainRule(dom, type, sessionManager) },
+                onRemoveDomain = { dom -> enhancementsVm.removeDomainRule(dom, sessionManager) },
+                onDismiss = { showDomainWatchlistSheet = false }
+            )
+        }
 
         Spacer(modifier = Modifier.height(20.dp))
 
