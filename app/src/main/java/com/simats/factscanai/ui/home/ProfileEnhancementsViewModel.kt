@@ -186,6 +186,25 @@ class ProfileEnhancementsViewModel(
         }
     }
 
+    fun exportHistoryJson(context: Context, storage: VerificationStorage?) {
+        if (_uiState.value.isExporting) return
+        _uiState.update { it.copy(isExporting = true) }
+        viewModelScope.launch {
+            val records = withContext(Dispatchers.IO) { storage?.getAllRecords().orEmpty() }
+            if (records.isEmpty()) {
+                _uiState.update { it.copy(isExporting = false, statusBanner = "No verification history to export yet.") }
+                return@launch
+            }
+            HistoryExportHelper.exportToJsonAndShare(context, records)
+                .onSuccess { count ->
+                    _uiState.update { it.copy(isExporting = false, statusBanner = "Exported $count records to JSON.") }
+                }
+                .onFailure { err ->
+                    _uiState.update { it.copy(isExporting = false, statusBanner = err.localizedMessage ?: "JSON export failed.") }
+                }
+        }
+    }
+
     fun clearStatusBanner() {
         _uiState.update { it.copy(statusBanner = null) }
     }
