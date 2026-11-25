@@ -125,6 +125,24 @@ object DebunkCardGenerator {
 
             var y = drawHeaderAndStamp(canvas, item)
 
+            // Viral Spread Warning Ribbon if claim has spread multiple times
+            if (item.viralSpreadCount >= 2) {
+                val ribbonPaint = Paint().apply {
+                    color = Color.parseColor("#7F1D1D")
+                    style = Paint.Style.FILL
+                    isAntiAlias = true
+                }
+                canvas.drawRoundRect(RectF(PADDING, y, CARD_WIDTH - PADDING, y + 60f), 14f, 14f, ribbonPaint)
+                val ribbonTextPaint = Paint().apply {
+                    color = Color.parseColor("#FCA5A5")
+                    textSize = 25f
+                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    isAntiAlias = true
+                }
+                canvas.drawText("VIRAL ALERT: Flagged ${item.viralSpreadCount} times across FactScan AI", PADDING + 22f, y + 39f, ribbonTextPaint)
+                y += 82f
+            }
+
             // Summary / Evidence Section
             val sectionTitlePaint = Paint().apply {
                 color = Color.parseColor("#94A3B8")
