@@ -18,6 +18,9 @@ class SessionManager(context: Context) {
         private const val KEY_LANGUAGE = "language"
         private const val KEY_ACCENT_COLOR = "accent_color"
         private const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"
+        private const val KEY_TRUSTED_DOMAINS = "trusted_domains_set"
+        private const val KEY_FLAGGED_DOMAINS = "flagged_domains_set"
+        private const val KEY_RADAR_TOPICS = "radar_alert_topics"
     }
 
     init {
@@ -92,5 +95,46 @@ class SessionManager(context: Context) {
     fun clearSession() {
         prefs.edit().clear().apply()
         RetrofitClient.setUserId(null)
+    }
+
+    fun normalizeDomain(raw: String): String {
+        return raw.trim().lowercase()
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .removePrefix("www.")
+            .substringBefore("/")
+            .substringBefore(":")
+            .trim()
+    }
+
+    fun getTrustedDomains(): Set<String> {
+        return prefs.getStringSet(KEY_TRUSTED_DOMAINS, setOf("reuters.com", "apnews.com", "who.int")) ?: emptySet()
+    }
+
+    fun getFlaggedDomains(): Set<String> {
+        return prefs.getStringSet(KEY_FLAGGED_DOMAINS, emptySet()) ?: emptySet()
+    }
+
+    fun saveDomainWatchlist(trusted: Set<String>, flagged: Set<String>) {
+        prefs.edit()
+            .putStringSet(KEY_TRUSTED_DOMAINS, trusted)
+            .putStringSet(KEY_FLAGGED_DOMAINS, flagged)
+            .apply()
+    }
+
+    fun checkDomainTrust(urlOrDomain: String): com.simats.factscanai.data.model.UserDomainTrust {
+        val domain = normalizeDomain(urlOrDomain)
+        if (domain.isBlank()) return com.simats.factscanai.data.model.UserDomainTrust.NEUTRAL
+        if (getFlaggedDomains().contains(domain)) return com.simats.factscanai.data.model.UserDomainTrust.USER_FLAGGED
+        if (getTrustedDomains().contains(domain)) return com.simats.factscanai.data.model.UserDomainTrust.USER_TRUSTED
+        return com.simats.factscanai.data.model.UserDomainTrust.NEUTRAL
+    }
+
+    fun getRadarAlertTopics(): Set<String> {
+        return prefs.getStringSet(KEY_RADAR_TOPICS, setOf("Health", "Finance", "Politics", "Tech")) ?: emptySet()
+    }
+
+    fun saveRadarAlertTopics(topics: Set<String>) {
+        prefs.edit().putStringSet(KEY_RADAR_TOPICS, topics).apply()
     }
 }
