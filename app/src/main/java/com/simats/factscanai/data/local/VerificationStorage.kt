@@ -163,4 +163,10 @@ class VerificationStorage(val context: Context) {
         }
         return before
     }
+
+    fun prewarmCache() {
+        if (memoryCache == null) {
+            getAllRecords()
+        }
+    }
 }
