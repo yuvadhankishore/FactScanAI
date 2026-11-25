@@ -47,6 +47,24 @@
             </intent-filter>
         </activity>
 
+        <!-- Zero-Friction Share-to-Verify Floating Overlay Activity -->
+        <activity
+            android:name=".ui.share.ShareVerifyActivity"
+            android:exported="true"
+            android:label="Quick Verify (Overlay)"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.FactScanAI.FloatingOverlay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
