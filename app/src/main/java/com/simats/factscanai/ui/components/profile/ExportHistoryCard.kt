@@ -30,6 +30,7 @@ fun ExportHistoryCard(
     recordCount: Int,
     isExporting: Boolean,
     onExportCsv: () -> Unit,
+    onExportJson: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -60,7 +61,22 @@ fun ExportHistoryCard(
                     fontSize = 11.sp
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            androidx.compose.material3.OutlinedButton(
+                onClick = onExportJson,
+                enabled = !isExporting,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                modifier = Modifier.height(40.dp)
+            ) {
+                Text(
+                    text = "JSON",
+                    color = Color(0xFF0F172A),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
             Button(
                 onClick = onExportCsv,
                 enabled = !isExporting,
