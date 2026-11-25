@@ -139,4 +139,28 @@ class VerificationStorage(val context: Context) {
         memoryCache = emptyList()
         prefs.edit().remove(KEY_RECORDS).apply()
     }
+
+    /**
+     * Computes local cache directory size in KB (call on Dispatchers.IO).
+     */
+    fun getLocalCacheSizeKb(): Double {
+        var bytes = 0L
+        context.cacheDir.walkTopDown().forEach { f ->
+            if (f.isFile) bytes += f.length()
+        }
+        return kotlin.math.round((bytes / 1024.0) * 10.0) / 10.0
+    }
+
+    /**
+     * Clears temporary image/export cache files without deleting saved bookmarks or history.
+     */
+    fun clearTemporaryCache(): Double {
+        val before = getLocalCacheSizeKb()
+        context.cacheDir.listFiles()?.forEach { child ->
+            if (child.name == "images" || child.name == "exports") {
+                child.deleteRecursively()
+            }
+        }
+        return before
+    }
 }
