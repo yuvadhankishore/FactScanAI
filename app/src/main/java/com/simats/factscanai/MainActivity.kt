@@ -236,6 +236,7 @@ class MainActivity : ComponentActivity() {
                                 AppScreen.HOME -> {
                                     HomeScreen(
                                         onLogout = {
+                                            SessionManager(applicationContext).clearSession()
                                             navigateTo(AppScreen.AUTH, clearStack = true)
                                         },
                                         sharedContent = activeSharedContent,

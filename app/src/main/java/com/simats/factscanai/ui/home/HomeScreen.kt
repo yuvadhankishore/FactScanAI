@@ -156,16 +156,20 @@ fun HomeScreen(
             }
         )
     }
-    val currentUserName = remember { sessionManager.getFullName().ifBlank { "Alex Morgan" } }
-    val currentUserEmail = remember { sessionManager.getEmail().ifBlank { "alex.morgan@example.com" } }
+    val currentUserId = sessionManager.getUserId()
+    val currentUserName = remember(currentUserId) { sessionManager.getFullName().ifBlank { "Alex Morgan" } }
+    val currentUserEmail = remember(currentUserId) { sessionManager.getEmail().ifBlank { "alex.morgan@example.com" } }
     val historyViewModel: HistoryViewModel = viewModel()
     val savedViewModel: SavedViewModel = viewModel()
     val factCheckViewModel: com.simats.factscanai.ui.analysis.FactCheckViewModel = viewModel()
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(currentUserId) {
+        verificationStorage.invalidateCache()
         historyViewModel.setStorage(verificationStorage)
         savedViewModel.setStorage(verificationStorage)
         factCheckViewModel.setStorage(verificationStorage)
+        historyViewModel.loadHistory()
+        savedViewModel.loadSavedArticles()
     }
     var selectedTab by remember { mutableStateOf(HomeTab.HOME) }
     var showInsightsFromProfile by remember { mutableStateOf(false) }
@@ -185,8 +189,8 @@ fun HomeScreen(
     var prefilledSheetText by remember { mutableStateOf("") }
     var selectedAnalysisDetail by remember { mutableStateOf<AnalysisItem?>(null) }
 
-    // Authentic user verification records loaded directly from local storage
-    val recentAnalyses = remember {
+    // Authentic user verification records loaded directly from local storage per user
+    val recentAnalyses = remember(currentUserId) {
         mutableStateOf(verificationStorage.getAllRecords())
     }
 
@@ -4155,8 +4159,8 @@ private fun ProfileTabContent(
     var strictModeEnabled by remember { mutableStateOf(true) }
     var autoSaveEnabled by remember { mutableStateOf(true) }
     var accountType by remember { mutableStateOf("Personal account") }
-    var userName by remember { mutableStateOf(currentUserName) }
-    var userEmail by remember { mutableStateOf(currentUserEmail) }
+    var userName by remember(currentUserName) { mutableStateOf(currentUserName) }
+    var userEmail by remember(currentUserEmail) { mutableStateOf(currentUserEmail) }
     var showAccountSheet by remember { mutableStateOf(false) }
 
     var selectedThemeName by remember { mutableStateOf("Electric Blue") }
@@ -4168,7 +4172,8 @@ private fun ProfileTabContent(
     val enhancementsState by enhancementsVm.uiState.collectAsState()
     var showDomainWatchlistSheet by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    val activeUid = sessionManager?.getUserId() ?: -1
+    LaunchedEffect(activeUid) {
         enhancementsVm.refreshAll(sessionManager, verificationStorage)
     }
     LaunchedEffect(enhancementsState.statusBanner) {
@@ -4214,7 +4219,12 @@ private fun ProfileTabContent(
                         .background(Color(0xFF1E293B)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "AM", color = activeAccentColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    val initials = userName.trim().split(Regex("\\s+"))
+                        .filter { it.isNotEmpty() }
+                        .take(2)
+                        .joinToString("") { it.first().uppercaseChar().toString() }
+                        .ifBlank { "U" }
+                    Text(text = initials, color = activeAccentColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Spacer(modifier = Modifier.width(16.dp))
@@ -4603,7 +4613,10 @@ private fun ProfileTabContent(
                                 focusedContainerColor = Color(0xFFF8FAFC),
                                 unfocusedContainerColor = Color(0xFFF8FAFC),
                                 focusedBorderColor = activeAccentColor,
-                                unfocusedBorderColor = Color(0xFFE2E8F0)
+                                unfocusedBorderColor = Color(0xFFE2E8F0),
+                                focusedTextColor = Color(0xFF0F172A),
+                                unfocusedTextColor = Color(0xFF0F172A),
+                                cursorColor = activeAccentColor
                             )
                         )
                     }
@@ -4876,7 +4889,10 @@ private fun AccountSettingsSheet(
                 focusedContainerColor = Color(0xFFF8FAFC),
                 unfocusedContainerColor = Color(0xFFF8FAFC),
                 focusedBorderColor = Color(0xFF2563EB),
-                unfocusedBorderColor = Color(0xFFE2E8F0)
+                unfocusedBorderColor = Color(0xFFE2E8F0),
+                focusedTextColor = Color(0xFF0F172A),
+                unfocusedTextColor = Color(0xFF0F172A),
+                cursorColor = Color(0xFF2563EB)
             )
         )
 
@@ -4899,7 +4915,10 @@ private fun AccountSettingsSheet(
                 focusedContainerColor = Color(0xFFF8FAFC),
                 unfocusedContainerColor = Color(0xFFF8FAFC),
                 focusedBorderColor = Color(0xFF2563EB),
-                unfocusedBorderColor = Color(0xFFE2E8F0)
+                unfocusedBorderColor = Color(0xFFE2E8F0),
+                focusedTextColor = Color(0xFF0F172A),
+                unfocusedTextColor = Color(0xFF0F172A),
+                cursorColor = Color(0xFF2563EB)
             )
         )
 
