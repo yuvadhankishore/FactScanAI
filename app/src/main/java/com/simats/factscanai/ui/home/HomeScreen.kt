@@ -165,6 +165,9 @@ fun HomeScreen(
 
     LaunchedEffect(currentUserId) {
         verificationStorage.invalidateCache()
+        historyViewModel.resetForUserSwitch()
+        savedViewModel.resetForUserSwitch()
+        factCheckViewModel.resetState()
         historyViewModel.setStorage(verificationStorage)
         savedViewModel.setStorage(verificationStorage)
         factCheckViewModel.setStorage(verificationStorage)

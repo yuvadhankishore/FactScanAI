@@ -238,6 +238,11 @@ fun AuthScreen(
             }
 
             // Email field
+            val isEmailValid = remember(email) {
+                email.trim().isNotEmpty() && android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+            }
+            val showInlineEmailError = isSignUp && email.isNotEmpty() && !isEmailValid
+
             Text(
                 text = "Email",
                 color = Color(0xFFE2E8F0),
@@ -254,13 +259,15 @@ fun AuthScreen(
                 },
                 placeholder = { Text("Enter your email", color = Color(0xFF64748B)) },
                 leadingIcon = { MailIcon() },
+                isError = showInlineEmailError,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color(0xFF0F172A),
                     unfocusedContainerColor = Color(0xFF0F172A),
-                    focusedBorderColor = Color(0xFF38BDF8),
-                    unfocusedBorderColor = Color(0xFF1E293B),
+                    focusedBorderColor = if (showInlineEmailError) Color(0xFFEF4444) else Color(0xFF38BDF8),
+                    unfocusedBorderColor = if (showInlineEmailError) Color(0xFFEF4444) else Color(0xFF1E293B),
+                    errorBorderColor = Color(0xFFEF4444),
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White
                 ),
@@ -270,6 +277,15 @@ fun AuthScreen(
                     imeAction = ImeAction.Next
                 )
             )
+            if (showInlineEmailError) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Please enter a valid email address",
+                    color = Color(0xFFF87171),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -409,6 +425,10 @@ fun AuthScreen(
             Button(
                 onClick = {
                     if (isSignUp) {
+                        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+                            viewModel.onSignup(fullName, email, password, confirmPassword, agreeToTerms)
+                            return@Button
+                        }
                         viewModel.onSignup(fullName, email, password, confirmPassword, agreeToTerms)
                     } else {
                         viewModel.onLogin(email, password)
@@ -485,6 +505,12 @@ fun AuthScreen(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable {
                         isSignUp = !isSignUp
+                        if (isSignUp) {
+                            fullName = ""
+                            email = ""
+                            password = ""
+                            confirmPassword = ""
+                        }
                         viewModel.clearError()
                     }
                 )

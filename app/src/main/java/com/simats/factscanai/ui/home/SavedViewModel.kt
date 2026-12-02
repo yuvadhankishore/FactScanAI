@@ -34,9 +34,11 @@ class SavedViewModel @JvmOverloads constructor(
     fun setStorage(verificationStorage: VerificationStorage) {
         this.storage = verificationStorage
         val localSaved = verificationStorage.getAllRecords().filter { it.isSaved }
-        if (localSaved.isNotEmpty()) {
-            _uiState.update { it.copy(items = localSaved) }
-        }
+        _uiState.update { it.copy(items = localSaved, errorMessage = null) }
+    }
+
+    fun resetForUserSwitch() {
+        _uiState.update { SavedUiState() }
     }
 
     init {

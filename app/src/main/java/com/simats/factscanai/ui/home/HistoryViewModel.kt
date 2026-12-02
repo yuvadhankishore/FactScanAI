@@ -33,11 +33,13 @@ class HistoryViewModel @JvmOverloads constructor(
 
     fun setStorage(verificationStorage: VerificationStorage) {
         this.storage = verificationStorage
-        // Load initial local records immediately if available
+        // Always sync local records (even if empty, so new accounts don't inherit old state)
         val local = verificationStorage.getAllRecords()
-        if (local.isNotEmpty()) {
-            _uiState.update { it.copy(items = local) }
-        }
+        _uiState.update { it.copy(items = local, errorMessage = null) }
+    }
+
+    fun resetForUserSwitch() {
+        _uiState.update { HistoryUiState() }
     }
 
     init {

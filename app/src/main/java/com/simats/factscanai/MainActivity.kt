@@ -226,6 +226,8 @@ class MainActivity : ComponentActivity() {
                                 AppScreen.AUTH -> {
                                     AuthScreen(
                                         onAuthSuccess = {
+                                            currentAnalysisItem = null
+                                            incomingSharedContent.value = null
                                             navigateTo(AppScreen.HOME, clearStack = true)
                                         },
                                         onBackClick = {
@@ -234,11 +236,13 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                                 AppScreen.HOME -> {
-                                    HomeScreen(
-                                        onLogout = {
-                                            SessionManager(applicationContext).clearSession()
-                                            navigateTo(AppScreen.AUTH, clearStack = true)
-                                        },
+                                    val activeUid = SessionManager(applicationContext).getUserId()
+                                    androidx.compose.runtime.key(activeUid) {
+                                        HomeScreen(
+                                            onLogout = {
+                                                SessionManager(applicationContext).clearSession()
+                                                navigateTo(AppScreen.AUTH, clearStack = true)
+                                            },
                                         sharedContent = activeSharedContent,
                                         onClearSharedContent = {
                                             incomingSharedContent.value = null
@@ -255,7 +259,8 @@ class MainActivity : ComponentActivity() {
                                         onNavigateToGenuineApps = {
                                             navigateTo(AppScreen.GENUINE_APPS)
                                         }
-                                    )
+                                        )
+                                    }
                                 }
                                 AppScreen.CHECK_URL -> {
                                     CheckUrlScreen(
