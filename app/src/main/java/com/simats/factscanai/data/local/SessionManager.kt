@@ -92,8 +92,20 @@ class SessionManager(context: Context) {
         return com.simats.factscanai.ui.theme.ThemeMode.fromString(saved)
     }
 
+    private fun scopedKey(base: String): String {
+        val uid = getUserId()
+        return if (uid > 0) "${base}_$uid" else base
+    }
+
     fun clearSession() {
-        prefs.edit().clear().apply()
+        prefs.edit()
+            .remove(KEY_IS_LOGGED_IN)
+            .remove(KEY_USER_ID)
+            .remove(KEY_FULLNAME)
+            .remove(KEY_EMAIL)
+            .remove(KEY_LANGUAGE)
+            .remove(KEY_ACCENT_COLOR)
+            .apply()
         RetrofitClient.setUserId(null)
     }
 
@@ -108,17 +120,17 @@ class SessionManager(context: Context) {
     }
 
     fun getTrustedDomains(): Set<String> {
-        return prefs.getStringSet(KEY_TRUSTED_DOMAINS, setOf("reuters.com", "apnews.com", "who.int")) ?: emptySet()
+        return prefs.getStringSet(scopedKey(KEY_TRUSTED_DOMAINS), setOf("reuters.com", "apnews.com", "who.int")) ?: emptySet()
     }
 
     fun getFlaggedDomains(): Set<String> {
-        return prefs.getStringSet(KEY_FLAGGED_DOMAINS, emptySet()) ?: emptySet()
+        return prefs.getStringSet(scopedKey(KEY_FLAGGED_DOMAINS), emptySet()) ?: emptySet()
     }
 
     fun saveDomainWatchlist(trusted: Set<String>, flagged: Set<String>) {
         prefs.edit()
-            .putStringSet(KEY_TRUSTED_DOMAINS, trusted)
-            .putStringSet(KEY_FLAGGED_DOMAINS, flagged)
+            .putStringSet(scopedKey(KEY_TRUSTED_DOMAINS), trusted)
+            .putStringSet(scopedKey(KEY_FLAGGED_DOMAINS), flagged)
             .apply()
     }
 
@@ -131,10 +143,10 @@ class SessionManager(context: Context) {
     }
 
     fun getRadarAlertTopics(): Set<String> {
-        return prefs.getStringSet(KEY_RADAR_TOPICS, setOf("Health", "Finance", "Politics", "Tech")) ?: emptySet()
+        return prefs.getStringSet(scopedKey(KEY_RADAR_TOPICS), setOf("Health", "Finance", "Politics", "Tech")) ?: emptySet()
     }
 
     fun saveRadarAlertTopics(topics: Set<String>) {
-        prefs.edit().putStringSet(KEY_RADAR_TOPICS, topics).apply()
+        prefs.edit().putStringSet(scopedKey(KEY_RADAR_TOPICS), topics).apply()
     }
 }

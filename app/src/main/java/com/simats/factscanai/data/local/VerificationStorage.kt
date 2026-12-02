@@ -18,20 +18,42 @@ class VerificationStorage(val context: Context) {
     @Volatile
     private var memoryCache: List<AnalysisItem>? = null
 
+    @Volatile
+    private var cachedUserId: Int = Int.MIN_VALUE
+
     companion object {
         private const val PREF_NAME = "factscan_verifications_db"
         private const val KEY_RECORDS = "user_verification_records"
     }
 
+    private fun activeUserId(): Int {
+        return SessionManager(context).getUserId()
+    }
+
+    private fun userRecordsKey(uid: Int = activeUserId()): String {
+        return if (uid > 0) "${KEY_RECORDS}_$uid" else KEY_RECORDS
+    }
+
+    @Synchronized
+    fun invalidateCache() {
+        memoryCache = null
+        cachedUserId = Int.MIN_VALUE
+    }
+
     /**
-     * Get all authentic verification records stored locally.
+     * Get all authentic verification records stored locally for the active user.
      * Uses memory cache if available for instant non-blocking access.
      */
     @Synchronized
     fun getAllRecords(): List<AnalysisItem> {
+        val uid = activeUserId()
+        if (cachedUserId != uid) {
+            memoryCache = null
+            cachedUserId = uid
+        }
         memoryCache?.let { return it }
 
-        val json = prefs.getString(KEY_RECORDS, null)
+        val json = prefs.getString(userRecordsKey(uid), null)
         if (json.isNullOrBlank()) {
             val empty = emptyList<AnalysisItem>()
             memoryCache = empty
@@ -94,12 +116,14 @@ class VerificationStorage(val context: Context) {
      */
     @Synchronized
     fun saveRecord(item: AnalysisItem) {
+        val uid = activeUserId()
         val existing = getAllRecords().toMutableList()
         existing.removeAll { it.id == item.id }
         existing.add(0, item)
         memoryCache = existing
+        cachedUserId = uid
         val json = gson.toJson(existing)
-        prefs.edit().putString(KEY_RECORDS, json).apply()
+        prefs.edit().putString(userRecordsKey(uid), json).apply()
     }
 
     /**
@@ -107,6 +131,7 @@ class VerificationStorage(val context: Context) {
      */
     @Synchronized
     fun toggleBookmark(id: String): Boolean {
+        val uid = activeUserId()
         val existing = getAllRecords().toMutableList()
         val index = existing.indexOfFirst { it.id == id }
         if (index != -1) {
@@ -114,7 +139,8 @@ class VerificationStorage(val context: Context) {
             val updated = current.copy(isSaved = !current.isSaved)
             existing[index] = updated
             memoryCache = existing
-            prefs.edit().putString(KEY_RECORDS, gson.toJson(existing)).apply()
+            cachedUserId = uid
+            prefs.edit().putString(userRecordsKey(uid), gson.toJson(existing)).apply()
             return updated.isSaved
         }
         return false
@@ -125,19 +151,23 @@ class VerificationStorage(val context: Context) {
      */
     @Synchronized
     fun deleteRecord(id: String) {
+        val uid = activeUserId()
         val existing = getAllRecords().toMutableList()
         existing.removeAll { it.id == id }
         memoryCache = existing
-        prefs.edit().putString(KEY_RECORDS, gson.toJson(existing)).apply()
+        cachedUserId = uid
+        prefs.edit().putString(userRecordsKey(uid), gson.toJson(existing)).apply()
     }
 
     /**
-     * Completely clear all user verification records.
+     * Completely clear all user verification records for the active user.
      */
     @Synchronized
     fun clearAll() {
+        val uid = activeUserId()
         memoryCache = emptyList()
-        prefs.edit().remove(KEY_RECORDS).apply()
+        cachedUserId = uid
+        prefs.edit().remove(userRecordsKey(uid)).apply()
     }
 
     /**
