@@ -157,8 +157,8 @@ fun HomeScreen(
         )
     }
     val currentUserId = sessionManager.getUserId()
-    val currentUserName = remember(currentUserId) { sessionManager.getFullName().ifBlank { "Alex Morgan" } }
-    val currentUserEmail = remember(currentUserId) { sessionManager.getEmail().ifBlank { "alex.morgan@example.com" } }
+    val currentUserName = remember(currentUserId) { sessionManager.getFullName().ifBlank { "FactScan User" } }
+    val currentUserEmail = remember(currentUserId) { sessionManager.getEmail() }
     val historyViewModel: HistoryViewModel = viewModel()
     val savedViewModel: SavedViewModel = viewModel()
     val factCheckViewModel: com.simats.factscanai.ui.analysis.FactCheckViewModel = viewModel()
@@ -670,7 +670,7 @@ private fun HomeMainContent(
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = if (userName.isNotBlank()) "Hello, ${userName.substringBefore(' ')}" else "Hello, Alex",
+                        text = if (userName.isNotBlank() && userName != "FactScan User") "Hello, ${userName.substringBefore(' ')}" else "Hello!",
                         color = Color(0xFF0F172A),
                         fontSize = 26.sp,
                         fontWeight = FontWeight.ExtraBold

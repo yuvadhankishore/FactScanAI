@@ -80,10 +80,10 @@ fun AuthScreen(
 
     var isSignUp by remember { mutableStateOf(true) }
 
-    var fullName by remember { mutableStateOf("Alex Morgan") }
-    var email by remember { mutableStateOf("alex.morgan@example.com") }
-    var password by remember { mutableStateOf("12345678") }
-    var confirmPassword by remember { mutableStateOf("12345678") }
+    var fullName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
 
     var isPasswordVisible by remember { mutableStateOf(false) }
     var isConfirmPasswordVisible by remember { mutableStateOf(false) }
@@ -238,10 +238,15 @@ fun AuthScreen(
             }
 
             // Email field
+            val blockedDomains = remember { setOf("example.com", "example.org", "example.net", "test.com", "invalid.com", "sample.com") }
             val isEmailValid = remember(email) {
-                email.trim().isNotEmpty() && android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+                val trimmed = email.trim()
+                val domain = trimmed.substringAfter("@", "").lowercase()
+                trimmed.isNotEmpty() &&
+                    android.util.Patterns.EMAIL_ADDRESS.matcher(trimmed).matches() &&
+                    !blockedDomains.contains(domain)
             }
-            val showInlineEmailError = isSignUp && email.isNotEmpty() && !isEmailValid
+            val showInlineEmailError = email.isNotEmpty() && !isEmailValid
 
             Text(
                 text = "Email",

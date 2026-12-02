@@ -36,8 +36,10 @@ class AuthViewModel @JvmOverloads constructor(
             return
         }
 
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
-            _uiState.update { it.copy(errorMessage = "Please enter a valid email address") }
+        val blockedDomains = setOf("example.com", "example.org", "example.net", "test.com", "invalid.com", "sample.com")
+        val domain = trimmedEmail.substringAfter("@", "").lowercase()
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches() || blockedDomains.contains(domain)) {
+            _uiState.update { it.copy(errorMessage = "Please enter a valid email address (e.g. @gmail.com)") }
             return
         }
 
@@ -83,8 +85,10 @@ class AuthViewModel @JvmOverloads constructor(
             return
         }
 
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
-            _uiState.update { it.copy(errorMessage = "Please enter a valid email address") }
+        val blockedDomains = setOf("example.com", "example.org", "example.net", "test.com", "invalid.com", "sample.com")
+        val domain = trimmedEmail.substringAfter("@", "").lowercase()
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches() || blockedDomains.contains(domain)) {
+            _uiState.update { it.copy(errorMessage = "Please enter a valid email address (e.g. @gmail.com)") }
             return
         }
 
