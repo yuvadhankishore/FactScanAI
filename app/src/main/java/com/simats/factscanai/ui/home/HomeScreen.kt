@@ -159,9 +159,9 @@ fun HomeScreen(
     val currentUserId = sessionManager.getUserId()
     val currentUserName = remember(currentUserId) { sessionManager.getFullName().ifBlank { "FactScan User" } }
     val currentUserEmail = remember(currentUserId) { sessionManager.getEmail() }
-    val historyViewModel: HistoryViewModel = viewModel()
-    val savedViewModel: SavedViewModel = viewModel()
-    val factCheckViewModel: com.simats.factscanai.ui.analysis.FactCheckViewModel = viewModel()
+    val historyViewModel: HistoryViewModel = viewModel(key = "history_$currentUserId")
+    val savedViewModel: SavedViewModel = viewModel(key = "saved_$currentUserId")
+    val factCheckViewModel: com.simats.factscanai.ui.analysis.FactCheckViewModel = viewModel(key = "factcheck_$currentUserId")
 
     LaunchedEffect(currentUserId) {
         verificationStorage.invalidateCache()
@@ -691,7 +691,8 @@ private fun HomeMainContent(
 
             // Notification Bell (Live Hoax Radar) + User Profile Avatar Badge
             var showHoaxRadarSheet by remember { mutableStateOf(false) }
-            val radarViewModel: com.simats.factscanai.ui.radar.HoaxRadarViewModel = viewModel()
+            val uidKey = sessionManager?.getUserId() ?: -1
+            val radarViewModel: com.simats.factscanai.ui.radar.HoaxRadarViewModel = viewModel(key = "radar_$uidKey")
             val radarState by radarViewModel.uiState.collectAsState()
 
             LaunchedEffect(Unit) {
@@ -4171,11 +4172,10 @@ private fun ProfileTabContent(
 
     val accountSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    val enhancementsVm: ProfileEnhancementsViewModel = viewModel()
+    val activeUid = sessionManager?.getUserId() ?: -1
+    val enhancementsVm: ProfileEnhancementsViewModel = viewModel(key = "enhancements_$activeUid")
     val enhancementsState by enhancementsVm.uiState.collectAsState()
     var showDomainWatchlistSheet by remember { mutableStateOf(false) }
-
-    val activeUid = sessionManager?.getUserId() ?: -1
     LaunchedEffect(activeUid) {
         enhancementsVm.refreshAll(sessionManager, verificationStorage)
     }

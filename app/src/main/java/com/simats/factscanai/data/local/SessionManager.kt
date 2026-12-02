@@ -38,7 +38,7 @@ class SessionManager(context: Context) {
             putString(KEY_EMAIL, user.email)
             putString(KEY_LANGUAGE, user.language ?: "English")
             putString(KEY_ACCENT_COLOR, user.accentColor ?: "blue")
-            apply()
+            commit()
         }
         RetrofitClient.setUserId(user.id)
     }
