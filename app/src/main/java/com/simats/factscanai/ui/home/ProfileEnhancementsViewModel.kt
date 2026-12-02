@@ -167,11 +167,16 @@ class ProfileEnhancementsViewModel(
         }
     }
 
-    fun exportHistory(context: Context, storage: VerificationStorage?) {
+    fun exportHistory(
+        context: Context,
+        storage: VerificationStorage?,
+        fallbackRecords: List<com.simats.factscanai.model.AnalysisItem> = emptyList()
+    ) {
         if (_uiState.value.isExporting) return
         _uiState.update { it.copy(isExporting = true) }
         viewModelScope.launch {
-            val records = withContext(Dispatchers.IO) { storage?.getAllRecords().orEmpty() }
+            val localRecords = withContext(Dispatchers.IO) { storage?.getAllRecords().orEmpty() }
+            val records = (localRecords + fallbackRecords).distinctBy { it.id }
             if (records.isEmpty()) {
                 _uiState.update { it.copy(isExporting = false, statusBanner = "No verification history to export yet.") }
                 return@launch
@@ -186,11 +191,16 @@ class ProfileEnhancementsViewModel(
         }
     }
 
-    fun exportHistoryJson(context: Context, storage: VerificationStorage?) {
+    fun exportHistoryJson(
+        context: Context,
+        storage: VerificationStorage?,
+        fallbackRecords: List<com.simats.factscanai.model.AnalysisItem> = emptyList()
+    ) {
         if (_uiState.value.isExporting) return
         _uiState.update { it.copy(isExporting = true) }
         viewModelScope.launch {
-            val records = withContext(Dispatchers.IO) { storage?.getAllRecords().orEmpty() }
+            val localRecords = withContext(Dispatchers.IO) { storage?.getAllRecords().orEmpty() }
+            val records = (localRecords + fallbackRecords).distinctBy { it.id }
             if (records.isEmpty()) {
                 _uiState.update { it.copy(isExporting = false, statusBanner = "No verification history to export yet.") }
                 return@launch

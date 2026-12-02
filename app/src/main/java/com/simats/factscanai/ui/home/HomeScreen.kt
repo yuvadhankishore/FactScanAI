@@ -4343,11 +4343,12 @@ private fun ProfileTabContent(
 
         Spacer(modifier = Modifier.height(14.dp))
 
+        val historyFallback = historyViewModel?.uiState?.collectAsState()?.value?.items.orEmpty()
         com.simats.factscanai.ui.components.profile.ExportHistoryCard(
-            recordCount = enhancementsState.localRecordCount,
+            recordCount = maxOf(enhancementsState.localRecordCount, historyFallback.size),
             isExporting = enhancementsState.isExporting,
-            onExportCsv = { enhancementsVm.exportHistory(context, verificationStorage) },
-            onExportJson = { enhancementsVm.exportHistoryJson(context, verificationStorage) }
+            onExportCsv = { enhancementsVm.exportHistory(context, verificationStorage, historyFallback) },
+            onExportJson = { enhancementsVm.exportHistoryJson(context, verificationStorage, historyFallback) }
         )
 
         Spacer(modifier = Modifier.height(14.dp))
