@@ -178,12 +178,15 @@ class ProfileEnhancementsViewModel(
             val localRecords = withContext(Dispatchers.IO) { storage?.getAllRecords().orEmpty() }
             val records = (localRecords + fallbackRecords).distinctBy { it.id }
             if (records.isEmpty()) {
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "No verification history to export yet.", android.widget.Toast.LENGTH_SHORT).show()
+                }
                 _uiState.update { it.copy(isExporting = false, statusBanner = "No verification history to export yet.") }
                 return@launch
             }
             HistoryExportHelper.exportToCsvAndShare(context, records)
-                .onSuccess { count ->
-                    _uiState.update { it.copy(isExporting = false, statusBanner = "Exported $count records to CSV.") }
+                .onSuccess { fileName ->
+                    _uiState.update { it.copy(isExporting = false, statusBanner = "Saved $fileName to Downloads (${records.size} records).") }
                 }
                 .onFailure { err ->
                     _uiState.update { it.copy(isExporting = false, statusBanner = err.localizedMessage ?: "Export failed.") }
@@ -202,12 +205,15 @@ class ProfileEnhancementsViewModel(
             val localRecords = withContext(Dispatchers.IO) { storage?.getAllRecords().orEmpty() }
             val records = (localRecords + fallbackRecords).distinctBy { it.id }
             if (records.isEmpty()) {
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "No verification history to export yet.", android.widget.Toast.LENGTH_SHORT).show()
+                }
                 _uiState.update { it.copy(isExporting = false, statusBanner = "No verification history to export yet.") }
                 return@launch
             }
             HistoryExportHelper.exportToJsonAndShare(context, records)
-                .onSuccess { count ->
-                    _uiState.update { it.copy(isExporting = false, statusBanner = "Exported $count records to JSON.") }
+                .onSuccess { fileName ->
+                    _uiState.update { it.copy(isExporting = false, statusBanner = "Saved $fileName to Downloads (${records.size} records).") }
                 }
                 .onFailure { err ->
                     _uiState.update { it.copy(isExporting = false, statusBanner = err.localizedMessage ?: "JSON export failed.") }
