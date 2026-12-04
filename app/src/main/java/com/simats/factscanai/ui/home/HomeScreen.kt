@@ -164,7 +164,10 @@ fun HomeScreen(
     val factCheckViewModel: com.simats.factscanai.ui.analysis.FactCheckViewModel = viewModel(key = "factcheck_$currentUserId")
 
     LaunchedEffect(currentUserId) {
-        verificationStorage.invalidateCache()
+        withContext(Dispatchers.IO) {
+            verificationStorage.invalidateCache()
+            verificationStorage.prewarmCache()
+        }
         historyViewModel.resetForUserSwitch()
         savedViewModel.resetForUserSwitch()
         factCheckViewModel.resetState()
@@ -1025,13 +1028,12 @@ private fun HomeMainContent(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+            androidx.compose.foundation.lazy.LazyRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                trendingList.forEach { claim ->
+                items(trendingList.size, key = { idx -> trendingList[idx].id }) { idx ->
+                    val claim = trendingList[idx]
                     TrendingClaimCard(
                         claim = claim,
                         onClick = {
