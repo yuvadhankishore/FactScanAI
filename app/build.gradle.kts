@@ -52,7 +52,6 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.google.generativeai)
 
     // Google ML Kit Text Recognition for Screenshot & Camera OCR
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
