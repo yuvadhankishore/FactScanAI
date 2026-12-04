@@ -1,10 +1,14 @@
 package com.simats.factscanai.data.local
 
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
 import android.content.Context
 import com.simats.factscanai.data.model.FactCheckResultDto
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.exp
@@ -17,6 +21,10 @@ object OfflineFactCheckEngine {
 
     @Volatile
     private var isInitialized = false
+    @Volatile
+    private var ortEnv: OrtEnvironment? = null
+    @Volatile
+    private var ortSession: OrtSession? = null
     private var realPrior: Double = -0.74
     private var fakePrior: Double = -0.64
     private val termWeights = ConcurrentHashMap<String, Double>()
@@ -202,9 +210,40 @@ object OfflineFactCheckEngine {
                     termWeights[key] = pReal - pFake
                 }
             }
+            // Load on-device Scikit-Learn ONNX model (if bundled in assets)
+            try {
+                if (ortSession == null) {
+                    val modelBytes = assetManager.open("factscan_model.onnx").use { it.readBytes() }
+                    val env = ortEnv ?: OrtEnvironment.getEnvironment().also { ortEnv = it }
+                    ortSession = env.createSession(modelBytes, OrtSession.SessionOptions())
+                }
+            } catch (_: Exception) {
+                // Keep Naive Bayes fallback active if ONNX Runtime cannot initialize
+            }
+
             isInitialized = true
         } catch (e: Exception) {
             isInitialized = true
+        }
+    }
+
+    private fun predictWithOnnx(text: String): Pair<Boolean, Int>? {
+        val env = ortEnv ?: return null
+        val session = ortSession ?: return null
+        return try {
+            OnnxTensor.createTensor(env, arrayOf(arrayOf(text))).use { inputTensor ->
+                session.run(Collections.singletonMap("text_input", inputTensor)).use { outputs ->
+                    val labelArr = outputs[0].value as? LongArray ?: return@use null
+                    val probsArr = outputs[1].value as? Array<*> ?: return@use null
+                    val rowProbs = probsArr.firstOrNull() as? FloatArray ?: return@use null
+                    val predictedClass = labelArr.firstOrNull()?.toInt() ?: return@use null
+                    val rawProb = rowProbs.getOrNull(predictedClass) ?: 0.75f
+                    val conf = (rawProb * 100f).toInt().coerceIn(72, 98)
+                    Pair(predictedClass == 1, conf)
+                }
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -454,15 +493,22 @@ object OfflineFactCheckEngine {
                 "Associated Press Wire Service (https://apnews.com)"
             )
         } else {
-            // Log-odds decision with dynamic Bayesian smoothing and calibration
-            val isShortFragment = rawTokens.size <= 4
-            val scoreSaysReal = if (isShortFragment) (logOdds > 0.8) else (logOdds >= 0.0)
-            isReal = scoreSaysReal
-            verdict = if (isReal) "REAL" else "FAKE"
-            val prob = 1.0 / (1.0 + exp(-abs(logOdds).coerceAtMost(10.0)))
-            val hasQuantitativeDetails = clean.contains(Regex("\\b\\d+(%|\\.\\d+)?\\b"))
-            val calibrationBoost = if (hasQuantitativeDetails && isReal) 3 else 0
-            confidence = (((prob * 100).toInt()) + calibrationBoost).coerceIn(82, 97)
+            // Primary: On-device ONNX Runtime ML inference; Secondary: Naive Bayes log-odds fallback
+            val onnxPred = predictWithOnnx(clean)
+            if (onnxPred != null) {
+                isReal = onnxPred.first
+                verdict = if (isReal) "REAL" else "FAKE"
+                confidence = onnxPred.second
+            } else {
+                val isShortFragment = rawTokens.size <= 4
+                val scoreSaysReal = if (isShortFragment) (logOdds > 0.8) else (logOdds >= 0.0)
+                isReal = scoreSaysReal
+                verdict = if (isReal) "REAL" else "FAKE"
+                val prob = 1.0 / (1.0 + exp(-abs(logOdds).coerceAtMost(10.0)))
+                val hasQuantitativeDetails = clean.contains(Regex("\\b\\d+(%|\\.\\d+)?\\b"))
+                val calibrationBoost = if (hasQuantitativeDetails && isReal) 3 else 0
+                confidence = (((prob * 100).toInt()) + calibrationBoost).coerceIn(82, 97)
+            }
 
             val claimSubject = extractClaimSubject(clean)
             if (isReal) {

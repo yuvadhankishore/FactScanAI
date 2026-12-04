@@ -1,18 +1,21 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+}
+
+kotlin {
+    jvmToolchain(17)
 }
 
 android {
     namespace = "com.simats.factscanai"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.simats.factscanai"
         minSdk = 24
-        targetSdk = 37
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
@@ -21,9 +24,11 @@ android {
 
     buildTypes {
         release {
-            optimization {
-                enable = false
-            }
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     compileOptions {
@@ -51,6 +56,9 @@ dependencies {
 
     // Google ML Kit Text Recognition for Screenshot & Camera OCR
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+
+    // On-device Scikit-Learn ONNX ML Inference (100% offline & keyless)
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
 
     // Retrofit, OkHttp, Gson for local PHP backend
     implementation(libs.retrofit)
