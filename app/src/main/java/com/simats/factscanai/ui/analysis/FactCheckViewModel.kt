@@ -140,7 +140,7 @@ class FactCheckViewModel @JvmOverloads constructor(
                             )
                         },
                         formatType = dto.formatType ?: type,
-                        geminiReasoningEngine = dto.reasoningEngine ?: dto.engine ?: "factscan_neural_engine",
+                        geminiReasoningEngine = "FactScan Neural Engine",
                         aiReasoningSteps = dto.aiReasoningSteps ?: emptyList(),
                         whyThisResult = (dto.whyThisResult ?: "").ifBlank { if (dto.isReal) "Corroborated by accredited international news wire registries." else "Refuted due to factual contradictions with sovereign or empirical records." },
                         verdictJustification = (dto.verdictJustification ?: "").ifBlank { dto.summary ?: "" },

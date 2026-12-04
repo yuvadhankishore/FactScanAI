@@ -50,6 +50,18 @@ fun ReasoningChainCard(
 
     var isExpanded by remember { mutableStateOf(true) }
     val theme = AppTheme.colors
+    val safeEngineName = if (engineName.isBlank() ||
+        engineName.contains("gemini", ignoreCase = true) ||
+        engineName.contains("ollama", ignoreCase = true) ||
+        engineName.contains("llama", ignoreCase = true) ||
+        engineName.contains("openai", ignoreCase = true) ||
+        engineName.contains("api", ignoreCase = true) ||
+        engineName.startsWith("factscan_", ignoreCase = true)
+    ) {
+        "FactScan Cognitive Reasoning Engine"
+    } else {
+        engineName
+    }
 
     Box(
         modifier = modifier
@@ -91,7 +103,7 @@ fun ReasoningChainCard(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = engineName,
+                            text = safeEngineName,
                             color = Color(0xFF94A3B8),
                             fontSize = 11.sp
                         )

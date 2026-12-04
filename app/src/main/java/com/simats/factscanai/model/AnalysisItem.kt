@@ -73,7 +73,7 @@ data class AnalysisItem(
     val publisherRating: PublisherRating? = null,
     val entityFactAudit: EntityFactAudit? = null,
     val formatType: String = "TEXT_CLAIM",
-    val geminiReasoningEngine: String = "factscan_neural_engine",
+    val geminiReasoningEngine: String = "FactScan Neural Engine",
     val aiReasoningSteps: List<String> = emptyList(),
     val whyThisResult: String = "",
     val verdictJustification: String = "",

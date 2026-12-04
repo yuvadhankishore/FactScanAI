@@ -170,8 +170,8 @@ class ContentRepositoryImpl(
             }
         } catch (e: IOException) {
             Result.failure(Exception("Network error. Please check your connection."))
-        } catch (e: Exception) {
-            Result.failure(Exception(e.localizedMessage ?: "Unexpected error occurred"))
+        } catch (_: Exception) {
+            Result.failure(Exception("Unable to complete verification right now. Please try again."))
         }
     }
 }

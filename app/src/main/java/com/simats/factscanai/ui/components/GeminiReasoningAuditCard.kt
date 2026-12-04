@@ -38,7 +38,19 @@ fun GeminiReasoningAuditCard(
     modifier: Modifier = Modifier
 ) {
     val isReal = analysisItem.isReal
-    val engineName = analysisItem.geminiReasoningEngine.ifBlank { "factscan_neural_engine" }
+    val rawEngine = analysisItem.geminiReasoningEngine
+    val engineName = if (rawEngine.isBlank() ||
+        rawEngine.contains("gemini", ignoreCase = true) ||
+        rawEngine.contains("ollama", ignoreCase = true) ||
+        rawEngine.contains("llama", ignoreCase = true) ||
+        rawEngine.contains("openai", ignoreCase = true) ||
+        rawEngine.contains("api", ignoreCase = true) ||
+        rawEngine.startsWith("factscan_", ignoreCase = true)
+    ) {
+        "FactScan Neural Engine"
+    } else {
+        rawEngine
+    }
     val format = analysisItem.formatType.ifBlank { "TEXT_CLAIM" }
 
     val formatDisplayName = when (format.uppercase()) {
