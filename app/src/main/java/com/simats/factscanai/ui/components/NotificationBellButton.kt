@@ -1,4 +1,4 @@
-package com.simats.factscanai.ui.components
+                                                                                                      package com.simats.factscanai.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
