@@ -95,7 +95,8 @@ class VerificationStorage(val context: Context) {
                         temporalAnchor = item.temporalAnchor ?: "",
                         viralSpreadCount = if (item.viralSpreadCount > 0) item.viralSpreadCount else 1,
                         isViralHoax = item.isViralHoax,
-                        clusterWarning = item.clusterWarning ?: ""
+                        clusterWarning = item.clusterWarning ?: "",
+                        urlForensics = item.urlForensics
                     )
                 } catch (_: Exception) {
                     null

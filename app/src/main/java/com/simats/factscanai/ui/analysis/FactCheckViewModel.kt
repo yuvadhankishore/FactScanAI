@@ -150,7 +150,19 @@ class FactCheckViewModel @JvmOverloads constructor(
                         temporalAnchor = dto.temporalAnchor ?: "",
                         viralSpreadCount = if (dto.viralSpreadCount > 0) dto.viralSpreadCount else 1,
                         isViralHoax = dto.isViralHoax,
-                        clusterWarning = dto.clusterWarning ?: ""
+                        clusterWarning = dto.clusterWarning ?: "",
+                        urlForensics = dto.urlForensics?.let { uf ->
+                            com.simats.factscanai.model.UrlForensics(
+                                domain = uf.domain,
+                                domainAge = uf.domainAge,
+                                domainAgeDays = uf.domainAgeDays,
+                                publisherStatus = uf.publisherStatus,
+                                httpsSecure = uf.httpsSecure,
+                                scrapeStatus = uf.scrapeStatus,
+                                clickbaitRisk = uf.clickbaitRisk,
+                                crossSourceMatch = uf.crossSourceMatch
+                            )
+                        }
                     )
                     // Persist to local storage immediately and trigger verification notification
                     storage?.let { s ->

@@ -53,6 +53,7 @@ import com.simats.factscanai.ui.components.ContradictionAlertBanner
 import com.simats.factscanai.ui.components.DomainTopicBadge
 import com.simats.factscanai.ui.components.EntityFactVerificationCard
 import com.simats.factscanai.ui.components.GeminiReasoningAuditCard
+import com.simats.factscanai.ui.components.LinkCredibilityCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
 import com.simats.factscanai.ui.components.MultiSourceConsensusMeter
 import com.simats.factscanai.ui.components.SourceCredibilityBadge
@@ -457,6 +458,12 @@ fun DetailedAnalysisScreen(
             // Entity Fact Verification Audit
             analysisItem?.entityFactAudit?.let { audit ->
                 EntityFactVerificationCard(audit = audit)
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
+            // Link Credibility & 4-Layer URL Forensics Card (shown for URL checks)
+            analysisItem?.urlForensics?.let { forensics ->
+                LinkCredibilityCard(forensics = forensics)
                 Spacer(modifier = Modifier.height(14.dp))
             }
 

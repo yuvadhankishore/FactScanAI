@@ -129,6 +129,17 @@ data class FactCheckResponse(
     @SerializedName("message") val message: String? = null
 )
 
+data class UrlForensicsDto(
+    @SerializedName("domain") val domain: String = "",
+    @SerializedName("domain_age") val domainAge: String = "Unavailable",
+    @SerializedName("domain_age_days") val domainAgeDays: Int? = null,
+    @SerializedName("publisher_status") val publisherStatus: String = "UNVERIFIED_DOMAIN",
+    @SerializedName("https_secure") val httpsSecure: Boolean = false,
+    @SerializedName("scrape_status") val scrapeStatus: String = "",
+    @SerializedName("clickbait_risk") val clickbaitRisk: String = "LOW",
+    @SerializedName("cross_source_match") val crossSourceMatch: String = ""
+)
+
 data class ForensicMetricsDto(
     @SerializedName("sensationalism") val sensationalism: Int = 0,
     @SerializedName("urgency") val urgency: Int = 0,
@@ -178,7 +189,8 @@ data class FactCheckResultDto(
     @SerializedName("viralSpreadCount") val viralSpreadCount: Int = 1,
     @SerializedName("isViralHoax") val isViralHoax: Boolean = false,
     @SerializedName("clusterWarning") val clusterWarning: String? = "",
-    @SerializedName("isSaved") val isSaved: Boolean = false
+    @SerializedName("isSaved") val isSaved: Boolean = false,
+    @SerializedName("url_forensics") val urlForensics: UrlForensicsDto? = null
 ) {
     val geminiReasoningEngine: String? get() = reasoningEngine
 }

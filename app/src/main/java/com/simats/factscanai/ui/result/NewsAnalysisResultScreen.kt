@@ -55,6 +55,7 @@ import com.simats.factscanai.ui.components.CrossSourceArticleCard
 import com.simats.factscanai.ui.components.DomainTopicBadge
 import com.simats.factscanai.ui.components.EntityFactVerificationCard
 import com.simats.factscanai.ui.components.GeminiReasoningAuditCard
+import com.simats.factscanai.ui.components.LinkCredibilityCard
 import com.simats.factscanai.ui.components.GeographicEntityBadge
 import com.simats.factscanai.ui.components.GlassmorphicCard
 import com.simats.factscanai.ui.components.LinguisticScoreMeter
@@ -417,6 +418,11 @@ fun NewsAnalysisResultScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            analysisItem?.urlForensics?.let { forensics ->
+                LinkCredibilityCard(forensics = forensics)
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
             analysisItem?.entityFactAudit?.let { audit ->

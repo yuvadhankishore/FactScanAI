@@ -53,6 +53,17 @@ data class EntityFactAudit(
     val explanation: String? = null
 )
 
+data class UrlForensics(
+    val domain: String = "",
+    val domainAge: String = "Unavailable",
+    val domainAgeDays: Int? = null,
+    val publisherStatus: String = "UNVERIFIED_DOMAIN",
+    val httpsSecure: Boolean = false,
+    val scrapeStatus: String = "",
+    val clickbaitRisk: String = "LOW",
+    val crossSourceMatch: String = ""
+)
+
 data class AnalysisItem(
     val id: String,
     val publisher: String,
@@ -83,5 +94,6 @@ data class AnalysisItem(
     val temporalAnchor: String = "",
     val viralSpreadCount: Int = 1,
     val isViralHoax: Boolean = false,
-    val clusterWarning: String = ""
+    val clusterWarning: String = "",
+    val urlForensics: UrlForensics? = null
 )
