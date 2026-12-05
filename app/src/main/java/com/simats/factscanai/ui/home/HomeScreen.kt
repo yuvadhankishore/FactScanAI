@@ -2336,7 +2336,13 @@ private fun FactCheckAnalyzerSheet(
                         "DOCUMENT" -> "DOCUMENT_UPLOAD"
                         "IMAGE" -> "IMAGE_OCR"
                         "VOICE" -> "AUDIO_TRANSCRIPT"
-                        else -> if (textToAnalyze.startsWith("http://", ignoreCase = true) || textToAnalyze.startsWith("https://", ignoreCase = true)) "URL" else "TEXT_CLAIM"
+                        else -> {
+                            val looksLikeUrl = textToAnalyze.startsWith("http://", ignoreCase = true) ||
+                                textToAnalyze.startsWith("https://", ignoreCase = true) ||
+                                textToAnalyze.startsWith("www.", ignoreCase = true) ||
+                                textToAnalyze.matches(Regex("^(?:[a-z0-9-]+\\.)+[a-z]{2,}(?:[/?#]\\S*)?$", RegexOption.IGNORE_CASE))
+                            if (looksLikeUrl) "URL" else "TEXT_CLAIM"
+                        }
                     }
                     factCheckViewModel.analyze(textToAnalyze, type) { item ->
                         inSheetResult = item

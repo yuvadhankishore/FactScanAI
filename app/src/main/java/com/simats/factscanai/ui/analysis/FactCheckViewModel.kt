@@ -57,6 +57,19 @@ class FactCheckViewModel @JvmOverloads constructor(
             return
         }
 
+        var normalizedInput = trimmed
+        var normalizedType = type
+        val looksLikeWebLink = trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true) ||
+            trimmed.startsWith("www.", ignoreCase = true) ||
+            trimmed.matches(Regex("^(?:[a-z0-9-]+\\.)+[a-z]{2,}(?:[/?#]\\S*)?$", RegexOption.IGNORE_CASE))
+        if (normalizedType.equals("URL", ignoreCase = true) || (looksLikeWebLink && !normalizedType.contains("DOCUMENT", true) && !normalizedType.contains("IMAGE", true) && !normalizedType.contains("AUDIO", true))) {
+            normalizedType = "URL"
+            if (!normalizedInput.startsWith("http://", ignoreCase = true) && !normalizedInput.startsWith("https://", ignoreCase = true)) {
+                normalizedInput = "https://$normalizedInput"
+            }
+        }
+
         // Prevent duplicate rapid taps while analysis is in progress
         if (_uiState.value.isAnalyzing) {
             return
@@ -65,7 +78,7 @@ class FactCheckViewModel @JvmOverloads constructor(
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
             _uiState.update { it.copy(isAnalyzing = true, errorMessage = null) }
-            val result = repository.analyzeClaim(input = trimmed, type = type)
+            val result = repository.analyzeClaim(input = normalizedInput, type = normalizedType)
             result.onSuccess { response ->
                 val dto = response.result
                 if (dto != null) {

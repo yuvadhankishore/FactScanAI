@@ -38,8 +38,16 @@ class ShareVerifyViewModel(
             return
         }
 
-        val isUrl = trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)
+        val isUrl = trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true) ||
+            trimmed.startsWith("www.", ignoreCase = true) ||
+            trimmed.matches(Regex("^(?:[a-z0-9-]+\\.)+[a-z]{2,}(?:[/?#]\\S*)?$", RegexOption.IGNORE_CASE))
         val type = if (isUrl) "URL" else "TEXT_CLAIM"
+        val normalizedInput = if (isUrl && !trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true)) {
+            "https://$trimmed"
+        } else {
+            trimmed
+        }
 
         _uiState.update {
             it.copy(
@@ -51,7 +59,7 @@ class ShareVerifyViewModel(
         }
 
         viewModelScope.launch {
-            repository.analyzeClaim(trimmed, type)
+            repository.analyzeClaim(normalizedInput, type)
                 .onSuccess { res ->
                     val dto = res.result
                     if (dto != null) {

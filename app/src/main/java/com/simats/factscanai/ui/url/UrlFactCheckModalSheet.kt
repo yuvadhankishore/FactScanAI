@@ -80,10 +80,25 @@ fun UrlFactCheckModalSheet(
         }
     }
 
+    fun normalizeUrl(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return ""
+        return if (!trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true)) {
+            "https://$trimmed"
+        } else {
+            trimmed
+        }
+    }
+
     fun isValidUrl(url: String): Boolean {
-        val trimmed = url.trim()
-        val hasScheme = trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)
-        return hasScheme && trimmed.length >= 10 && trimmed.contains(".")
+        val normalized = normalizeUrl(url)
+        val withoutScheme = normalized.removePrefix("https://").removePrefix("http://")
+        return normalized.isNotBlank() &&
+            !normalized.contains(" ") &&
+            withoutScheme.contains(".") &&
+            withoutScheme.length >= 4 &&
+            !withoutScheme.startsWith(".") &&
+            !withoutScheme.endsWith(".")
     }
 
     Column(
@@ -533,8 +548,9 @@ fun UrlFactCheckModalSheet(
                                     .clip(RoundedCornerShape(6.dp))
                                     .clickable {
                                         factCheckViewModel.clearError()
-                                        if (isValidUrl(urlInput)) {
-                                            factCheckViewModel.analyze(urlInput, "URL") { item ->
+                                        val formatted = normalizeUrl(urlInput)
+                                        if (isValidUrl(formatted)) {
+                                            factCheckViewModel.analyze(formatted, "URL") { item ->
                                                 onScanComplete(item)
                                             }
                                         }
@@ -566,7 +582,7 @@ fun UrlFactCheckModalSheet(
                 },
                 placeholder = {
                     Text(
-                        text = "https://example.com/news-article",
+                        text = "www.bbc.com/news or https://...",
                         color = Color(0xFF64748B),
                         fontSize = 14.sp
                     )
