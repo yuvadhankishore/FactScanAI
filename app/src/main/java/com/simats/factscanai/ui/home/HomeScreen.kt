@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import com.simats.factscanai.data.model.TrendingClaimDto
+import com.simats.factscanai.data.model.AnalysisSummaryDto
 import com.simats.factscanai.data.model.PersonalAnalysisResponse
 
 import android.Manifest
@@ -60,6 +61,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,7 +88,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -162,30 +168,70 @@ fun HomeScreen(
     val historyViewModel: HistoryViewModel = viewModel(key = "history_$currentUserId")
     val savedViewModel: SavedViewModel = viewModel(key = "saved_$currentUserId")
     val factCheckViewModel: com.simats.factscanai.ui.analysis.FactCheckViewModel = viewModel(key = "factcheck_$currentUserId")
+    val contentRepository = remember { com.simats.factscanai.data.repository.ContentRepositoryImpl() }
+    var homePersonalSummary by remember(currentUserId) { mutableStateOf<AnalysisSummaryDto?>(null) }
+    var resumeRefreshTick by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableStateOf(HomeTab.HOME) }
+    var showInsightsFromProfile by remember { mutableStateOf(false) }
+    var showActivitySlide by remember { mutableStateOf(false) }
+    val recentAnalyses = remember(currentUserId) {
+        mutableStateOf<List<AnalysisItem>>(emptyList())
+    }
+
+    DisposableEffect(context) {
+        val lifecycleOwner = context as? LifecycleOwner
+        if (lifecycleOwner == null) {
+            onDispose {}
+        } else {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    resumeRefreshTick++
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+            }
+        }
+    }
 
     LaunchedEffect(currentUserId) {
-        withContext(Dispatchers.IO) {
+        val loadedRecords = withContext(Dispatchers.IO) {
             verificationStorage.invalidateCache()
             verificationStorage.prewarmCache()
+            verificationStorage.getAllRecords()
         }
+        recentAnalyses.value = loadedRecords
         historyViewModel.resetForUserSwitch()
         savedViewModel.resetForUserSwitch()
         factCheckViewModel.resetState()
         historyViewModel.setStorage(verificationStorage)
         savedViewModel.setStorage(verificationStorage)
         factCheckViewModel.setStorage(verificationStorage)
-        historyViewModel.loadHistory()
+        if (selectedTab != HomeTab.HOME && selectedTab != HomeTab.HISTORY) {
+            historyViewModel.loadHistory()
+        }
         savedViewModel.loadSavedArticles()
     }
-    var selectedTab by remember { mutableStateOf(HomeTab.HOME) }
-    var showInsightsFromProfile by remember { mutableStateOf(false) }
-    var showActivitySlide by remember { mutableStateOf(false) }
 
-    LaunchedEffect(selectedTab) {
-        if (selectedTab == HomeTab.HISTORY) {
+    LaunchedEffect(currentUserId, selectedTab, resumeRefreshTick) {
+        val shouldLoadHistory = selectedTab == HomeTab.HOME || selectedTab == HomeTab.HISTORY || resumeRefreshTick > 0
+        val shouldLoadPersonal = selectedTab == HomeTab.HOME || resumeRefreshTick > 0
+        val shouldLoadSaved = selectedTab == HomeTab.SAVED || resumeRefreshTick > 0
+
+        if (shouldLoadHistory) {
             historyViewModel.loadHistory()
-        } else if (selectedTab == HomeTab.SAVED) {
+        }
+        if (shouldLoadSaved && resumeRefreshTick > 0) {
             savedViewModel.loadSavedArticles()
+        }
+        if (shouldLoadPersonal) {
+            val paRes = withContext(Dispatchers.IO) {
+                contentRepository.getPersonalAnalysis("week")
+            }
+            paRes.onSuccess { data ->
+                homePersonalSummary = data.summary
+            }
         }
     }
 
@@ -195,14 +241,8 @@ fun HomeScreen(
     var prefilledSheetText by remember { mutableStateOf("") }
     var selectedAnalysisDetail by remember { mutableStateOf<AnalysisItem?>(null) }
 
-    // Authentic user verification records loaded directly from local storage per user
-    val recentAnalyses = remember(currentUserId) {
-        mutableStateOf(verificationStorage.getAllRecords())
-    }
-
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var trendingClaims by remember { mutableStateOf<List<com.simats.factscanai.data.model.TrendingClaimDto>>(emptyList()) }
-    val contentRepository = remember { com.simats.factscanai.data.repository.ContentRepositoryImpl() }
 
     LaunchedEffect(Unit) {
         val trendRes = contentRepository.getTrendingClaims()
@@ -253,6 +293,14 @@ fun HomeScreen(
             ) { tab ->
                 when (tab) {
                     HomeTab.HOME -> {
+                        val historyUiState by historyViewModel.uiState.collectAsState()
+                        val mergedHomeRecent = remember(historyUiState.items, recentAnalyses.value) {
+                            if (historyUiState.items.isNotEmpty()) {
+                                (historyUiState.items + recentAnalyses.value).distinctBy { it.id }
+                            } else {
+                                recentAnalyses.value
+                            }
+                        }
                         if (showActivitySlide) {
                             Column(modifier = Modifier.fillMaxSize()) {
                                 Row(
@@ -270,14 +318,15 @@ fun HomeScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(text = "Back to Home", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                                 }
-                                InsightsTabContent()
+                                InsightsTabContent(refreshKey = resumeRefreshTick)
                             }
                         } else {
                             HomeMainContent(
                                 userName = currentUserName,
                                 sharedContent = sharedContent,
                                 onClearSharedContent = onClearSharedContent,
-                                recentList = recentAnalyses.value,
+                                recentList = mergedHomeRecent,
+                                personalSummary = homePersonalSummary,
                                 trendingList = trendingClaims,
                                 onAnalyzeClick = onNavigateToAnalyze,
                                 onUrlClick = { showUrlSheet = true },
@@ -374,6 +423,7 @@ fun HomeScreen(
                                         onScanComplete = { item ->
                                             verificationStorage.saveRecord(item)
                                             recentAnalyses.value = verificationStorage.getAllRecords()
+                                            resumeRefreshTick++
                                             selectedAnalysisDetail = item
                                             if (sessionManager?.isNotificationsEnabled() != false) {
                                                 NotificationHelper.sendVerificationNotification(
@@ -393,6 +443,11 @@ fun HomeScreen(
                     }
                     HomeTab.HISTORY -> HistoryTabContent(
                         historyViewModel = historyViewModel,
+                        onHistoryCleared = {
+                            recentAnalyses.value = emptyList()
+                            homePersonalSummary = null
+                            savedViewModel.loadSavedArticles()
+                        },
                         onItemClick = { item -> selectedAnalysisDetail = item }
                     )
                     HomeTab.SAVED -> SavedTabContent(
@@ -417,7 +472,7 @@ fun HomeScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(text = "Back to Profile", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                                 }
-                                InsightsTabContent()
+                                InsightsTabContent(refreshKey = resumeRefreshTick)
                             }
                         } else {
                             ProfileTabContent(
@@ -455,6 +510,7 @@ fun HomeScreen(
                 onScanComplete = { newItem ->
                     verificationStorage.saveRecord(newItem)
                     recentAnalyses.value = verificationStorage.getAllRecords()
+                    resumeRefreshTick++
                     showAnalyzeSheet = false
                     selectedAnalysisDetail = newItem
                 },
@@ -531,6 +587,7 @@ private fun HomeMainContent(
     sharedContent: String? = null,
     onClearSharedContent: () -> Unit = {},
     recentList: List<AnalysisItem>,
+    personalSummary: AnalysisSummaryDto? = null,
     trendingList: List<TrendingClaimDto> = emptyList(),
     onAnalyzeClick: () -> Unit,
     onUrlClick: () -> Unit,
@@ -543,6 +600,7 @@ private fun HomeMainContent(
     onItemClick: (AnalysisItem) -> Unit
 ) {
     val context = LocalContext.current
+    val sessionManager = remember { SessionManager(context) }
     val coroutineScope = rememberCoroutineScope()
 
     // Camera launcher to open the camera application for document scanning with live ML Kit OCR
@@ -694,7 +752,7 @@ private fun HomeMainContent(
 
             // Notification Bell (Live Hoax Radar) + User Profile Avatar Badge
             var showHoaxRadarSheet by remember { mutableStateOf(false) }
-            val uidKey = sessionManager?.getUserId() ?: -1
+            val uidKey = sessionManager.getUserId()
             val radarViewModel: com.simats.factscanai.ui.radar.HoaxRadarViewModel = viewModel(key = "radar_$uidKey")
             val radarState by radarViewModel.uiState.collectAsState()
 
@@ -1093,9 +1151,23 @@ private fun HomeMainContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            val totalAnalyzed = remember(recentList) { recentList.size }
-            val realCount = remember(recentList) { recentList.count { it.isReal } }
-            val fakeCount = remember(recentList) { recentList.count { !it.isReal } }
+            val totalAnalyzed = remember(recentList, personalSummary) {
+                maxOf(personalSummary?.totalAnalyzed ?: 0, recentList.size)
+            }
+            val realCount = remember(recentList, personalSummary) {
+                if (personalSummary != null && personalSummary.totalAnalyzed > recentList.size) {
+                    personalSummary.realCount
+                } else {
+                    recentList.count { it.isReal }
+                }
+            }
+            val fakeCount = remember(recentList, personalSummary) {
+                if (personalSummary != null && personalSummary.totalAnalyzed > recentList.size) {
+                    personalSummary.fakeCount
+                } else {
+                    recentList.count { !it.isReal }
+                }
+            }
 
             ActivityStatCard(
                 value = totalAnalyzed.toString(),
@@ -1202,7 +1274,9 @@ private fun HomeMainContent(
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 recentList.take(6).forEach { item ->
-                    RecentAnalysisCard(item = item, onClick = { onItemClick(item) })
+                    androidx.compose.runtime.key(item.id) {
+                        RecentAnalysisCard(item = item, onClick = { onItemClick(item) })
+                    }
                 }
             }
         }
@@ -1760,7 +1834,7 @@ private fun AiCenterOrbNavItem(
     onClick: () -> Unit
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "ai_orb_anim")
-    val glowAlpha by infiniteTransition.animateFloat(
+    val glowAlphaState = infiniteTransition.animateFloat(
         initialValue = 0.45f,
         targetValue = 0.95f,
         animationSpec = infiniteRepeatable(
@@ -1769,6 +1843,15 @@ private fun AiCenterOrbNavItem(
         ),
         label = "glow_pulse"
     )
+    val auraBrush = remember(accentColor) {
+        Brush.radialGradient(
+            colors = listOf(
+                accentColor.copy(alpha = 0.75f),
+                accentColor.copy(alpha = 0.35f),
+                Color.Transparent
+            )
+        )
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1786,16 +1869,11 @@ private fun AiCenterOrbNavItem(
             modifier = Modifier.size(58.dp),
             contentAlignment = Alignment.Center
         ) {
-            // Ethereal Radial Glow Aura
+            // Ethereal Radial Glow Aura (read animation state in draw phase to prevent recomposition lag)
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = glowAlpha * 0.75f),
-                            accentColor.copy(alpha = glowAlpha * 0.35f),
-                            Color.Transparent
-                        )
-                    )
+                    brush = auraBrush,
+                    alpha = glowAlphaState.value
                 )
             }
 
@@ -2952,6 +3030,7 @@ private fun AnalysisDetailSheet(
 @Composable
 private fun HistoryTabContent(
     historyViewModel: HistoryViewModel = viewModel(),
+    onHistoryCleared: () -> Unit = {},
     onItemClick: (AnalysisItem) -> Unit
 ) {
     val uiState by historyViewModel.uiState.collectAsState()
@@ -2981,6 +3060,7 @@ private fun HistoryTabContent(
                     onClick = {
                         showClearConfirmDialog = false
                         historyViewModel.clearAllHistory()
+                        onHistoryCleared()
                     }
                 ) {
                     Text("Clear All", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
@@ -2996,243 +3076,254 @@ private fun HistoryTabContent(
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState())
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(20.dp)
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Top Row: Title + Refresh/Clear Icon
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        item(key = "history_top_controls") {
             Column {
-                Text(text = "Analysis History", color = Color(0xFF0F172A), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(text = "Your checks, all in one place", color = Color(0xFF64748B), fontSize = 13.sp)
-            }
+                Spacer(modifier = Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Refresh Button
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFFF1F5F9))
-                        .clickable { historyViewModel.loadHistory() },
-                    contentAlignment = Alignment.Center
+                // Top Row: Title + Refresh/Clear Icon
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(text = "↻", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                    Column {
+                        Text(text = "Analysis History", color = Color(0xFF0F172A), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(text = "Your checks, all in one place", color = Color(0xFF64748B), fontSize = 13.sp)
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // Refresh Button
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFF1F5F9))
+                                .clickable { historyViewModel.loadHistory() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(text = "↻", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                        }
+
+                        // Clear All Button (if items exist)
+                        if (uiState.items.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFFFEE2E2))
+                                    .clickable { showClearConfirmDialog = true },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(text = "🗑️", fontSize = 14.sp)
+                            }
+                        }
+                    }
                 }
 
-                // Clear All Button (if items exist)
-                if (uiState.items.isNotEmpty()) {
-                    Box(
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Error Banner
+                if (uiState.errorMessage != null) {
+                    Card(
                         modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFFFEE2E2))
-                            .clickable { showClearConfirmDialog = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = "🗑️", fontSize = 14.sp)
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Error Banner
-        if (uiState.errorMessage != null) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
-                border = BorderStroke(1.dp, Color(0xFFFECACA)),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = uiState.errorMessage ?: "",
-                        color = Color(0xFF991B1B),
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { historyViewModel.loadHistory() }) {
-                        Text("Retry", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    }
-                }
-            }
-        }
-
-        // Status Message Banner
-        if (uiState.statusMessage != null) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FDF4)),
-                border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = uiState.statusMessage ?: "",
-                        color = Color(0xFF166534),
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { historyViewModel.clearStatusMessage() }) {
-                        Text("Dismiss", color = Color(0xFF16A34A), fontSize = 12.sp)
-                    }
-                }
-            }
-        }
-
-        // Search Bar
-        OutlinedTextField(
-            value = uiState.searchQuery,
-            onValueChange = { historyViewModel.onSearchQueryChange(it) },
-            placeholder = { Text("Search analysis", color = Color(0xFF94A3B8)) },
-            leadingIcon = {
-                Canvas(modifier = Modifier.size(16.dp)) {
-                    drawCircle(color = Color(0xFF94A3B8), radius = 5.dp.toPx(), style = Stroke(width = 2.dp.toPx()))
-                    drawLine(color = Color(0xFF94A3B8), start = Offset(11.dp.toPx(), 11.dp.toPx()), end = Offset(size.width, size.height), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
-                focusedBorderColor = Color(0xFF2563EB),
-                unfocusedBorderColor = Color(0xFFE2E8F0)
-            ),
-            singleLine = true
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Filter Chips Row
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            listOf("All", "Real", "Fake", "Uncertain").forEach { filter ->
-                val isSelected = uiState.selectedFilter == filter
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (isSelected) Color(0xFF0F172A) else Color(0xFFF1F5F9))
-                        .clickable { historyViewModel.onFilterChange(filter) }
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        text = filter,
-                        color = if (isSelected) Color.White else Color(0xFF475569),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        if (uiState.isLoading && uiState.items.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = Color(0xFF2563EB))
-            }
-        } else if (filteredItems.isEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.BookmarkBorder,
-                        contentDescription = null,
-                        tint = Color(0xFF94A3B8),
-                        modifier = Modifier.size(48.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = if (uiState.searchQuery.isNotBlank()) "No Matching Checks" else "No Verification History",
-                        color = Color(0xFF0F172A),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = if (uiState.searchQuery.isNotBlank()) "Try searching for a different keyword or filter." else "Fact checks you submit in FactScan AI will appear here automatically.",
-                        color = Color(0xFF64748B),
-                        fontSize = 13.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = { historyViewModel.loadHistory() },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+                        border = BorderStroke(1.dp, Color(0xFFFECACA)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Refresh History", color = Color.White, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = uiState.errorMessage ?: "",
+                                color = Color(0xFF991B1B),
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { historyViewModel.loadHistory() }) {
+                                Text("Retry", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+
+                // Status Message Banner
+                if (uiState.statusMessage != null) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FDF4)),
+                        border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = uiState.statusMessage ?: "",
+                                color = Color(0xFF166534),
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { historyViewModel.clearStatusMessage() }) {
+                                Text("Dismiss", color = Color(0xFF16A34A), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+
+                // Search Bar
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = { historyViewModel.onSearchQueryChange(it) },
+                    placeholder = { Text("Search analysis", color = Color(0xFF94A3B8)) },
+                    leadingIcon = {
+                        Canvas(modifier = Modifier.size(16.dp)) {
+                            drawCircle(color = Color(0xFF94A3B8), radius = 5.dp.toPx(), style = Stroke(width = 2.dp.toPx()))
+                            drawLine(color = Color(0xFF94A3B8), start = Offset(11.dp.toPx(), 11.dp.toPx()), end = Offset(size.width, size.height), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedBorderColor = Color(0xFF2563EB),
+                        unfocusedBorderColor = Color(0xFFE2E8F0)
+                    ),
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Filter Chips Row
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    listOf("All", "Real", "Fake", "Uncertain").forEach { filter ->
+                        val isSelected = uiState.selectedFilter == filter
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(if (isSelected) Color(0xFF0F172A) else Color(0xFFF1F5F9))
+                                .clickable { historyViewModel.onFilterChange(filter) }
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = filter,
+                                color = if (isSelected) Color.White else Color(0xFF475569),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+        }
+
+        if (uiState.isLoading && uiState.items.isEmpty()) {
+            item(key = "history_loading") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = Color(0xFF2563EB))
+                }
+            }
+        } else if (filteredItems.isEmpty()) {
+            item(key = "history_empty") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.BookmarkBorder,
+                            contentDescription = null,
+                            tint = Color(0xFF94A3B8),
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = if (uiState.searchQuery.isNotBlank()) "No Matching Checks" else "No Verification History",
+                            color = Color(0xFF0F172A),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = if (uiState.searchQuery.isNotBlank()) "Try searching for a different keyword or filter." else "Fact checks you submit in FactScan AI will appear here automatically.",
+                            color = Color(0xFF64748B),
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = { historyViewModel.loadHistory() },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Refresh History", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
         } else {
-            // RECENT ACTIVITY header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "RECENT ACTIVITY",
-                    color = Color(0xFF2563EB),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
-                )
-                Text(
-                    text = " checks found",
-                    color = Color(0xFF64748B),
-                    fontSize = 11.sp
-                )
+            item(key = "history_section_header") {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "RECENT ACTIVITY",
+                            color = Color(0xFF2563EB),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                        Text(
+                            text = "${filteredItems.size} checks found",
+                            color = Color(0xFF64748B),
+                            fontSize = 11.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            filteredItems.forEach { item ->
+            items(
+                items = filteredItems,
+                key = { "h_${it.id}_${it.timestamp}" }
+            ) { item ->
                 RecentAnalysisCard(
                     item = item,
                     onClick = { onItemClick(item) },
@@ -3242,12 +3333,14 @@ private fun HistoryTabContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        item(key = "history_bottom_spacer") {
+            Spacer(modifier = Modifier.height(32.dp))
+        }
     }
 }
 
 @Composable
-private fun InsightsTabContent() {
+private fun InsightsTabContent(refreshKey: Int = 0) {
     val theme = com.simats.factscanai.ui.theme.AppTheme.colors
     val coroutineScope = rememberCoroutineScope()
     val contentRepository = remember { com.simats.factscanai.data.repository.ContentRepositoryImpl() }
@@ -3255,7 +3348,7 @@ private fun InsightsTabContent() {
     var personalAnalysis by remember { mutableStateOf<PersonalAnalysisResponse?>(null) }
     var isLoadingAnalysis by remember { mutableStateOf(true) }
 
-    LaunchedEffect(activityPeriod) {
+    LaunchedEffect(activityPeriod, refreshKey) {
         isLoadingAnalysis = true
         val res = withContext(Dispatchers.IO) {
             contentRepository.getPersonalAnalysis(activityPeriod.lowercase())
@@ -3734,231 +3827,242 @@ private fun SavedTabContent(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState())
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(20.dp)
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Top Row: Title + Refresh Button
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        item(key = "saved_top_controls") {
             Column {
-                Text(text = "Saved Articles", color = Color(0xFF0F172A), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(text = "Keep the truth in focus", color = Color(0xFF64748B), fontSize = 13.sp)
-            }
+                Spacer(modifier = Modifier.height(12.dp))
 
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF1F5F9))
-                    .clickable { savedViewModel.loadSavedArticles() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = "Refresh Bookmarks",
-                    tint = Color(0xFF334155),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Error Banner
-        if (uiState.errorMessage != null) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
-                border = BorderStroke(1.dp, Color(0xFFFECACA)),
-                shape = RoundedCornerShape(12.dp)
-            ) {
+                // Top Row: Title + Refresh Button
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = uiState.errorMessage ?: "",
-                        color = Color(0xFF991B1B),
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { savedViewModel.loadSavedArticles() }) {
-                        Text("Retry", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Column {
+                        Text(text = "Saved Articles", color = Color(0xFF0F172A), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(text = "Keep the truth in focus", color = Color(0xFF64748B), fontSize = 13.sp)
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFFF1F5F9))
+                            .clickable { savedViewModel.loadSavedArticles() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh Bookmarks",
+                            tint = Color(0xFF334155),
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
-            }
-        }
 
-        // Status Message Banner
-        if (uiState.statusMessage != null) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FDF4)),
-                border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = uiState.statusMessage ?: "",
-                        color = Color(0xFF166534),
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { savedViewModel.clearStatusMessage() }) {
-                        Text("Dismiss", color = Color(0xFF16A34A), fontSize = 12.sp)
-                    }
-                }
-            }
-        }
+                Spacer(modifier = Modifier.height(16.dp))
 
-        // Search Bar
-        OutlinedTextField(
-            value = uiState.searchQuery,
-            onValueChange = { savedViewModel.onSearchQueryChange(it) },
-            placeholder = { Text("Search saved articles", color = Color(0xFF94A3B8)) },
-            leadingIcon = {
-                Canvas(modifier = Modifier.size(16.dp)) {
-                    drawCircle(color = Color(0xFF94A3B8), radius = 5.dp.toPx(), style = Stroke(width = 2.dp.toPx()))
-                    drawLine(color = Color(0xFF94A3B8), start = Offset(11.dp.toPx(), 11.dp.toPx()), end = Offset(size.width, size.height), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
-                focusedBorderColor = Color(0xFF2563EB),
-                unfocusedBorderColor = Color(0xFFE2E8F0)
-            ),
-            singleLine = true
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Filter Chips Row
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            listOf("All", "Real", "Fake", "Uncertain").forEach { filter ->
-                val isSelected = uiState.selectedFilter == filter
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (isSelected) Color(0xFF0F172A) else Color(0xFFF1F5F9))
-                        .clickable { savedViewModel.onFilterChange(filter) }
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        text = filter,
-                        color = if (isSelected) Color.White else Color(0xFF475569),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        if (uiState.isLoading && uiState.items.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = Color(0xFF2563EB))
-            }
-        } else if (filteredSaved.isEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.BookmarkBorder,
-                        contentDescription = null,
-                        tint = Color(0xFF94A3B8),
-                        modifier = Modifier.size(48.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = if (uiState.searchQuery.isNotBlank()) "No Matching Bookmarks" else "No Saved Articles",
-                        color = Color(0xFF0F172A),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = if (uiState.searchQuery.isNotBlank()) "No bookmarked articles match your search." else "Bookmark important fact checks from History or Recent Checks to review them anytime.",
-                        color = Color(0xFF64748B),
-                        fontSize = 13.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = { savedViewModel.loadSavedArticles() },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                // Error Banner
+                if (uiState.errorMessage != null) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+                        border = BorderStroke(1.dp, Color(0xFFFECACA)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Refresh Bookmarks", color = Color.White, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = uiState.errorMessage ?: "",
+                                color = Color(0xFF991B1B),
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { savedViewModel.loadSavedArticles() }) {
+                                Text("Retry", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+
+                // Status Message Banner
+                if (uiState.statusMessage != null) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FDF4)),
+                        border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = uiState.statusMessage ?: "",
+                                color = Color(0xFF166534),
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { savedViewModel.clearStatusMessage() }) {
+                                Text("Dismiss", color = Color(0xFF16A34A), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+
+                // Search Bar
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = { savedViewModel.onSearchQueryChange(it) },
+                    placeholder = { Text("Search saved articles", color = Color(0xFF94A3B8)) },
+                    leadingIcon = {
+                        Canvas(modifier = Modifier.size(16.dp)) {
+                            drawCircle(color = Color(0xFF94A3B8), radius = 5.dp.toPx(), style = Stroke(width = 2.dp.toPx()))
+                            drawLine(color = Color(0xFF94A3B8), start = Offset(11.dp.toPx(), 11.dp.toPx()), end = Offset(size.width, size.height), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedBorderColor = Color(0xFF2563EB),
+                        unfocusedBorderColor = Color(0xFFE2E8F0)
+                    ),
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Filter Chips Row
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    listOf("All", "Real", "Fake", "Uncertain").forEach { filter ->
+                        val isSelected = uiState.selectedFilter == filter
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(if (isSelected) Color(0xFF0F172A) else Color(0xFFF1F5F9))
+                                .clickable { savedViewModel.onFilterChange(filter) }
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = filter,
+                                color = if (isSelected) Color.White else Color(0xFF475569),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+        }
+
+        if (uiState.isLoading && uiState.items.isEmpty()) {
+            item(key = "saved_loading") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = Color(0xFF2563EB))
+                }
+            }
+        } else if (filteredSaved.isEmpty()) {
+            item(key = "saved_empty") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.BookmarkBorder,
+                            contentDescription = null,
+                            tint = Color(0xFF94A3B8),
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = if (uiState.searchQuery.isNotBlank()) "No Matching Bookmarks" else "No Saved Articles",
+                            color = Color(0xFF0F172A),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = if (uiState.searchQuery.isNotBlank()) "No bookmarked articles match your search." else "Bookmark important fact checks from History or Recent Checks to review them anytime.",
+                            color = Color(0xFF64748B),
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = { savedViewModel.loadSavedArticles() },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Refresh Bookmarks", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
         } else {
-            // ALL SAVED ARTICLES header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "ALL SAVED ARTICLES",
-                    color = Color(0xFF2563EB),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
-                )
-                Text(
-                    text = " saved",
-                    color = Color(0xFF64748B),
-                    fontSize = 11.sp
-                )
+            item(key = "saved_section_header") {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "ALL SAVED ARTICLES",
+                            color = Color(0xFF2563EB),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                        Text(
+                            text = "${filteredSaved.size} saved",
+                            color = Color(0xFF64748B),
+                            fontSize = 11.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            filteredSaved.forEach { item ->
+            items(
+                items = filteredSaved,
+                key = { "s_${it.id}_${it.timestamp}" }
+            ) { item ->
                 SavedArticleCard(
                     item = item,
                     onClick = { onItemClick(item) },
@@ -3968,7 +4072,9 @@ private fun SavedTabContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        item(key = "saved_bottom_spacer") {
+            Spacer(modifier = Modifier.height(32.dp))
+        }
     }
 }
 
