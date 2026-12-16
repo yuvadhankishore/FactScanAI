@@ -20,13 +20,18 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-          cache: 'gradle'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Grant gradlew execute permission
-        run: chmod +x gradlew
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare Gradle wrapper and clean Windows local.properties
+        run: |
+          rm -f local.properties
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
 
       - name: Compile Debug Kotlin
-        run: ./gradlew compileDebugKotlin --no-daemon
+        run: ./gradlew compileDebugKotlin --stacktrace --no-daemon
