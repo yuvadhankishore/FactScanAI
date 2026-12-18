@@ -30,6 +30,8 @@ class SavedViewModel @JvmOverloads constructor(
     val uiState: StateFlow<SavedUiState> = _uiState.asStateFlow()
 
     private var storage: VerificationStorage? = null
+    private var inFlightLoad: Boolean = false
+    private var lastLoadedAtMs: Long = 0L
 
     fun setStorage(verificationStorage: VerificationStorage) {
         this.storage = verificationStorage
@@ -38,37 +40,44 @@ class SavedViewModel @JvmOverloads constructor(
     }
 
     fun resetForUserSwitch() {
+        lastLoadedAtMs = 0L
         _uiState.update { SavedUiState() }
     }
 
-    init {
-        loadSavedArticles()
-    }
-
-    fun loadSavedArticles() {
+    fun loadSavedArticles(force: Boolean = true) {
+        val now = System.currentTimeMillis()
+        if (inFlightLoad || (!force && now - lastLoadedAtMs < 600L)) return
+        inFlightLoad = true
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            val result = repository.getSavedArticles()
-            result.onSuccess { response ->
-                val backendItems = response.savedArticles.map { it.toAnalysisItem() }
-                val localSaved = storage?.getAllRecords()?.filter { it.isSaved } ?: emptyList()
-                val merged = (backendItems + localSaved).distinctBy { it.id }
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        items = merged,
-                        errorMessage = null
-                    )
+            try {
+                if (_uiState.value.items.isEmpty()) {
+                    _uiState.update { it.copy(isLoading = true, errorMessage = null) }
                 }
-            }.onFailure { err ->
-                val localSaved = storage?.getAllRecords()?.filter { it.isSaved } ?: emptyList()
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        items = localSaved,
-                        errorMessage = if (localSaved.isEmpty()) err.message ?: "Failed to load saved articles" else null
-                    )
+                val result = repository.getSavedArticles()
+                result.onSuccess { response ->
+                    lastLoadedAtMs = System.currentTimeMillis()
+                    val backendItems = response.savedArticles.map { it.toAnalysisItem() }
+                    val localSaved = storage?.getAllRecords()?.filter { it.isSaved } ?: emptyList()
+                    val merged = (backendItems + localSaved).distinctBy { it.id }
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            items = merged,
+                            errorMessage = null
+                        )
+                    }
+                }.onFailure { err ->
+                    val localSaved = storage?.getAllRecords()?.filter { it.isSaved } ?: emptyList()
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            items = localSaved,
+                            errorMessage = if (localSaved.isEmpty()) err.message ?: "Failed to load saved articles" else null
+                        )
+                    }
                 }
+            } finally {
+                inFlightLoad = false
             }
         }
     }

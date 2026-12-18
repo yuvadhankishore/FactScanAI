@@ -19,11 +19,15 @@ class VerificationStorage(val context: Context) {
     private var memoryCache: List<AnalysisItem>? = null
 
     @Volatile
+    private var summaryCache: com.simats.factscanai.data.model.AnalysisSummaryDto? = null
+
+    @Volatile
     private var cachedUserId: Int = Int.MIN_VALUE
 
     companion object {
         private const val PREF_NAME = "factscan_verifications_db"
         private const val KEY_RECORDS = "user_verification_records"
+        private const val KEY_SUMMARY = "user_personal_summary"
     }
 
     private fun activeUserId(): Int {
@@ -34,10 +38,49 @@ class VerificationStorage(val context: Context) {
         return if (uid > 0) "${KEY_RECORDS}_$uid" else KEY_RECORDS
     }
 
+    private fun userSummaryKey(uid: Int = activeUserId()): String {
+        return if (uid > 0) "${KEY_SUMMARY}_$uid" else KEY_SUMMARY
+    }
+
     @Synchronized
     fun invalidateCache() {
         memoryCache = null
+        summaryCache = null
         cachedUserId = Int.MIN_VALUE
+    }
+
+    @Synchronized
+    fun getPersonalSummary(): com.simats.factscanai.data.model.AnalysisSummaryDto? {
+        val uid = activeUserId()
+        if (uid <= 0) {
+            summaryCache = null
+            return null
+        }
+        if (cachedUserId != uid) {
+            memoryCache = null
+            summaryCache = null
+            cachedUserId = uid
+        }
+        summaryCache?.let { return it }
+
+        val json = prefs.getString(userSummaryKey(uid), null)
+        if (json.isNullOrBlank()) return null
+        return try {
+            val parsed = gson.fromJson(json, com.simats.factscanai.data.model.AnalysisSummaryDto::class.java)
+            summaryCache = parsed
+            parsed
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    @Synchronized
+    fun savePersonalSummary(summary: com.simats.factscanai.data.model.AnalysisSummaryDto) {
+        val uid = activeUserId()
+        if (uid <= 0) return
+        cachedUserId = uid
+        summaryCache = summary
+        prefs.edit().putString(userSummaryKey(uid), gson.toJson(summary)).apply()
     }
 
     /**
@@ -47,6 +90,11 @@ class VerificationStorage(val context: Context) {
     @Synchronized
     fun getAllRecords(): List<AnalysisItem> {
         val uid = activeUserId()
+        if (uid <= 0) {
+            memoryCache = emptyList()
+            cachedUserId = Int.MIN_VALUE
+            return emptyList()
+        }
         if (cachedUserId != uid) {
             memoryCache = null
             cachedUserId = uid
@@ -167,8 +215,27 @@ class VerificationStorage(val context: Context) {
     fun clearAll() {
         val uid = activeUserId()
         memoryCache = emptyList()
+        summaryCache = null
         cachedUserId = uid
-        prefs.edit().remove(userRecordsKey(uid)).apply()
+        prefs.edit().remove(userRecordsKey(uid)).remove(userSummaryKey(uid)).remove(KEY_RECORDS).remove(KEY_SUMMARY).commit()
+    }
+
+    @Synchronized
+    fun replaceAllRecords(items: List<AnalysisItem>) {
+        val uid = activeUserId()
+        if (uid <= 0) return
+        val copy = items.toList()
+        memoryCache = copy
+        cachedUserId = uid
+        prefs.edit().putString(userRecordsKey(uid), gson.toJson(copy)).apply()
+    }
+
+    @Synchronized
+    fun clearAllAccountsData() {
+        memoryCache = emptyList()
+        summaryCache = null
+        cachedUserId = Int.MIN_VALUE
+        prefs.edit().clear().commit()
     }
 
     /**

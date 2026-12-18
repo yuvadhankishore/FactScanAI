@@ -90,8 +90,10 @@ class MainActivity : ComponentActivity() {
         // Initialize notification channels
         NotificationHelper.createNotificationChannels(this)
 
-        // Initialize offline neural fact-check engine
-        com.simats.factscanai.data.local.OfflineFactCheckEngine.initialize(applicationContext)
+        // Preload 7.2MB classifier & ONNX model off the main UI thread so Home renders instantly
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            com.simats.factscanai.data.local.OfflineFactCheckEngine.initialize(applicationContext)
+        }
 
         // Request notification access on Android 13+ (API 33+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

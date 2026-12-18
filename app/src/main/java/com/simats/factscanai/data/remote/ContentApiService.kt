@@ -64,7 +64,8 @@ interface ContentApiService {
 
     @GET("api/personal_analysis.php")
     suspend fun getPersonalAnalysis(
-        @Query("period") period: String = "week"
+        @Query("period") period: String = "week",
+        @Query("refresh") refresh: Int = 1
     ): Response<com.simats.factscanai.data.model.PersonalAnalysisResponse>
 
     @POST("api/chat.php")

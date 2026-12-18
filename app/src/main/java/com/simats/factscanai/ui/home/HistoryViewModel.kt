@@ -30,6 +30,8 @@ class HistoryViewModel @JvmOverloads constructor(
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
 
     private var storage: VerificationStorage? = null
+    private var inFlightLoad: Boolean = false
+    private var lastLoadedAtMs: Long = 0L
 
     fun setStorage(verificationStorage: VerificationStorage) {
         this.storage = verificationStorage
@@ -39,39 +41,43 @@ class HistoryViewModel @JvmOverloads constructor(
     }
 
     fun resetForUserSwitch() {
+        lastLoadedAtMs = 0L
         _uiState.update { HistoryUiState() }
     }
 
-    init {
-        loadHistory()
-    }
-
-    fun loadHistory() {
+    fun loadHistory(force: Boolean = true) {
+        val now = System.currentTimeMillis()
+        if (inFlightLoad || (!force && now - lastLoadedAtMs < 600L)) return
+        inFlightLoad = true
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            val result = repository.getHistory(page = 1, limit = 50)
-            result.onSuccess { response ->
-                val backendItems = response.history.map { it.toAnalysisItem() }
-                val localItems = storage?.getAllRecords() ?: emptyList()
-
-                // Merge authentic backend records and authentic local storage records
-                val merged = (backendItems + localItems).distinctBy { it.id }
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        items = merged,
-                        errorMessage = null
-                    )
+            try {
+                if (_uiState.value.items.isEmpty()) {
+                    _uiState.update { it.copy(isLoading = true, errorMessage = null) }
                 }
-            }.onFailure { err ->
-                val localItems = storage?.getAllRecords() ?: emptyList()
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        items = localItems,
-                        errorMessage = if (localItems.isEmpty()) err.message ?: "Failed to load history" else null
-                    )
+                val result = repository.getHistory(page = 1, limit = 50)
+                result.onSuccess { response ->
+                    lastLoadedAtMs = System.currentTimeMillis()
+                    val backendItems = response.history.map { it.toAnalysisItem() }
+                    storage?.replaceAllRecords(backendItems)
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            items = backendItems,
+                            errorMessage = null
+                        )
+                    }
+                }.onFailure { err ->
+                    val localItems = storage?.getAllRecords() ?: emptyList()
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            items = localItems,
+                            errorMessage = if (localItems.isEmpty()) err.message ?: "Failed to load history" else null
+                        )
+                    }
                 }
+            } finally {
+                inFlightLoad = false
             }
         }
     }

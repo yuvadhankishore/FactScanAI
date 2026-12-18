@@ -105,7 +105,7 @@ class SessionManager(context: Context) {
             .remove(KEY_EMAIL)
             .remove(KEY_LANGUAGE)
             .remove(KEY_ACCENT_COLOR)
-            .apply()
+            .commit()
         RetrofitClient.setUserId(null)
     }
 

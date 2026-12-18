@@ -16,8 +16,65 @@ object RetrofitClient {
     @Volatile
     private var lastWorkingHost: String? = null
 
+    private val discoveryLock = Any()
+
     fun setUserId(id: Int?) {
         currentUserId = id
+    }
+
+    private fun tryCandidateHosts(
+        chain: okhttp3.Interceptor.Chain,
+        request: okhttp3.Request,
+        initialActiveHost: String?
+    ): okhttp3.Response {
+        val originalUrl = request.url
+        val candidateHosts = buildList {
+            initialActiveHost?.let { add(it) }
+            add(originalUrl.host)
+            add("127.0.0.1")
+            add("172.23.51.69")
+            add("10.0.2.2")
+            add("luncheon-paternity-zigzagged.ngrok-free.dev")
+        }.distinct()
+
+        var lastException: java.io.IOException? = null
+
+        for (targetHost in candidateHosts) {
+            try {
+                val isHttps = targetHost.contains("ngrok")
+                val newUrl = originalUrl.newBuilder()
+                    .scheme(if (isHttps) "https" else "http")
+                    .host(targetHost)
+                    .port(if (isHttps) 443 else 80)
+                    .build()
+                val candidateRequest = request.newBuilder().url(newUrl).build()
+
+                // Fail fast (850ms) on dead LAN hosts during discovery so UI loads immediately
+                val scopedChain = if (targetHost != initialActiveHost && !isHttps) {
+                    chain.withConnectTimeout(850, TimeUnit.MILLISECONDS)
+                } else {
+                    chain
+                }
+
+                val response = scopedChain.proceed(candidateRequest)
+                if (response.isSuccessful || response.code < 500 || targetHost == initialActiveHost) {
+                    lastWorkingHost = targetHost
+                    return response
+                }
+                response.close()
+            } catch (e: java.io.IOException) {
+                if (targetHost == initialActiveHost) {
+                    lastWorkingHost = null
+                }
+                lastException = e
+            }
+        }
+
+        if (lastException != null) {
+            throw lastException
+        } else {
+            return chain.proceed(request)
+        }
     }
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
@@ -38,56 +95,16 @@ object RetrofitClient {
             }
 
             val request = requestBuilder.build()
-            val originalUrl = request.url
-
-            // Prioritize last working host first to eliminate multi-second failover delays
-            val activeHost = lastWorkingHost
-            val candidateHosts = buildList {
-                activeHost?.let { add(it) }
-                add(originalUrl.host)
-                add("127.0.0.1")
-                add("172.23.51.69")
-                add("10.0.2.2")
-                add("luncheon-paternity-zigzagged.ngrok-free.dev")
-            }.distinct()
-
-            var lastException: java.io.IOException? = null
-
-            for (targetHost in candidateHosts) {
-                try {
-                    val isHttps = targetHost.contains("ngrok")
-                    val newUrl = originalUrl.newBuilder()
-                        .scheme(if (isHttps) "https" else "http")
-                        .host(targetHost)
-                        .port(if (isHttps) 443 else 80)
-                        .build()
-                    val candidateRequest = request.newBuilder().url(newUrl).build()
-
-                    // Fail fast (2.5s) on LAN/loopback host discovery so dead hosts never stall UI
-                    val scopedChain = if (targetHost != activeHost && !isHttps) {
-                        chain.withConnectTimeout(2500, TimeUnit.MILLISECONDS)
-                    } else {
-                        chain
-                    }
-
-                    val response = scopedChain.proceed(candidateRequest)
-                    if (response.isSuccessful || response.code < 500 || targetHost == activeHost) {
-                        lastWorkingHost = targetHost // Cache active working host for instant future requests
-                        return@addInterceptor response
-                    }
-                    response.close()
-                } catch (e: java.io.IOException) {
-                    if (targetHost == activeHost) {
-                        lastWorkingHost = null
-                    }
-                    lastException = e
-                }
+            val activeHost = lastWorkingHost ?: synchronized(discoveryLock) {
+                lastWorkingHost
             }
-
-            if (lastException != null) {
-                throw lastException
+            if (activeHost != null) {
+                tryCandidateHosts(chain, request, activeHost)
             } else {
-                chain.proceed(request)
+                // Serialize only initial host discovery so concurrent startup calls reuse one discovery pass
+                synchronized(discoveryLock) {
+                    tryCandidateHosts(chain, request, lastWorkingHost)
+                }
             }
         }
         .addInterceptor(loggingInterceptor)

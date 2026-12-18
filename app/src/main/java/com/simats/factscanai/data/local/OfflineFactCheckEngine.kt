@@ -187,6 +187,7 @@ object OfflineFactCheckEngine {
         }
     }
 
+    @Synchronized
     fun initialize(context: Context) {
         if (isInitialized) return
         try {

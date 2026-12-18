@@ -67,18 +67,24 @@ fun AuthScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val sessionManager = remember { SessionManager(context) }
+    var isSignUp by remember { mutableStateOf(true) }
 
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
             uiState.user?.let { user ->
+                val storage = com.simats.factscanai.data.local.VerificationStorage(context)
+                val prevUid = sessionManager.getUserId()
+                if (isSignUp || (prevUid > 0 && prevUid != user.id)) {
+                    storage.clearAllAccountsData()
+                } else {
+                    storage.invalidateCache()
+                }
                 sessionManager.saveSession(user)
             }
             onAuthSuccess()
             viewModel.resetState()
         }
     }
-
-    var isSignUp by remember { mutableStateOf(true) }
 
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }

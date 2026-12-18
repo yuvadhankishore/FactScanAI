@@ -169,13 +169,15 @@ fun HomeScreen(
     val savedViewModel: SavedViewModel = viewModel(key = "saved_$currentUserId")
     val factCheckViewModel: com.simats.factscanai.ui.analysis.FactCheckViewModel = viewModel(key = "factcheck_$currentUserId")
     val contentRepository = remember { com.simats.factscanai.data.repository.ContentRepositoryImpl() }
-    var homePersonalSummary by remember(currentUserId) { mutableStateOf<AnalysisSummaryDto?>(null) }
+    var homePersonalSummary by remember(currentUserId) {
+        mutableStateOf(verificationStorage.getPersonalSummary())
+    }
     var resumeRefreshTick by remember { mutableIntStateOf(0) }
     var selectedTab by remember { mutableStateOf(HomeTab.HOME) }
     var showInsightsFromProfile by remember { mutableStateOf(false) }
     var showActivitySlide by remember { mutableStateOf(false) }
     val recentAnalyses = remember(currentUserId) {
-        mutableStateOf<List<AnalysisItem>>(emptyList())
+        mutableStateOf(verificationStorage.getAllRecords())
     }
 
     DisposableEffect(context) {
@@ -183,9 +185,14 @@ fun HomeScreen(
         if (lifecycleOwner == null) {
             onDispose {}
         } else {
+            var ignoreInitialResume = true
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
-                    resumeRefreshTick++
+                    if (ignoreInitialResume) {
+                        ignoreInitialResume = false
+                    } else {
+                        resumeRefreshTick++
+                    }
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
@@ -196,41 +203,70 @@ fun HomeScreen(
     }
 
     LaunchedEffect(currentUserId) {
-        val loadedRecords = withContext(Dispatchers.IO) {
-            verificationStorage.invalidateCache()
+        val (loadedRecords, loadedSummary) = withContext(Dispatchers.IO) {
             verificationStorage.prewarmCache()
-            verificationStorage.getAllRecords()
+            verificationStorage.getAllRecords() to verificationStorage.getPersonalSummary()
         }
         recentAnalyses.value = loadedRecords
-        historyViewModel.resetForUserSwitch()
-        savedViewModel.resetForUserSwitch()
+        if (loadedSummary != null) {
+            homePersonalSummary = loadedSummary
+        }
         factCheckViewModel.resetState()
         historyViewModel.setStorage(verificationStorage)
         savedViewModel.setStorage(verificationStorage)
         factCheckViewModel.setStorage(verificationStorage)
-        if (selectedTab != HomeTab.HOME && selectedTab != HomeTab.HISTORY) {
-            historyViewModel.loadHistory()
-        }
-        savedViewModel.loadSavedArticles()
+        savedViewModel.loadSavedArticles(force = false)
     }
 
-    LaunchedEffect(currentUserId, selectedTab, resumeRefreshTick) {
-        val shouldLoadHistory = selectedTab == HomeTab.HOME || selectedTab == HomeTab.HISTORY || resumeRefreshTick > 0
-        val shouldLoadPersonal = selectedTab == HomeTab.HOME || resumeRefreshTick > 0
+    LaunchedEffect(currentUserId, selectedTab, showActivitySlide, resumeRefreshTick) {
+        val shouldLoadHistory = (selectedTab == HomeTab.HOME && !showActivitySlide) || selectedTab == HomeTab.HISTORY || resumeRefreshTick > 0
+        val shouldLoadPersonal = (selectedTab == HomeTab.HOME && !showActivitySlide) || resumeRefreshTick > 0
         val shouldLoadSaved = selectedTab == HomeTab.SAVED || resumeRefreshTick > 0
 
         if (shouldLoadHistory) {
-            historyViewModel.loadHistory()
+            historyViewModel.loadHistory(force = resumeRefreshTick > 0)
         }
         if (shouldLoadSaved && resumeRefreshTick > 0) {
-            savedViewModel.loadSavedArticles()
+            savedViewModel.loadSavedArticles(force = true)
         }
         if (shouldLoadPersonal) {
-            val paRes = withContext(Dispatchers.IO) {
+            var paRes = withContext(Dispatchers.IO) {
                 contentRepository.getPersonalAnalysis("week")
             }
+            if (paRes.isFailure) {
+                kotlinx.coroutines.delay(400L)
+                paRes = withContext(Dispatchers.IO) {
+                    contentRepository.getPersonalAnalysis("week")
+                }
+            }
             paRes.onSuccess { data ->
-                homePersonalSummary = data.summary
+                data.summary?.let { summary ->
+                    homePersonalSummary = summary
+                    withContext(Dispatchers.IO) {
+                        verificationStorage.savePersonalSummary(summary)
+                    }
+                }
+            }
+        }
+    }
+
+    // Live cross-platform sync poll while user is viewing Home dashboard (catches Web searches in near real time)
+    LaunchedEffect(currentUserId, selectedTab, showActivitySlide) {
+        if (currentUserId > 0 && selectedTab == HomeTab.HOME && !showActivitySlide) {
+            while (true) {
+                kotlinx.coroutines.delay(2500L)
+                historyViewModel.loadHistory(force = true)
+                val paRes = withContext(Dispatchers.IO) {
+                    contentRepository.getPersonalAnalysis("week")
+                }
+                paRes.onSuccess { data ->
+                    data.summary?.let { summary ->
+                        homePersonalSummary = summary
+                        withContext(Dispatchers.IO) {
+                            verificationStorage.savePersonalSummary(summary)
+                        }
+                    }
+                }
             }
         }
     }
@@ -295,8 +331,8 @@ fun HomeScreen(
                     HomeTab.HOME -> {
                         val historyUiState by historyViewModel.uiState.collectAsState()
                         val mergedHomeRecent = remember(historyUiState.items, recentAnalyses.value) {
-                            if (historyUiState.items.isNotEmpty()) {
-                                (historyUiState.items + recentAnalyses.value).distinctBy { it.id }
+                            if (historyUiState.items.isNotEmpty() || !historyUiState.isLoading) {
+                                historyUiState.items
                             } else {
                                 recentAnalyses.value
                             }
@@ -318,11 +354,18 @@ fun HomeScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(text = "Back to Home", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                                 }
-                                InsightsTabContent(refreshKey = resumeRefreshTick)
+                                InsightsTabContent(
+                                    refreshKey = resumeRefreshTick,
+                                    onSummaryLoaded = { summary ->
+                                        homePersonalSummary = summary
+                                        verificationStorage.savePersonalSummary(summary)
+                                    }
+                                )
                             }
                         } else {
                             HomeMainContent(
                                 userName = currentUserName,
+                                userEmail = currentUserEmail,
                                 sharedContent = sharedContent,
                                 onClearSharedContent = onClearSharedContent,
                                 recentList = mergedHomeRecent,
@@ -341,6 +384,8 @@ fun HomeScreen(
                                 onUploadClick = onNavigateToUpload,
                                 onViewAllClick = { selectedTab = HomeTab.HISTORY },
                                 onViewActivitySlide = { showActivitySlide = true },
+                                onRefreshActivity = { resumeRefreshTick++ },
+                                onProfileClick = { selectedTab = HomeTab.PROFILE },
                                 onNavigateToGenuineApps = onNavigateToGenuineApps,
                                 onItemClick = { item -> selectedAnalysisDetail = item }
                             )
@@ -472,7 +517,13 @@ fun HomeScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(text = "Back to Profile", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                                 }
-                                InsightsTabContent(refreshKey = resumeRefreshTick)
+                                InsightsTabContent(
+                                    refreshKey = resumeRefreshTick,
+                                    onSummaryLoaded = { summary ->
+                                        homePersonalSummary = summary
+                                        verificationStorage.savePersonalSummary(summary)
+                                    }
+                                )
                             }
                         } else {
                             ProfileTabContent(
@@ -483,6 +534,9 @@ fun HomeScreen(
                                 historyViewModel = historyViewModel,
                                 onHistoryCleared = {
                                     recentAnalyses.value = emptyList()
+                                    homePersonalSummary = null
+                                    savedViewModel.loadSavedArticles()
+                                    resumeRefreshTick++
                                 },
                                 onInsightsClick = { showInsightsFromProfile = true },
                                 onLogoutClick = {
@@ -548,6 +602,7 @@ fun HomeScreen(
                     )
                     verificationStorage.saveRecord(mapped)
                     recentAnalyses.value = verificationStorage.getAllRecords()
+                    resumeRefreshTick++
                 },
                 onClose = {
                     showUrlSheet = false
@@ -581,9 +636,23 @@ fun HomeScreen(
     }
 }
 
+private fun computeUserInitials(fullName: String, email: String = ""): String {
+    val cleanName = fullName.trim()
+        .takeIf { it.isNotEmpty() && !it.equals("FactScan User", ignoreCase = true) }
+        ?: email.substringBefore('@').replace('.', ' ').replace('_', ' ').trim()
+    if (cleanName.isBlank()) return "FS"
+    val words = cleanName.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return if (words.size >= 2) {
+        "${words.first().first().uppercaseChar()}${words.last().first().uppercaseChar()}"
+    } else {
+        words.first().filter { it.isLetterOrDigit() }.take(2).uppercase().ifBlank { "FS" }
+    }
+}
+
 @Composable
 private fun HomeMainContent(
-    userName: String = "Alex",
+    userName: String = "FactScan User",
+    userEmail: String = "",
     sharedContent: String? = null,
     onClearSharedContent: () -> Unit = {},
     recentList: List<AnalysisItem>,
@@ -596,6 +665,8 @@ private fun HomeMainContent(
     onUploadClick: () -> Unit,
     onViewAllClick: () -> Unit,
     onViewActivitySlide: () -> Unit = {},
+    onRefreshActivity: () -> Unit = {},
+    onProfileClick: () -> Unit = {},
     onNavigateToGenuineApps: () -> Unit = {},
     onItemClick: (AnalysisItem) -> Unit
 ) {
@@ -771,6 +842,9 @@ private fun HomeMainContent(
                     onClick = { showHoaxRadarSheet = true }
                 )
 
+                val avatarInitials = remember(userName, userEmail) {
+                    computeUserInitials(userName, userEmail)
+                }
                 Box(
                     modifier = Modifier
                         .size(44.dp)
@@ -780,11 +854,12 @@ private fun HomeMainContent(
                                 colors = listOf(Color(0xFF2563EB), Color(0xFF1D4ED8))
                             )
                         )
-                        .border(2.dp, Color.White, CircleShape),
+                        .border(2.dp, Color.White, CircleShape)
+                        .clickable { onProfileClick() },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "AM",
+                        text = avatarInitials,
                         color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
@@ -1135,40 +1210,47 @@ private fun HomeMainContent(
                 fontWeight = FontWeight.Bold
             )
 
-            Text(
-                text = "View insights →",
-                color = Color(0xFF2563EB),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable { onViewActivitySlide() }
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "↻ Sync",
+                    color = Color(0xFF64748B),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { onRefreshActivity() }
+                )
+                Text(
+                    text = "View insights →",
+                    color = Color(0xFF2563EB),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { onViewActivitySlide() }
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 3 Stat Cards with subtle status indicators
+        // 3 Stat Cards with authoritative backend counts synced across Web, Insights & Mobile
+        val totalAnalyzed = remember(recentList, personalSummary) {
+            personalSummary?.totalAnalyzed ?: recentList.size
+        }
+        val realCount = remember(recentList, personalSummary) {
+            personalSummary?.realCount ?: recentList.count { it.isReal }
+        }
+        val fakeCount = remember(recentList, personalSummary) {
+            personalSummary?.fakeCount ?: recentList.count { !it.isReal }
+        }
+        val uncertainCount = remember(personalSummary) {
+            personalSummary?.uncertainCount ?: 0
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            val totalAnalyzed = remember(recentList, personalSummary) {
-                maxOf(personalSummary?.totalAnalyzed ?: 0, recentList.size)
-            }
-            val realCount = remember(recentList, personalSummary) {
-                if (personalSummary != null && personalSummary.totalAnalyzed > recentList.size) {
-                    personalSummary.realCount
-                } else {
-                    recentList.count { it.isReal }
-                }
-            }
-            val fakeCount = remember(recentList, personalSummary) {
-                if (personalSummary != null && personalSummary.totalAnalyzed > recentList.size) {
-                    personalSummary.fakeCount
-                } else {
-                    recentList.count { !it.isReal }
-                }
-            }
-
             ActivityStatCard(
                 value = totalAnalyzed.toString(),
                 label = "Analyzed",
@@ -1198,6 +1280,26 @@ private fun HomeMainContent(
                     .weight(1f)
                     .clickable { onViewActivitySlide() }
             )
+        }
+
+        if (uncertainCount > 0) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFFFEF3C7))
+                    .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(10.dp))
+                    .clickable { onViewActivitySlide() }
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
+            ) {
+                Text(
+                    text = "+$uncertainCount inconclusive / moderate-confidence check${if (uncertainCount == 1) "" else "s"} (<70%) · Tap Insights for breakdown",
+                    color = Color(0xFF92400E),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -3340,7 +3442,10 @@ private fun HistoryTabContent(
 }
 
 @Composable
-private fun InsightsTabContent(refreshKey: Int = 0) {
+private fun InsightsTabContent(
+    refreshKey: Int = 0,
+    onSummaryLoaded: (AnalysisSummaryDto) -> Unit = {}
+) {
     val theme = com.simats.factscanai.ui.theme.AppTheme.colors
     val coroutineScope = rememberCoroutineScope()
     val contentRepository = remember { com.simats.factscanai.data.repository.ContentRepositoryImpl() }
@@ -3355,6 +3460,7 @@ private fun InsightsTabContent(refreshKey: Int = 0) {
         }
         res.onSuccess { data ->
             personalAnalysis = data
+            data.summary?.let(onSummaryLoaded)
         }
         isLoadingAnalysis = false
     }
@@ -4336,11 +4442,9 @@ private fun ProfileTabContent(
                         .background(Color(0xFF1E293B)),
                     contentAlignment = Alignment.Center
                 ) {
-                    val initials = userName.trim().split(Regex("\\s+"))
-                        .filter { it.isNotEmpty() }
-                        .take(2)
-                        .joinToString("") { it.first().uppercaseChar().toString() }
-                        .ifBlank { "U" }
+                    val initials = remember(userName, userEmail) {
+                        computeUserInitials(userName, userEmail)
+                    }
                     Text(text = initials, color = activeAccentColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
 
